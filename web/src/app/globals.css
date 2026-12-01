@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+/*
+  디자인 토큰 — 색은 이곳에서만 정합니다. (docs/design.md)
+  제주 현무암(basalt), 감귤(tangerine), 바다(sea) 세 가지가 중심입니다.
+  @theme 안의 --color-이름 은 bg-이름, text-이름, border-이름 으로 바로 씁니다.
+*/
+@theme {
+  --color-mist: #e9efee; /* 페이지 바탕 */
+  --color-paper: #f8faf9; /* 카드 바탕 */
+  --color-basalt: #24282a; /* 본문 글자, 정류장 표지판 */
+  --color-stone: #5e6563; /* 보조 글자 */
+  --color-tangerine: #e06a0b; /* 주요 버튼, 핀 */
+  --color-sea: #1c6a73; /* 버스·드라마 표시, 링크 */
+  --color-line: #c9d3d1; /* 테두리 */
+  --color-sign: #24282a; /* 장소 카드 머리(표지판) 바탕 */
+  --color-sign-ink: #f8faf9;
+  --color-water: #cfe3e4; /* 지도 바다 */
+  --color-land-jeju: #f3f1e6;
+  --color-land-seogwipo: #e7ebda;
+  --color-coast: #8fa7a6;
+  --color-me: #1f6feb; /* 내 위치 */
+
+  --font-sans: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-ko: "Gothic A1", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+
+/* 어두운 화면: 같은 이름의 색 값만 바꿉니다. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-mist: #1a1d1e;
+    --color-paper: #232729;
+    --color-basalt: #ecefee;
+    --color-stone: #a3aba9;
+    --color-tangerine: #ff9a45;
+    --color-sea: #5fc0c9;
+    --color-line: #3a4042;
+    --color-sign: #f2f4f3;
+    --color-sign-ink: #1a1d1e;
+    --color-water: #14292c;
+    --color-land-jeju: #2e3331;
+    --color-land-seogwipo: #2a302a;
+    --color-coast: #4f6766;
+    --color-me: #5b9bff;
+    color-scheme: dark;
+  }
+}
+
+html {
+  scroll-padding-top: env(safe-area-inset-top, 0px);
+}
+body {
+  background: var(--color-mist);
+  color: var(--color-basalt);
+  font-family: var(--font-sans);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.font-ko {
+  font-family: var(--font-ko);
+}
+:focus-visible {
+  outline: 3px solid var(--color-tangerine);
+  outline-offset: 2px;
+}
+
+/* 지도 SVG 안의 모양 — Tailwind 유틸리티가 SVG 속성까지는 닿지 않아 여기 둡니다. */
+.map-land-jeju { fill: var(--color-land-jeju); }
+.map-land-seogwipo { fill: var(--color-land-seogwipo); }
+.map-land-jeju, .map-land-seogwipo { stroke: var(--color-coast); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.map-pin { fill: var(--color-tangerine); stroke: var(--color-paper); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.map-pin.drama { fill: var(--color-sea); }
+.map-pin.selected { fill: var(--color-basalt); }
+.map-label { fill: var(--color-basalt); font-weight: 700; font-stretch: 85%; paint-order: stroke; stroke: var(--color-paper); stroke-linejoin: round; pointer-events: none; }
+.map-region { fill: var(--color-stone); font-weight: 700; font-stretch: 75%; opacity: 0.55; pointer-events: none; }
+.map-walk { stroke: var(--color-sea); stroke-width: 2.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; fill: none; }
+.map-stop { fill: var(--color-paper); stroke: var(--color-sea); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.map-me { fill: var(--color-me); stroke: #fff; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.map-me-halo { fill: var(--color-me); opacity: 0.18; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; }
+}
