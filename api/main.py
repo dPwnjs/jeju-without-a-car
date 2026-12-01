@@ -1,0 +1,30 @@
+"""서버의 시작점. 앱을 만들고 주소 묶음(라우터)을 끼웁니다.
+
+실행:  uvicorn main:app --reload        (api 폴더에서)
+확인:  http://localhost:8000/docs
+
+구조 (자세한 설명은 docs/architecture.md)
+  routers/   주소 — 요청을 받아 넘기고 결과를 돌려주기만 합니다
+  services/  일 — 여행지, 정류장 찾기, 실시간 버스
+  data/      미리 고쳐 둔 자료 (여행지 26곳, 정류장 4,079곳)
+"""
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from config import settings
+from routers import places, stops, system
+
+app = FastAPI(title="Jeju Without a Car API", version="1.0.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.allowed_origins,
+    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",  # 개발 중에는 localhost 의 어떤 포트든
+    allow_methods=["GET"],
+    allow_headers=["*"],
+)
+
+app.include_router(system.router)  # /health, /status
+app.include_router(places.router)  # /places
+app.include_router(stops.router)   # /stops/nearest, /arrivals

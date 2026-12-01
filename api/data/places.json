@@ -1,0 +1,647 @@
+[
+ {
+  "id": "dongmun-market",
+  "name_en": "Dongmun Market",
+  "name_ko": "동문재래시장",
+  "say": "dong-moon jae-rae-si-jang",
+  "area": "jeju",
+  "district": "Jeju City",
+  "lat": 33.5115,
+  "lng": 126.5262,
+  "drama": false,
+  "story": "One of Jeju’s oldest markets: tangerines, hallabong, dried fish and street food. In the evening a night market opens inside.",
+  "stop": {
+   "ids": [
+    "405000292"
+   ],
+   "name_ko": "중앙로(동문시장)",
+   "name_en": "Jungang-ro (Dongmun Market)",
+   "say": "joong-ang-no · dong-moon-si-jang",
+   "lat": 33.51168,
+   "lng": 126.52457,
+   "walk_m": 153,
+   "note": null
+  }
+ },
+ {
+  "id": "jeju-mokgwana",
+  "name_en": "Jeju Mokgwana",
+  "name_ko": "제주목관아",
+  "say": "je-joo mok-gwa-na",
+  "area": "jeju",
+  "district": "Jeju City",
+  "lat": 33.5133,
+  "lng": 126.5222,
+  "drama": true,
+  "story": "The seat of Jeju’s government during the Joseon dynasty, rebuilt on its original site. In When Life Gives You Tangerines, this is where Ae-sun enters a writing contest and writes a poem about her mother.",
+  "stop": {
+   "ids": [
+    "405000335",
+    "405000334"
+   ],
+   "name_ko": "관덕정",
+   "name_en": "Gwandeokjeong",
+   "say": "gwan-duk-jung",
+   "lat": 33.51293,
+   "lng": 126.52096,
+   "walk_m": 122,
+   "note": null
+  }
+ },
+ {
+  "id": "yongduam-rock",
+  "name_en": "Yongduam Rock",
+  "name_ko": "용두암",
+  "say": "yong-doo-am",
+  "area": "jeju",
+  "district": "Jeju City",
+  "lat": 33.5163,
+  "lng": 126.5119,
+  "drama": false,
+  "story": "A lava rock shaped like a dragon’s head rising from the sea. Legend says a dragon stole a jewel from Hallasan to fly to heaven, and the mountain god’s arrow turned it to stone right here.",
+  "stop": {
+   "ids": [
+    "405002186",
+    "405002185"
+   ],
+   "name_ko": "제주사대부설중학교",
+   "name_en": "Jeju National University Middle School",
+   "say": "je-joo sa-dae-boo-sul joong-hak-gyo",
+   "lat": 33.51497,
+   "lng": 126.51056,
+   "walk_m": 193,
+   "note": null
+  }
+ },
+ {
+  "id": "samseonghyeol",
+  "name_en": "Samseonghyeol",
+  "name_ko": "삼성혈",
+  "say": "sam-sung-hyul",
+  "area": "jeju",
+  "district": "Jeju City",
+  "lat": 33.5045,
+  "lng": 126.5283,
+  "drama": false,
+  "story": "Three small holes in the ground where, in Jeju’s founding myth, the island’s first three ancestors rose out of the earth. Every family named Go, Yang or Bu on Jeju traces itself back here.",
+  "stop": {
+   "ids": [
+    "405000280"
+   ],
+   "name_ko": "보성시장",
+   "name_en": "Boseong Market",
+   "say": "bo-sung-si-jang",
+   "lat": 33.50342,
+   "lng": 126.52726,
+   "walk_m": 154,
+   "note": null
+  }
+ },
+ {
+  "id": "dodu-rainbow-road",
+  "name_en": "Dodu Rainbow Coastal Road",
+  "name_ko": "도두동 무지개해안도로",
+  "say": "do-doo-dong moo-ji-gae hae-an-do-ro",
+  "area": "jeju",
+  "district": "Near the airport",
+  "lat": 33.5118,
+  "lng": 126.4705,
+  "drama": true,
+  "story": "A seawall painted in rainbow stripes, a few minutes from the airport. Planes fly low overhead as they land, which makes it a favourite photo spot.",
+  "stop": {
+   "ids": [
+    "405000503",
+    "405001919",
+    "405000502"
+   ],
+   "name_ko": "도두봉 동쪽",
+   "name_en": "Dodubong East",
+   "say": "do-doo-bong dong-jjok",
+   "lat": 33.50932,
+   "lng": 126.47227,
+   "walk_m": 321,
+   "note": null
+  }
+ },
+ {
+  "id": "iho-tewoo-beach",
+  "name_en": "Iho Tewoo Beach",
+  "name_ko": "이호테우해변",
+  "say": "ee-ho-te-oo hae-byun",
+  "area": "jeju",
+  "district": "Near the airport",
+  "lat": 33.4976,
+  "lng": 126.4527,
+  "drama": false,
+  "story": "The closest beach to the airport, known for its two lighthouses shaped like Jeju horses. A tewoo is the log raft Jeju fishermen once used.",
+  "stop": {
+   "ids": [
+    "405000362",
+    "405000361"
+   ],
+   "name_ko": "이호테우해수욕장",
+   "name_en": "Iho Teu Beach",
+   "say": "ee-ho-te-oo hae-soo-yok-jang",
+   "lat": 33.49633,
+   "lng": 126.45539,
+   "walk_m": 287,
+   "note": null
+  }
+ },
+ {
+  "id": "aewol-handam-trail",
+  "name_en": "Aewol Handam Coastal Trail",
+  "name_ko": "애월 한담해안산책로",
+  "say": "ae-wol han-dam hae-an-san-chaeng-no",
+  "area": "jeju",
+  "district": "Aewol",
+  "lat": 33.4612,
+  "lng": 126.3104,
+  "drama": false,
+  "story": "A short path along black lava rocks and clear water, lined with seaside cafés. Best around sunset, when the west coast lights up.",
+  "stop": {
+   "ids": [
+    "405001204",
+    "405001205"
+   ],
+   "name_ko": "한담동",
+   "name_en": "Handam-dong",
+   "say": "han-dam-dong",
+   "lat": 33.46243,
+   "lng": 126.31278,
+   "walk_m": 259,
+   "note": null
+  }
+ },
+ {
+  "id": "hyeopjae-beach",
+  "name_en": "Hyeopjae Beach",
+  "name_ko": "협재해수욕장",
+  "say": "hyup-jae hae-soo-yok-jang",
+  "area": "jeju",
+  "district": "Hallim",
+  "lat": 33.394,
+  "lng": 126.2397,
+  "drama": false,
+  "story": "White sand and shallow turquoise water, with the small island of Biyangdo sitting just offshore. Hallim Park is right next door.",
+  "stop": {
+   "ids": [
+    "405001252",
+    "405001251"
+   ],
+   "name_ko": "협재해수욕장",
+   "name_en": "Hyeopjae Beach",
+   "say": "hyup-jae hae-soo-yok-jang",
+   "lat": 33.39423,
+   "lng": 126.24082,
+   "walk_m": 107,
+   "note": null
+  }
+ },
+ {
+  "id": "hamdeok-beach",
+  "name_en": "Hamdeok Beach",
+  "name_ko": "함덕해수욕장",
+  "say": "ham-duk hae-soo-yok-jang",
+  "area": "jeju",
+  "district": "Jocheon",
+  "lat": 33.543,
+  "lng": 126.669,
+  "drama": false,
+  "story": "Jeju’s most popular beach, with white sand and bright blue water. Climb the grassy Seoubong hill at the east end for the view back over the bay.",
+  "stop": {
+   "ids": [
+    "405000204",
+    "405000198"
+   ],
+   "name_ko": "함덕환승정류장(함덕해수욕장)",
+   "name_en": "Hamdeok Transit Station (Hamdeok Beach)",
+   "say": "ham-duk hwan-seung jung-nyoo-jang · ham-duk hae-soo-yok-jang",
+   "lat": 33.54101,
+   "lng": 126.66914,
+   "walk_m": 222,
+   "note": null
+  }
+ },
+ {
+  "id": "gimnyeong-beach",
+  "name_en": "Gimnyeong Beach",
+  "name_ko": "김녕해수욕장",
+  "say": "gim-nyung hae-soo-yok-jang",
+  "area": "jeju",
+  "district": "Gujwa",
+  "lat": 33.5577,
+  "lng": 126.7594,
+  "drama": true,
+  "story": "A wide, quiet beach of pale sand and black rock. The beach scenes in the first episode of When Life Gives You Tangerines were filmed here.",
+  "stop": {
+   "ids": [
+    "405001341",
+    "405001342"
+   ],
+   "name_ko": "김녕해수욕장",
+   "name_en": "Gimnyeong Beach",
+   "say": "gim-nyung hae-soo-yok-jang",
+   "lat": 33.55617,
+   "lng": 126.75932,
+   "walk_m": 171,
+   "note": null
+  }
+ },
+ {
+  "id": "woljeong-beach",
+  "name_en": "Woljeong-ri Beach",
+  "name_ko": "월정리해수욕장",
+  "say": "wol-jung-ni hae-soo-yok-jang",
+  "area": "jeju",
+  "district": "Gujwa",
+  "lat": 33.5563,
+  "lng": 126.7958,
+  "drama": true,
+  "story": "A strip of colourful cafés facing emerald water. It appears in both Our Blues and When Life Gives You Tangerines.",
+  "stop": {
+   "ids": [
+    "405002482",
+    "405002483"
+   ],
+   "name_ko": "월정해수욕장 입구",
+   "name_en": "Woljeong Beach Entrance",
+   "say": "wol-jung hae-soo-yok-jang ip-goo",
+   "lat": 33.55829,
+   "lng": 126.79469,
+   "walk_m": 244,
+   "note": null
+  }
+ },
+ {
+  "id": "haenyeo-museum",
+  "name_en": "Haenyeo Museum",
+  "name_ko": "제주해녀박물관",
+  "say": "je-joo hae-nyuh bang-mool-gwan",
+  "area": "jeju",
+  "district": "Gujwa",
+  "lat": 33.5226,
+  "lng": 126.8628,
+  "drama": true,
+  "story": "The story of Jeju’s haenyeo, women who dive for seafood without oxygen tanks. Their culture is on UNESCO’s Intangible Cultural Heritage list, and Ae-sun’s mother in When Life Gives You Tangerines is one of them.",
+  "stop": {
+   "ids": [
+    "405001957",
+    "405001958"
+   ],
+   "name_ko": "해녀박물관",
+   "name_en": "Haenyeo Museum",
+   "say": "hae-nyuh bang-mool-gwan",
+   "lat": 33.52211,
+   "lng": 126.86282,
+   "walk_m": 54,
+   "note": null
+  }
+ },
+ {
+  "id": "udo-island",
+  "name_en": "Udo Island",
+  "name_ko": "우도",
+  "say": "oo-do",
+  "area": "jeju",
+  "district": "Ferry from Seongsan",
+  "lat": 33.506,
+  "lng": 126.953,
+  "drama": true,
+  "story": "A small island shaped like a lying cow, a short ferry ride from Seongsan Port. Rent a bike or e-scooter, and try the peanut ice cream.",
+  "stop": {
+   "ids": [
+    "406000823",
+    "406000684"
+   ],
+   "name_ko": "성산항",
+   "name_en": "Seongsan Harbor",
+   "say": "sung-san-hang",
+   "lat": 33.47043,
+   "lng": 126.92994,
+   "walk_m": null,
+   "note": "Then take the ferry from Seongsan Harbor to Udo."
+  }
+ },
+ {
+  "id": "saryeoni-forest",
+  "name_en": "Saryeoni Forest Trail",
+  "name_ko": "사려니숲길",
+  "say": "sa-ryuh-ni soop-kkil",
+  "area": "jeju",
+  "district": "Inland",
+  "lat": 33.4237,
+  "lng": 126.6275,
+  "drama": false,
+  "story": "A long, flat path through tall cedar forest on the slopes of Hallasan. Cool and shady even in summer.",
+  "stop": {
+   "ids": [
+    "405001489",
+    "405001490"
+   ],
+   "name_ko": "사려니숲길",
+   "name_en": "Saryeoni Forest",
+   "say": "sa-ryuh-ni soop-kkil",
+   "lat": 33.42304,
+   "lng": 126.62644,
+   "walk_m": 122,
+   "note": null
+  }
+ },
+ {
+  "id": "seongsan-ilchulbong",
+  "name_en": "Seongsan Ilchulbong",
+  "name_ko": "성산일출봉",
+  "say": "sung-san il-chool-bong",
+  "area": "seogwipo",
+  "district": "Seongsan",
+  "lat": 33.4581,
+  "lng": 126.9425,
+  "drama": true,
+  "story": "A crater that rose from the sea in an underwater eruption, now a UNESCO World Natural Heritage site. The climb to the rim takes about 30 minutes, and sunrise from the top is famous.",
+  "stop": {
+   "ids": [
+    "406000817",
+    "406000816"
+   ],
+   "name_ko": "성산일출봉입구",
+   "name_en": "Seongsan Ilchulbong Entrance",
+   "say": "sung-san il-chool-bong ip-goo",
+   "lat": 33.46272,
+   "lng": 126.93303,
+   "walk_m": 1017,
+   "note": null
+  }
+ },
+ {
+  "id": "seopjikoji",
+  "name_en": "Seopjikoji",
+  "name_ko": "섭지코지",
+  "say": "sup-ji-ko-ji",
+  "area": "seogwipo",
+  "district": "Seongsan",
+  "lat": 33.424,
+  "lng": 126.931,
+  "drama": false,
+  "story": "A grassy headland with a lighthouse, red volcanic rock and a clear view of Seongsan Ilchulbong across the water.",
+  "stop": {
+   "ids": [
+    "406001406",
+    "406001405"
+   ],
+   "name_ko": "섭지코지",
+   "name_en": "Seopjikoji",
+   "say": "sup-ji-ko-ji",
+   "lat": 33.43679,
+   "lng": 126.92244,
+   "walk_m": 1629,
+   "note": null
+  }
+ },
+ {
+  "id": "seongeup-folk-village",
+  "name_en": "Seongeup Folk Village",
+  "name_ko": "성읍민속마을",
+  "say": "sung-eum min-song-ma-eul",
+  "area": "seogwipo",
+  "district": "Pyoseon",
+  "lat": 33.387,
+  "lng": 126.801,
+  "drama": true,
+  "story": "A real village of thatched-roof houses and stone walls where people still live. Look for the dol hareubang, Jeju’s stone grandfathers, at the old gates.",
+  "stop": {
+   "ids": [
+    "406000862",
+    "406000863"
+   ],
+   "name_ko": "성읍서문거리",
+   "name_en": "Seongeup Seomunggeori",
+   "say": "sung-eup suh-moon-guh-ri",
+   "lat": 33.38652,
+   "lng": 126.79911,
+   "walk_m": 184,
+   "note": null
+  }
+ },
+ {
+  "id": "soesokkak",
+  "name_en": "Soesokkak",
+  "name_ko": "쇠소깍",
+  "say": "sweh-so-kkak",
+  "area": "seogwipo",
+  "district": "Seogwipo City",
+  "lat": 33.2522,
+  "lng": 126.6232,
+  "drama": false,
+  "story": "Where a freshwater stream meets the sea between black lava cliffs. In Jeju dialect the name means roughly “the end of the cow pond.” You can ride a traditional tewoo raft.",
+  "stop": {
+   "ids": [
+    "406001632"
+   ],
+   "name_ko": "쇠소깍 입구",
+   "name_en": "Soesokkak Entrance",
+   "say": "sweh-so-kkak ip-goo",
+   "lat": 33.25678,
+   "lng": 126.62174,
+   "walk_m": 527,
+   "note": null
+  }
+ },
+ {
+  "id": "jeongbang-falls",
+  "name_en": "Jeongbang Falls",
+  "name_ko": "정방폭포",
+  "say": "jung-bang pok-po",
+  "area": "seogwipo",
+  "district": "Seogwipo City",
+  "lat": 33.2448,
+  "lng": 126.5719,
+  "drama": false,
+  "story": "One of the few waterfalls in Asia that drops straight into the sea. Legend says an envoy sent by China’s first emperor to find the elixir of life stopped here and carved his name on the cliff.",
+  "stop": {
+   "ids": [
+    "406001505",
+    "406001506",
+    "406001747"
+   ],
+   "name_ko": "서복전시관",
+   "name_en": "Seobok Exhibition",
+   "say": "suh-bok-jun-si-gwan",
+   "lat": 33.24502,
+   "lng": 126.57044,
+   "walk_m": 138,
+   "note": null
+  }
+ },
+ {
+  "id": "olle-market",
+  "name_en": "Seogwipo Olle Market",
+  "name_ko": "서귀포매일올레시장",
+  "say": "suh-gwee-po mae-il ol-le si-jang",
+  "area": "seogwipo",
+  "district": "Seogwipo City",
+  "lat": 33.25,
+  "lng": 126.563,
+  "drama": false,
+  "story": "Seogwipo’s main covered market. Translation apps mangle the food names here, so ask about omegi-tteok, a chewy rice cake made with Jeju millet.",
+  "stop": {
+   "ids": [
+    "406001804"
+   ],
+   "name_ko": "매일올레시장 7번입구",
+   "name_en": "Maeil Olle Market Entrance 7",
+   "say": "mae-il ol-le si-jang chil-bun ip-goo",
+   "lat": 33.24975,
+   "lng": 126.56596,
+   "walk_m": 277,
+   "note": null
+  }
+ },
+ {
+  "id": "lee-jungseop-street",
+  "name_en": "Lee Jung-seop Street",
+  "name_ko": "이중섭거리",
+  "say": "ee-joong-sup guh-ri",
+  "area": "seogwipo",
+  "district": "Seogwipo City",
+  "lat": 33.2467,
+  "lng": 126.564,
+  "drama": false,
+  "story": "The painter Lee Jung-seop lived here as a war refugee in 1951, with his family in one tiny room. His house is preserved, and his museum is at the top of the street.",
+  "stop": {
+   "ids": [
+    "406000325"
+   ],
+   "name_ko": "제주은행",
+   "name_en": "Jeju Bank",
+   "say": "je-joo eun-haeng",
+   "lat": 33.24808,
+   "lng": 126.56356,
+   "walk_m": 158,
+   "note": null
+  }
+ },
+ {
+  "id": "cheonjiyeon-falls",
+  "name_en": "Cheonjiyeon Falls",
+  "name_ko": "천지연폭포",
+  "say": "chun-ji-yun pok-po",
+  "area": "seogwipo",
+  "district": "Seogwipo City",
+  "lat": 33.245,
+  "lng": 126.5595,
+  "drama": false,
+  "story": "A short, flat walk through a gorge to a 22-metre waterfall. It stays open into the evening and is lit at night.",
+  "stop": {
+   "ids": [
+    "406000502"
+   ],
+   "name_ko": "천지연폭포(종점)",
+   "name_en": "Cheon-ji-yeon Falls (Last Stop)",
+   "say": "chun-ji-yun pok-po · jong-jum",
+   "lat": 33.24329,
+   "lng": 126.56032,
+   "walk_m": 204,
+   "note": null
+  }
+ },
+ {
+  "id": "oedolgae-rock",
+  "name_en": "Oedolgae Rock",
+  "name_ko": "외돌개",
+  "say": "weh-dol-gae",
+  "area": "seogwipo",
+  "district": "Seogwipo City",
+  "lat": 33.24,
+  "lng": 126.545,
+  "drama": false,
+  "story": "A lone sea stack standing off the cliffs. Locals say it was a grandmother who waited for her fisherman husband until she turned to stone.",
+  "stop": {
+   "ids": [
+    "406001711",
+    "406000124"
+   ],
+   "name_ko": "외돌개",
+   "name_en": "Oedolgae",
+   "say": "weh-dol-gae",
+   "lat": 33.24096,
+   "lng": 126.54739,
+   "walk_m": 247,
+   "note": null
+  }
+ },
+ {
+  "id": "jusangjeolli-cliffs",
+  "name_en": "Jusangjeolli Cliffs",
+  "name_ko": "중문대포해안주상절리대",
+  "say": "joong-moon dae-po hae-an joo-sang-jul-li-dae",
+  "area": "seogwipo",
+  "district": "Jungmun",
+  "lat": 33.2378,
+  "lng": 126.4255,
+  "drama": false,
+  "story": "Hundreds of hexagonal stone columns along the shore, formed when lava hit the sea and cooled fast. Waves crash right against them.",
+  "stop": {
+   "ids": [
+    "406000028"
+   ],
+   "name_ko": "제주국제컨벤션센터 중문대포해안주상절리대",
+   "name_en": "Jeju International Convention Center, Jusangjeolli",
+   "say": "je-joo gook-je kun-ben-shun sen-tuh joong-moon dae-po hae-an joo-sang-jul-li-dae",
+   "lat": 33.24283,
+   "lng": 126.425,
+   "walk_m": 562,
+   "note": null
+  }
+ },
+ {
+  "id": "camellia-hill",
+  "name_en": "Camellia Hill",
+  "name_ko": "카멜리아힐",
+  "say": "ka-mel-li-a hil",
+  "area": "seogwipo",
+  "district": "Andeok",
+  "lat": 33.2898,
+  "lng": 126.37,
+  "drama": false,
+  "story": "A huge garden of camellias that bloom through the winter, with hydrangeas taking over in early summer.",
+  "stop": {
+   "ids": [
+    "406001320",
+    "406001319"
+   ],
+   "name_ko": "동백동산",
+   "name_en": "Dongbaek Dongsan",
+   "say": "dong-baek-dong-san",
+   "lat": 33.2899,
+   "lng": 126.36761,
+   "walk_m": 222,
+   "note": null
+  }
+ },
+ {
+  "id": "osulloc-tea-museum",
+  "name_en": "O’sulloc Tea Museum",
+  "name_ko": "오설록 티뮤지엄",
+  "say": "o-sul-lok ti-myoo-ji-um",
+  "area": "seogwipo",
+  "district": "Andeok",
+  "lat": 33.3058,
+  "lng": 126.2895,
+  "drama": false,
+  "story": "Rolling green tea fields with a tea museum and café. Walk the rows of tea, then try the green tea ice cream.",
+  "stop": {
+   "ids": [
+    "406001215",
+    "406001216"
+   ],
+   "name_ko": "오설록",
+   "name_en": "OSulloc",
+   "say": "o-sul-lok",
+   "lat": 33.30507,
+   "lng": 126.28905,
+   "walk_m": 92,
+   "note": null
+  }
+ }
+]
