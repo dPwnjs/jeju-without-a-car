@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jeju Without a Car</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..900&family=Gothic+A1:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --mist:#E9EFEE; --paper:#F8FAF9; --basalt:#24282A; --stone:#5E6563;
+  --tangerine:#E06A0B; --sea:#1C6A73; --line:#C9D3D1; --sign:#24282A; --sign-ink:#F8FAF9;
+  --water:#CFE3E4; --land-j:#F3F1E6; --land-s:#E7EBDA; --coast:#8FA7A6; --me:#1F6FEB;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --mist:#1A1D1E; --paper:#232729; --basalt:#ECEFEE; --stone:#A3ABA9;
+    --tangerine:#FF9A45; --sea:#5FC0C9; --line:#3A4042; --sign:#F2F4F3; --sign-ink:#1A1D1E;
+    --water:#14292C; --land-j:#2E3331; --land-s:#2A302A; --coast:#4F6766; --me:#5B9BFF;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --mist:#1A1D1E; --paper:#232729; --basalt:#ECEFEE; --stone:#A3ABA9;
+  --tangerine:#FF9A45; --sea:#5FC0C9; --line:#3A4042; --sign:#F2F4F3; --sign-ink:#1A1D1E;
+  --water:#14292C; --land-j:#2E3331; --land-s:#2A302A; --coast:#4F6766; --me:#5B9BFF;
+  color-scheme: dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0; background:var(--mist); color:var(--basalt);
+  font-family:"Archivo", system-ui, -apple-system, "Segoe UI", sans-serif; font-size:17px; line-height:1.55}
+.ko{font-family:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.wrap{max-width:760px; margin:0 auto; padding:0 20px}
+a{color:var(--sea)}
+:focus-visible{outline:3px solid var(--tangerine); outline-offset:2px}
+
+header{padding:56px 0 36px}
+.hero-ko{font-family:"Gothic A1",sans-serif; font-weight:800; font-size:clamp(64px,18vw,128px);
+  line-height:.95; letter-spacing:-.04em; margin:0}
+.hero-ko span{display:block; color:var(--tangerine)}
+h1{font-stretch:75%; font-weight:850; font-size:clamp(30px,7vw,44px); line-height:1.05; margin:22px 0 14px}
+.lede{max-width:34em; color:var(--stone); margin:0}
+.lede strong{color:var(--basalt); font-weight:650}
+.jump{display:flex; gap:8px; flex-wrap:wrap; margin-top:20px}
+
+section{padding:28px 0}
+h2{font-stretch:75%; font-weight:850; font-size:30px; line-height:1.1; margin:0 0 6px}
+.sub{color:var(--stone); margin:0 0 18px}
+
+.btn{font:inherit; font-size:15px; font-weight:650; font-stretch:90%;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px;
+  padding:8px 14px; border-radius:10px; text-decoration:none; cursor:pointer;
+  border:1.5px solid var(--line); background:transparent; color:var(--basalt)}
+.btn.primary{background:var(--tangerine); border-color:var(--tangerine); color:#fff}
+.btn.dark{background:var(--basalt); border-color:var(--basalt); color:var(--mist)}
+.btn:active{transform:translateY(1px)}
+
+ol.steps{list-style:none; padding:0; margin:0; counter-reset:s}
+ol.steps li{counter-increment:s; display:grid; grid-template-columns:44px 1fr; gap:12px; padding:14px 0; border-top:1px solid var(--line)}
+ol.steps li::before{content:counter(s); font-stretch:75%; font-weight:900; font-size:30px; line-height:1; color:var(--tangerine)}
+ol.steps h3{margin:0 0 4px; font-size:18px; font-weight:700}
+ol.steps p{margin:0; color:var(--stone)}
+
+.filters{display:flex; gap:8px; flex-wrap:wrap; margin:0 0 14px}
+.chip{font:inherit; font-weight:650; font-stretch:85%; font-size:15px; border:2px solid var(--basalt);
+  background:transparent; color:var(--basalt); padding:6px 14px; border-radius:999px; cursor:pointer; min-height:40px}
+.chip[aria-pressed="true"]{background:var(--basalt); color:var(--mist)}
+
+.mapbox{position:relative; background:var(--water); border:1px solid var(--line); border-radius:14px; overflow:hidden;
+  touch-action:none; user-select:none; -webkit-user-select:none}
+#map{display:block; width:100%; height:auto; aspect-ratio: 835.6 / 575.0; min-height:260px; cursor:grab}
+#map.dragging{cursor:grabbing}
+.land-j{fill:var(--land-j)} .land-s{fill:var(--land-s)}
+.land-j,.land-s{stroke:var(--coast); vector-effect:non-scaling-stroke; stroke-width:1}
+.region-label{fill:var(--stone); font-family:"Archivo",sans-serif; font-stretch:75%; font-weight:700; opacity:.55; pointer-events:none}
+.pin{cursor:pointer}
+.pin .dot{fill:var(--tangerine); stroke:var(--paper); vector-effect:non-scaling-stroke; stroke-width:2}
+.pin.drama .dot{fill:var(--sea)}
+.pin.sel .dot{fill:var(--basalt)}
+.pin text{fill:var(--basalt); font-family:"Archivo",sans-serif; font-weight:700; font-stretch:85%;
+  paint-order:stroke; stroke:var(--paper); stroke-linejoin:round; pointer-events:none}
+.pin.dim{opacity:.18}
+#me .medot{fill:var(--me); stroke:#fff; vector-effect:non-scaling-stroke; stroke-width:2.5}
+#me .mehalo{fill:var(--me); opacity:.18}
+.map-ctrl{position:absolute; left:10px; bottom:10px; display:flex; gap:6px}
+.map-ctrl button{width:38px; height:38px; border-radius:10px; border:1px solid var(--line); background:var(--paper);
+  color:var(--basalt); font:inherit; font-size:22px; font-weight:700; cursor:pointer; line-height:1}
+.legend{display:flex; gap:4px 16px; line-height:1.4; flex-wrap:wrap; font-size:14px; color:var(--stone); margin:10px 0 0}
+.legend i{display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:6px; vertical-align:-1px}
+.map-actions{display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 0; align-items:center}
+.status{font-size:15px; color:var(--stone); margin:8px 0 0; min-height:1.4em}
+
+.picked{margin:14px 0 0; background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:14px 16px; display:none}
+.picked.on{display:block}
+.picked .pk{font-weight:800; font-size:24px; line-height:1.15}
+.picked .pe{color:var(--stone); font-size:15px; margin:2px 0 10px}
+
+.listhead{display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap}
+.count{color:var(--stone); font-size:15px}
+.place{background:var(--paper); border:1px solid var(--line); border-radius:14px; margin:0 0 18px; overflow:hidden; scroll-margin-top:16px}
+.place.flash{outline:3px solid var(--tangerine); outline-offset:2px}
+.sign{background:var(--sign); color:var(--sign-ink); padding:16px 18px 14px; display:flex; justify-content:space-between; align-items:flex-end; gap:12px}
+.sign .name-ko{font-weight:800; font-size:clamp(26px,7.5vw,36px); line-height:1.1; letter-spacing:-.02em; word-break:keep-all}
+.sign .name-en{font-stretch:85%; font-size:15px; opacity:.8; margin-top:2px}
+.sign .meta{display:flex; flex-direction:column; align-items:flex-end; gap:6px}
+.sign .area{font-stretch:85%; font-size:13px; font-weight:650; white-space:nowrap; border:1.5px solid currentColor; border-radius:6px; padding:2px 8px; opacity:.85}
+.sign .dist{font-stretch:85%; font-size:14px; font-weight:700; white-space:nowrap}
+.body{padding:16px 18px 18px}
+.tag{display:inline-block; font-size:13px; font-weight:650; color:var(--sea); border:1.5px solid var(--sea); border-radius:6px; padding:1px 8px; margin:0 0 10px}
+.story{margin:0 0 14px}
+.bus{margin:0 0 14px; padding:10px 12px; border-left:4px solid var(--sea); background:color-mix(in srgb, var(--sea) 8%, transparent); font-size:15px}
+.actions{display:flex; flex-wrap:wrap; gap:8px}
+
+footer{padding:28px 0 48px; color:var(--stone); font-size:14px; border-top:1px solid var(--line); margin-top:12px}
+
+.show{position:fixed; inset:0; z-index:20; background:var(--sign); color:var(--sign-ink); display:none; flex-direction:column;
+  justify-content:center; align-items:center; text-align:center;
+  padding:calc(24px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px))}
+.show.open{display:flex}
+.show .please{font-size:clamp(22px,6vw,32px); font-weight:500; margin:0 0 12px}
+.show .big{font-weight:800; font-size:clamp(48px,14vw,110px); line-height:1.05; letter-spacing:-.03em; margin:0; word-break:keep-all}
+.show .en{font-stretch:85%; opacity:.75; margin:16px 0 32px}
+.show .btn{border-color:currentColor; color:inherit}
+.toast{position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); z-index:30;
+  background:var(--basalt); color:var(--mist); padding:10px 16px; border-radius:10px; font-size:15px; opacity:0; pointer-events:none; transition:opacity .2s; max-width:90vw}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion: reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <p class="hero-ko" aria-hidden="true">제주<span>서귀포</span></p>
+  <h1>Jeju without a car</h1>
+  <p class="lede">In Korea, Google Maps shows bus routes but not walking directions, so the last stretch from the bus stop is guesswork. <strong>Naver Map gives you both.</strong> Set it up once, then open any of these 26 places straight in Naver Map.</p>
+  <div class="jump">
+    <a class="btn dark" href="#map-section">See the map</a>
+    <a class="btn" href="#setup">Set up Naver Map</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="map-section" aria-labelledby="map-h">
+    <h2 id="map-h">Map</h2>
+    <p class="sub">Tap a pin to see the place. Drag to move, pinch or use + and − to zoom.</p>
+
+    <div class="filters" role="group" aria-label="Filter places">
+      <button class="chip" data-filter="all" aria-pressed="true">All</button>
+      <button class="chip" data-filter="jeju" aria-pressed="false">Jeju City area</button>
+      <button class="chip" data-filter="seogwipo" aria-pressed="false">Seogwipo area</button>
+      <button class="chip" data-filter="drama" aria-pressed="false">📺 Drama spots</button>
+    </div>
+
+    <div class="mapbox">
+      <svg id="map" viewBox="0 0 835.6 575.0" role="img" aria-label="Map of Jeju Island with places marked">
+        <path class="land-j" d="M30.2,334.7L33.2,335.0L33.3,336.1L30.0,336.6L30.7,336.1L29.9,335.4L30.2,334.7Z M23.0,333.3L24.7,335.8L22.4,335.4L21.2,338.4L20.6,337.4L16.4,337.9L15.1,335.7L15.9,334.7L18.4,334.9L19.1,333.4L23.0,333.3Z M95.2,219.3L97.9,220.0L100.1,222.2L98.8,226.8L99.2,228.3L97.9,229.0L96.0,228.2L93.0,228.9L90.4,227.2L90.3,225.2L89.6,225.1L91.2,220.4L95.2,219.3Z M795.1,89.6L795.5,91.2L798.5,92.5L797.7,93.6L798.2,95.2L799.6,95.1L801.4,96.9L801.2,98.7L798.2,99.8L797.2,101.8L798.1,104.1L805.0,101.5L806.0,99.7L809.0,100.3L811.6,102.5L811.4,105.7L806.7,104.6L805.4,105.9L807.5,109.5L807.4,113.9L809.8,116.4L810.2,120.6L808.3,123.0L805.9,122.5L807.5,127.5L805.5,130.8L802.9,131.5L798.0,127.5L796.1,129.4L790.9,127.7L789.1,129.0L790.1,126.4L787.1,127.0L782.8,124.4L784.1,122.2L782.5,116.1L780.6,113.3L780.9,110.6L782.9,109.0L780.6,108.1L782.7,107.4L782.5,105.8L784.1,103.4L785.3,103.2L786.5,101.3L788.3,101.2L787.5,99.7L788.6,97.1L787.0,96.4L787.5,93.9L786.7,92.5L789.4,91.3L790.4,89.5L795.1,89.6Z M722.8,82.7L722.5,84.0L720.9,82.6L721.6,81.5L722.8,82.7Z M545.3,49.4L547.1,55.4L545.1,55.8L542.4,53.2L544.3,53.3L543.9,50.9L545.3,49.4Z M626.7,42.3L630.6,42.7L632.9,46.4L639.9,49.4L642.5,53.7L645.3,53.2L646.9,50.0L651.6,49.8L653.7,51.4L655.4,50.7L656.6,49.5L657.3,47.2L659.1,46.4L661.0,47.8L664.8,47.5L666.3,47.9L666.1,49.1L672.3,49.6L672.8,51.5L671.7,52.6L671.8,54.7L674.8,60.5L673.3,64.6L674.4,64.4L675.3,65.5L674.8,67.2L676.5,67.1L677.6,68.8L676.7,71.8L679.0,70.3L680.3,70.5L682.9,73.0L683.4,74.8L685.6,74.0L686.7,75.2L685.0,78.3L685.7,79.1L686.4,77.8L689.0,79.7L695.8,79.3L696.5,80.7L695.4,83.4L697.1,82.2L698.1,83.5L701.9,83.7L700.7,87.7L701.9,88.7L707.4,88.8L708.7,86.4L707.6,85.5L709.7,83.2L711.1,83.9L714.2,82.3L715.6,84.2L716.8,83.5L718.4,84.3L719.7,83.0L721.2,84.5L724.5,83.5L725.4,84.2L724.9,85.5L726.4,86.4L729.0,85.3L730.0,86.2L734.3,85.5L737.6,89.6L738.9,89.9L741.8,90.3L744.1,88.6L744.1,89.9L745.3,90.7L745.0,93.5L748.7,94.7L747.1,97.8L744.6,97.4L743.2,98.7L745.5,101.3L744.4,101.6L744.4,102.9L741.3,103.7L741.1,105.3L748.8,105.3L754.8,109.3L756.8,116.9L755.2,118.3L755.3,123.3L752.9,123.9L753.5,125.1L752.5,127.4L753.6,128.3L753.8,130.2L757.5,130.2L758.6,133.8L756.9,135.7L751.6,133.9L751.1,135.3L748.3,135.5L746.0,133.6L744.6,137.9L738.6,137.6L729.7,140.0L708.1,153.9L705.2,154.2L701.1,156.5L697.6,161.1L690.1,162.3L680.9,166.7L673.5,171.7L668.4,172.8L669.2,178.1L666.4,180.1L661.3,178.3L660.8,180.1L642.6,187.3L639.0,186.0L634.6,186.0L629.3,194.0L626.0,195.4L621.3,200.6L604.6,212.8L601.5,212.5L596.7,214.0L591.9,212.9L582.2,206.5L580.8,204.5L566.4,208.4L556.0,208.7L545.2,214.5L540.2,219.1L537.4,220.2L538.0,225.8L537.5,230.5L536.6,231.5L537.0,233.6L536.2,234.0L530.3,233.8L528.5,235.4L526.3,234.6L522.2,235.4L519.7,234.7L516.1,231.2L511.2,231.8L507.4,234.4L505.7,233.9L503.6,237.7L503.9,239.8L487.5,241.8L485.6,240.5L478.0,245.8L476.4,251.4L475.2,252.5L472.2,251.1L464.7,253.9L459.7,254.4L455.2,256.3L453.9,258.9L448.3,261.1L445.2,263.9L439.5,265.7L430.4,267.0L424.8,266.0L413.2,267.0L406.4,265.9L391.6,277.7L390.2,276.0L386.0,277.0L385.6,278.0L383.7,276.3L382.1,276.3L378.7,278.4L374.6,279.4L369.0,278.0L362.4,282.4L356.2,280.6L348.3,286.0L340.8,281.0L337.9,281.6L333.4,284.9L325.2,281.8L304.9,281.4L301.2,282.9L298.0,286.6L297.4,298.5L292.0,304.4L288.8,305.6L278.6,305.3L272.0,301.7L260.3,297.7L253.5,298.5L242.7,295.1L237.2,295.0L233.1,297.5L231.3,301.0L229.6,301.3L224.9,300.3L215.1,301.8L211.2,301.1L208.0,299.2L205.6,299.3L200.4,302.4L194.9,310.9L191.2,312.9L188.1,318.5L185.8,319.2L182.0,317.4L167.6,323.2L162.5,327.7L158.2,329.2L150.7,334.1L148.3,338.2L137.5,347.6L136.9,351.4L135.2,353.0L122.1,356.5L114.7,361.0L110.7,366.0L110.4,368.3L112.1,379.7L98.2,367.4L72.9,354.5L61.4,350.6L61.1,355.0L51.6,357.3L49.1,356.8L49.0,355.6L47.8,356.1L43.9,360.8L41.5,361.8L40.9,363.7L42.3,365.4L38.6,369.9L36.2,368.0L33.6,367.9L31.4,365.8L32.0,361.4L30.0,357.6L30.1,355.8L31.4,354.7L31.5,353.0L36.3,349.9L32.8,342.0L32.8,338.8L33.9,336.8L34.9,336.8L36.7,327.6L35.5,323.3L31.9,321.3L32.0,315.1L32.9,312.3L30.5,310.7L31.8,306.8L29.8,306.6L30.8,304.7L34.7,304.0L35.8,302.6L35.2,299.4L37.0,298.4L37.7,295.4L41.1,294.0L42.1,295.0L44.7,293.2L46.4,295.1L49.3,294.3L47.3,292.6L49.0,290.7L48.7,288.5L49.7,287.7L48.2,283.0L48.8,281.4L49.9,280.1L51.7,280.2L53.2,277.4L56.7,275.2L62.8,273.2L64.0,274.0L66.1,272.1L69.1,272.6L71.5,269.4L73.4,268.5L73.3,265.6L74.1,264.7L78.1,261.8L81.3,260.9L81.1,259.0L84.0,258.0L80.8,256.3L80.5,254.9L82.4,254.9L83.8,252.2L86.2,251.2L89.1,248.2L89.2,245.3L90.4,243.8L94.8,244.5L94.0,242.6L94.7,241.9L96.2,242.6L96.3,241.1L97.6,240.8L99.9,245.2L101.5,245.4L101.4,242.7L102.1,240.8L103.7,240.4L103.5,238.8L108.4,238.6L108.0,236.8L108.7,235.6L107.7,232.7L111.7,230.8L113.8,231.4L114.1,232.4L116.8,231.4L116.1,227.0L117.3,226.5L117.6,223.3L119.1,221.7L120.8,222.3L122.0,220.9L123.1,221.8L123.7,220.9L120.7,219.3L119.9,215.6L120.9,218.1L122.7,219.0L126.7,214.2L129.5,215.0L126.5,207.6L125.0,209.6L125.8,210.3L125.1,210.7L125.5,212.9L124.7,214.1L119.3,214.4L123.5,213.6L123.2,208.6L124.7,203.4L128.2,204.1L129.0,203.1L126.9,199.9L128.4,198.0L126.7,193.9L128.3,190.6L133.8,190.0L136.1,188.6L138.9,189.0L139.5,191.0L141.1,187.8L140.6,186.1L142.7,185.5L143.6,182.8L148.6,183.8L148.8,181.6L151.2,180.8L155.3,183.2L155.0,180.9L156.4,178.8L157.7,179.0L156.9,181.0L157.7,182.9L159.2,181.4L158.6,180.3L164.7,179.1L165.0,177.5L167.1,176.6L167.3,175.3L170.0,174.5L171.0,173.0L170.3,171.4L171.8,170.9L173.0,168.8L172.6,167.1L175.1,164.4L175.0,162.6L173.3,161.7L172.9,157.4L175.0,156.9L174.9,155.7L178.0,153.5L180.8,153.6L181.3,155.1L184.7,156.0L189.3,154.8L191.6,152.9L193.4,155.4L195.7,153.8L196.8,156.0L199.3,156.8L201.1,156.2L201.2,155.1L202.6,155.3L203.9,152.2L209.3,150.4L210.2,148.0L212.9,149.5L215.3,148.1L216.3,144.1L219.7,142.4L222.6,141.6L230.9,143.1L238.5,137.3L238.4,135.4L242.3,136.4L244.6,132.3L247.4,130.5L252.6,130.4L253.5,133.2L254.8,133.7L254.7,135.1L256.1,136.7L261.1,137.8L262.2,136.9L262.0,135.4L264.9,134.6L266.6,135.9L268.2,135.4L267.4,133.7L268.8,134.1L270.7,130.4L275.1,129.7L279.2,130.8L281.6,125.0L282.8,125.5L285.3,123.1L291.8,125.0L293.2,123.0L295.8,124.6L296.6,123.2L300.0,122.9L300.5,121.2L304.2,120.1L308.4,120.9L309.5,119.9L309.7,121.6L310.4,121.6L313.4,117.9L311.3,116.6L313.7,113.4L316.0,114.7L319.1,113.5L319.5,112.4L320.8,115.0L321.5,114.9L322.1,108.9L323.0,109.0L323.1,111.1L325.2,110.9L324.9,109.1L323.1,108.9L325.0,108.4L325.1,107.2L325.8,107.8L326.8,106.6L329.2,107.8L335.1,107.6L336.7,106.1L337.1,107.5L341.2,105.7L341.8,104.8L341.0,101.8L343.1,97.9L350.8,93.8L356.3,94.6L358.8,97.7L369.8,99.9L372.4,98.7L372.4,97.2L373.9,95.8L383.9,97.1L390.9,90.5L395.5,83.3L400.0,87.7L400.0,91.8L404.3,91.7L404.2,94.8L406.0,95.0L407.6,93.5L410.4,94.3L414.2,92.5L413.8,90.3L415.1,89.7L416.4,86.8L419.2,88.0L420.5,90.4L421.9,90.0L420.5,89.2L421.9,89.5L421.8,88.3L422.8,87.2L427.9,89.6L427.0,87.5L429.1,85.0L438.2,87.5L440.1,85.5L441.2,81.0L443.7,79.6L444.8,80.1L450.8,75.3L452.2,76.7L456.0,76.7L456.4,78.2L457.9,76.4L463.6,76.4L464.9,74.2L473.7,74.2L474.6,72.7L476.4,74.0L479.1,73.2L480.2,71.5L481.3,72.3L481.2,75.0L483.3,74.9L484.7,76.1L485.5,75.5L485.0,73.5L486.2,73.8L486.2,71.8L484.4,70.2L485.8,67.0L486.5,65.9L490.2,65.5L490.5,64.3L488.8,61.5L491.6,60.7L495.3,53.6L502.3,56.4L502.2,58.8L500.3,61.4L502.5,61.0L503.0,58.1L504.2,56.7L506.1,58.9L509.1,58.8L509.5,63.2L511.9,64.4L512.9,63.1L514.3,64.9L514.9,68.0L516.9,69.0L517.5,68.6L516.5,67.6L518.6,65.5L519.7,67.2L523.6,66.4L525.6,58.1L528.7,57.1L530.9,57.0L533.3,60.5L535.6,59.8L537.3,60.1L537.6,61.2L538.7,60.6L538.1,58.6L539.8,57.2L544.3,58.9L546.6,56.7L554.3,56.6L555.7,55.3L559.1,55.3L562.8,54.1L563.9,55.6L566.3,54.0L566.8,51.1L570.9,51.1L571.5,49.6L574.2,48.2L577.1,48.3L577.1,46.9L578.7,45.3L579.2,45.7L578.2,48.0L581.7,49.8L584.5,50.5L585.2,49.1L587.6,48.4L585.0,50.8L586.4,51.5L586.9,54.5L587.9,54.4L589.3,53.1L587.3,52.7L588.0,50.6L591.4,49.5L594.5,50.0L596.5,48.3L597.5,50.4L600.5,49.5L602.4,49.7L603.6,51.3L606.0,50.6L608.2,49.0L607.5,47.4L609.0,43.5L612.9,41.8L616.8,42.8L620.4,41.6L620.6,43.0L621.9,42.8L622.6,44.0L624.6,43.2L624.6,41.9L626.5,41.3L626.7,42.3Z"/>
+        <path class="land-s" d="M136.0,565.1L133.1,564.6L130.7,559.8L132.0,554.8L134.7,550.7L136.6,552.9L137.4,558.2L137.5,561.4L136.0,565.1Z M136.3,490.6L141.2,492.0L142.1,494.7L145.2,496.9L146.2,501.2L145.1,502.0L143.0,501.1L142.4,503.6L138.8,507.8L136.2,508.5L133.7,502.4L128.9,499.8L130.0,497.1L134.7,493.0L134.9,491.6L136.3,490.6Z M175.7,453.9L176.5,456.4L174.8,455.3L173.6,457.4L172.4,452.6L175.7,453.9Z M375.7,443.3L375.0,445.3L373.4,445.8L371.7,445.1L371.2,443.3L369.7,443.9L373.0,440.1L375.7,443.3Z M418.9,431.7L422.8,432.5L423.1,434.7L418.9,434.7L417.6,433.1L418.9,431.7Z M451.9,426.5L456.0,429.2L456.1,430.6L454.0,431.4L450.6,431.4L449.4,429.1L451.9,426.5Z M417.8,419.5L420.1,425.9L418.6,424.0L417.0,424.2L413.4,422.0L417.8,419.5Z M754.3,141.1L755.0,143.9L752.1,145.2L752.8,142.0L754.3,142.1L752.4,141.5L752.4,140.5L753.1,140.0L754.3,141.1Z M743.6,140.1L745.6,140.9L744.6,142.3L747.4,144.0L750.7,142.2L752.3,146.9L753.4,147.6L753.5,149.5L754.8,150.3L755.7,148.0L754.4,146.5L755.2,147.2L758.2,147.9L756.2,148.5L757.1,149.9L759.2,149.8L758.6,148.8L760.0,147.6L760.8,149.3L762.0,148.8L762.1,151.4L760.2,153.2L761.2,153.7L764.9,150.8L764.4,150.1L765.5,149.1L767.5,148.5L768.1,146.5L768.0,149.2L765.0,152.5L768.5,154.0L769.4,151.4L768.3,149.6L768.8,148.8L775.6,148.8L776.2,144.5L775.7,151.2L778.2,155.3L777.9,158.5L779.7,160.4L780.1,162.1L784.5,163.2L786.3,167.4L788.0,167.3L787.9,168.3L783.7,171.4L780.6,171.3L774.3,165.0L770.8,166.6L770.3,171.5L769.0,173.3L767.0,173.5L765.6,177.1L763.9,178.0L766.2,178.8L765.9,181.3L763.3,181.5L762.9,183.9L764.9,183.3L765.9,184.1L765.1,186.7L765.7,188.4L764.4,189.5L765.8,193.1L769.5,192.9L770.4,195.0L772.3,194.9L776.9,198.8L777.2,200.2L775.3,201.9L775.7,203.4L773.7,204.3L772.3,208.1L768.9,207.8L762.7,203.1L763.3,200.6L765.3,199.2L763.6,194.7L760.2,193.9L757.5,195.3L758.5,196.5L757.6,199.3L759.7,200.1L758.5,201.6L759.8,202.1L757.0,205.3L755.3,210.6L753.1,211.7L753.2,217.8L751.3,220.5L750.0,220.5L749.9,226.0L744.8,230.2L745.6,231.3L747.1,230.8L746.2,232.8L748.8,236.2L748.3,243.9L740.0,247.7L736.7,247.4L732.8,248.9L730.5,252.0L727.6,251.8L725.2,253.7L722.9,253.8L724.5,254.2L723.7,254.7L724.5,257.5L721.9,259.8L721.7,261.3L715.8,266.5L716.4,270.0L715.3,271.9L715.7,273.5L713.4,273.5L710.8,275.6L712.5,277.2L712.2,278.8L711.1,278.8L712.8,285.6L707.6,291.9L706.6,294.4L703.5,295.0L702.5,296.8L702.7,299.3L700.4,299.7L699.0,302.2L701.2,301.6L699.9,303.5L700.0,305.3L697.0,304.7L694.3,308.6L693.2,307.1L692.2,308.1L691.5,307.5L690.6,310.5L689.8,309.7L688.3,310.4L686.8,313.2L687.2,316.7L689.4,316.9L690.4,319.3L690.4,316.8L690.5,318.7L693.0,319.7L691.3,322.7L691.8,325.9L687.9,326.8L686.3,330.3L684.5,330.9L684.3,332.9L682.9,333.0L680.3,336.7L679.6,335.7L680.0,338.8L668.3,343.1L664.8,342.7L664.2,340.3L662.8,341.5L659.8,340.9L659.6,342.5L656.5,342.7L657.5,345.2L653.6,347.2L650.2,345.4L649.5,343.5L648.3,345.4L647.1,344.9L644.0,346.4L639.6,343.6L637.3,346.2L636.2,344.7L634.1,345.0L634.8,344.2L632.9,343.9L632.3,341.9L630.1,342.8L627.3,340.8L624.4,341.1L619.5,348.2L615.8,349.0L613.6,350.7L614.2,352.2L612.2,354.8L611.8,357.6L612.9,358.4L612.6,359.5L608.7,358.8L605.5,361.1L604.2,364.4L601.1,365.9L598.8,365.3L598.9,366.4L597.4,367.2L598.3,368.8L596.1,370.7L596.0,372.1L594.1,372.0L593.0,374.0L586.7,375.7L585.4,373.5L581.4,370.7L580.0,373.6L572.2,373.8L571.6,376.2L569.9,376.7L568.9,374.7L568.1,375.2L568.6,376.5L567.5,376.2L566.3,377.9L562.5,377.1L561.2,378.6L555.0,379.4L548.0,382.9L543.2,383.0L541.3,384.3L541.1,383.4L533.4,383.8L532.8,384.7L532.3,382.9L528.9,382.5L529.1,384.9L527.5,387.0L524.4,386.0L524.2,384.3L521.4,382.5L515.6,383.3L514.2,385.6L511.9,386.7L511.6,386.0L514.8,383.5L513.5,382.2L513.9,381.4L512.8,381.3L513.6,380.0L513.1,378.7L509.8,378.7L510.3,383.6L511.8,385.2L509.2,383.6L509.6,385.0L508.0,386.1L507.1,384.2L504.7,385.2L504.3,383.5L503.1,384.2L502.3,386.8L500.7,385.0L495.6,386.8L495.3,388.2L493.8,388.2L493.0,389.8L494.1,392.5L492.6,392.3L492.7,393.8L491.6,393.6L492.1,398.2L488.4,398.4L484.2,402.4L482.8,401.2L480.9,401.4L480.5,402.2L481.3,402.5L479.4,405.0L477.8,405.3L476.5,403.9L474.5,406.3L474.2,408.8L472.7,406.4L473.0,407.8L472.0,408.7L472.6,414.1L471.7,416.5L467.5,418.3L467.1,416.8L463.2,417.7L461.1,421.1L459.9,419.3L458.5,419.3L457.3,421.1L450.2,422.4L444.9,418.9L445.6,416.9L442.9,415.9L443.0,414.4L439.8,413.1L436.8,414.3L436.1,415.5L432.6,413.8L432.0,412.5L428.9,413.8L426.5,413.0L425.1,413.6L423.7,414.9L423.8,417.2L423.0,416.5L422.0,417.1L425.2,421.0L422.9,422.8L420.4,423.1L422.1,422.3L415.7,417.4L416.0,414.0L414.4,416.7L415.1,420.4L414.3,421.1L412.6,418.8L409.4,419.2L406.0,416.5L403.4,420.9L402.2,420.9L401.1,418.8L400.9,420.0L398.4,419.9L395.7,416.9L393.0,417.7L391.7,418.8L391.7,420.4L390.4,420.7L384.7,420.0L377.3,417.0L376.1,421.2L373.1,422.5L371.3,424.7L371.6,426.5L369.9,426.5L366.0,430.1L364.8,429.4L362.4,430.9L358.3,430.8L354.9,432.1L353.6,429.3L351.1,430.4L349.3,429.0L346.2,429.3L344.6,431.6L341.7,433.2L336.8,433.9L337.2,437.6L334.3,438.9L328.8,437.9L326.1,433.2L319.8,428.9L318.7,427.5L318.1,421.0L313.5,417.9L309.7,417.7L308.2,419.3L304.2,420.3L302.9,423.1L300.7,423.2L299.2,421.6L298.4,423.0L296.1,423.4L295.4,426.9L292.4,427.3L291.3,427.1L289.8,424.3L288.4,424.7L284.0,422.3L282.6,419.7L280.3,418.7L279.5,416.3L276.8,416.2L273.3,413.1L271.4,413.1L264.2,415.0L264.2,417.0L259.4,418.1L258.3,420.3L252.8,422.3L246.5,427.6L242.3,425.3L241.7,429.1L240.4,429.3L239.0,427.5L232.2,430.8L230.3,428.0L228.3,428.9L226.0,427.3L224.1,422.1L223.4,422.1L223.5,424.6L220.8,424.2L221.3,422.3L220.2,421.8L213.7,424.3L209.0,422.0L204.8,423.4L202.8,422.3L197.5,424.7L200.1,422.7L199.7,421.4L197.1,422.3L196.8,421.4L198.7,421.0L198.5,419.3L196.6,417.8L192.5,417.4L189.8,419.2L187.4,418.6L182.1,421.4L180.2,423.4L179.9,427.7L177.0,426.4L174.6,429.3L174.3,432.6L171.3,433.7L172.9,432.4L171.4,431.2L170.5,431.7L170.7,433.2L169.6,432.1L169.6,433.1L167.0,433.2L165.9,436.1L163.3,437.2L162.6,439.8L160.7,440.4L160.6,441.6L162.6,441.9L162.6,442.7L160.9,444.5L161.0,449.1L158.9,451.0L158.1,456.3L156.7,458.2L159.7,460.8L161.1,465.5L160.8,467.9L154.7,470.1L151.8,467.8L151.3,463.9L145.5,465.7L143.8,463.9L142.3,465.9L142.6,468.8L139.2,469.1L137.9,470.7L135.5,470.6L127.3,464.7L127.9,458.1L130.4,457.7L129.1,452.8L127.1,451.8L126.0,453.3L124.3,451.8L123.0,452.9L123.3,455.3L121.6,450.4L119.4,447.8L116.2,448.8L115.6,446.3L113.8,444.3L114.5,442.9L113.3,443.5L113.8,441.6L113.2,439.9L109.8,439.4L107.5,437.6L107.4,434.2L102.9,431.5L103.4,429.2L101.1,426.1L100.7,423.9L96.1,422.8L94.8,421.5L95.0,419.2L91.1,418.2L87.6,415.0L83.1,415.5L80.9,416.9L78.0,415.3L77.6,414.1L69.0,411.0L66.4,407.4L63.8,406.4L63.2,404.2L60.9,403.6L61.4,401.8L55.8,399.5L52.1,396.0L49.5,392.6L49.9,391.1L49.1,388.4L47.7,387.2L48.0,386.1L40.8,379.8L38.5,375.0L39.2,374.4L38.6,369.9L42.3,365.4L40.9,363.7L41.5,361.8L43.9,360.8L48.6,355.6L49.1,356.8L51.6,357.3L61.1,355.0L61.4,350.6L72.9,354.5L98.2,367.4L112.1,379.7L110.4,368.3L110.7,366.0L114.7,361.0L122.1,356.5L135.2,353.0L136.9,351.4L137.5,347.6L148.3,338.2L150.7,334.1L158.2,329.2L162.5,327.7L167.6,323.2L182.0,317.4L185.8,319.2L188.1,318.5L191.2,312.9L194.9,310.9L200.4,302.4L205.6,299.3L208.0,299.2L211.2,301.1L215.1,301.8L224.9,300.3L229.6,301.3L231.3,301.0L233.1,297.5L237.2,295.0L242.7,295.1L253.5,298.5L260.3,297.7L272.0,301.7L278.6,305.3L288.8,305.6L292.0,304.4L297.4,298.5L298.0,286.6L301.2,282.9L304.9,281.4L325.2,281.8L333.4,284.9L337.9,281.6L340.8,281.0L348.3,286.0L356.2,280.6L362.4,282.4L369.0,278.0L374.6,279.4L378.7,278.4L382.1,276.3L383.7,276.3L385.6,278.0L386.0,277.0L390.2,276.0L391.6,277.7L406.4,265.9L413.2,267.0L424.8,266.0L430.4,267.0L439.5,265.7L445.2,263.9L448.3,261.1L453.9,258.9L455.2,256.3L459.7,254.4L464.7,253.9L472.2,251.1L475.2,252.5L476.4,251.4L478.0,245.8L485.6,240.5L487.5,241.8L503.9,239.8L503.6,237.7L505.7,233.9L507.4,234.4L511.2,231.8L516.1,231.2L519.7,234.7L522.2,235.4L526.3,234.6L528.5,235.4L530.3,233.8L536.2,234.0L537.0,233.6L536.6,231.5L537.5,230.5L538.0,225.8L537.4,220.2L540.2,219.1L545.2,214.5L556.0,208.7L566.4,208.4L580.8,204.5L582.2,206.5L591.9,212.9L596.7,214.0L601.5,212.5L604.6,212.8L621.3,200.6L626.0,195.4L629.3,194.0L634.6,186.0L639.0,186.0L642.6,187.3L660.8,180.1L661.3,178.3L666.4,180.1L669.2,178.1L668.4,172.8L673.5,171.7L680.9,166.7L690.1,162.3L697.6,161.1L701.1,156.5L705.2,154.2L708.1,153.9L727.1,141.4L741.7,137.2L744.6,137.9L743.6,140.1Z"/>
+        <text class="region-label" x="290" y="190" font-size="30">Jeju City</text>
+        <text class="region-label" x="300" y="330" font-size="30">Seogwipo</text>
+        <g id="pins"></g>
+        <g id="me" style="display:none"><circle class="mehalo"/><circle class="medot"/></g>
+      </svg>
+      <div class="map-ctrl">
+        <button id="zin" aria-label="Zoom in">+</button>
+        <button id="zout" aria-label="Zoom out">−</button>
+        <button id="zreset" aria-label="Show the whole island" style="font-size:17px">⤢</button>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--tangerine)"></i>Place</span>
+      <span><i style="background:var(--sea)"></i>Filming spot for When Life Gives You Tangerines</span>
+      <span><i style="background:var(--me)"></i>You</span>
+    </div>
+    <div class="map-actions">
+      <button class="btn primary" id="locate">📍 Show my location</button>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+
+    <div class="picked" id="picked" aria-live="polite">
+      <div class="pk ko" lang="ko" id="pk"></div>
+      <div class="pe" id="pe"></div>
+      <div class="actions">
+        <a class="btn primary" id="pk-naver" target="_blank" rel="noopener">Open in Naver Map</a>
+        <button class="btn" id="pk-card">Read about it</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="places" aria-labelledby="places-h">
+    <div class="listhead">
+      <h2 id="places-h">Places</h2>
+      <span class="count" id="count"></span>
+    </div>
+    <p class="sub">“Open in Naver Map” jumps straight there. Taking a taxi? Tap “Show the driver.”</p>
+    <div id="list"></div>
+  </section>
+
+  <section id="setup" aria-labelledby="setup-h">
+    <h2 id="setup-h">Set up Naver Map</h2>
+    <p class="sub">Do this once, before you land.</p>
+    <ol class="steps">
+      <li><div><h3>Install NAVER Map</h3><p>Free on the App Store and Google Play. You can use it without an account.</p></div></li>
+      <li><div><h3>Keep your phone in English</h3><p>Naver Map follows your phone’s language, so place names, menus and bus info appear in English.</p></div></li>
+      <li><div><h3>Search in Korean when English fails</h3><p>Small local places often only show up under their Korean name. Every place on this page has a <em>Copy Korean name</em> button for this.</p></div></li>
+      <li><div><h3>Tap Directions, then the bus icon</h3><p>You’ll see which bus to take, where to get off, and the walking route from the stop to the door.</p></div></li>
+    </ol>
+  </section>
+</main>
+
+<footer class="wrap">
+  A student project made with Hamkkegong for travelers visiting Jeju without a car. Pins are approximate, and bus details change, so check Naver Map before you go.
+</footer>
+
+<div class="show" id="show" role="dialog" aria-modal="true" aria-labelledby="show-big">
+  <p class="please ko">이곳으로 가 주세요</p>
+  <p class="big ko" id="show-big"></p>
+  <p class="en" id="show-en"></p>
+  <button class="btn" id="show-close">Close</button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ===== Place data: edit here ===== */
+const PLACES = [
+  // ---------- Jeju City area ----------
+  { ko:"동문재래시장", en:"Dongmun Market", area:"jeju", sub:"Jeju City", lat:33.5115, lng:126.5262,
+    story:"One of Jeju’s oldest markets: tangerines, hallabong, dried fish and street food. In the evening a night market opens inside.", bus:"" },
+  { ko:"제주목관아", en:"Jeju Mokgwana", area:"jeju", sub:"Jeju City", lat:33.5133, lng:126.5222, drama:true,
+    story:"The seat of Jeju’s government during the Joseon dynasty, rebuilt on its original site. In When Life Gives You Tangerines, this is where Ae-sun enters a writing contest and writes a poem about her mother.", bus:"" },
+  { ko:"용두암", en:"Yongduam Rock", area:"jeju", sub:"Jeju City", lat:33.5163, lng:126.5119,
+    story:"A lava rock shaped like a dragon’s head rising from the sea. Legend says a dragon stole a jewel from Hallasan to fly to heaven, and the mountain god’s arrow turned it to stone right here.", bus:"" },
+  { ko:"삼성혈", en:"Samseonghyeol", area:"jeju", sub:"Jeju City", lat:33.5045, lng:126.5283,
+    story:"Three small holes in the ground where, in Jeju’s founding myth, the island’s first three ancestors rose out of the earth. Every family named Go, Yang or Bu on Jeju traces itself back here.", bus:"" },
+  { ko:"도두동 무지개해안도로", en:"Dodu Rainbow Coastal Road", area:"jeju", sub:"Near the airport", lat:33.5118, lng:126.4705, drama:true,
+    story:"A seawall painted in rainbow stripes, a few minutes from the airport. Planes fly low overhead as they land, which makes it a favourite photo spot.", bus:"" },
+  { ko:"이호테우해변", en:"Iho Tewoo Beach", area:"jeju", sub:"Near the airport", lat:33.4976, lng:126.4527,
+    story:"The closest beach to the airport, known for its two lighthouses shaped like Jeju horses. A tewoo is the log raft Jeju fishermen once used.", bus:"" },
+  { ko:"애월 한담해안산책로", en:"Aewol Handam Coastal Trail", area:"jeju", sub:"Aewol", lat:33.4612, lng:126.3104,
+    story:"A short path along black lava rocks and clear water, lined with seaside cafés. Best around sunset, when the west coast lights up.", bus:"" },
+  { ko:"협재해수욕장", en:"Hyeopjae Beach", area:"jeju", sub:"Hallim", lat:33.3940, lng:126.2397,
+    story:"White sand and shallow turquoise water, with the small island of Biyangdo sitting just offshore. Hallim Park is right next door.", bus:"" },
+  { ko:"함덕해수욕장", en:"Hamdeok Beach", area:"jeju", sub:"Jocheon", lat:33.5430, lng:126.6690,
+    story:"Jeju’s most popular beach, with white sand and bright blue water. Climb the grassy Seoubong hill at the east end for the view back over the bay.", bus:"" },
+  { ko:"김녕해수욕장", en:"Gimnyeong Beach", area:"jeju", sub:"Gujwa", lat:33.5577, lng:126.7594, drama:true,
+    story:"A wide, quiet beach of pale sand and black rock. The beach scenes in the first episode of When Life Gives You Tangerines were filmed here.", bus:"" },
+  { ko:"월정리해수욕장", en:"Woljeong-ri Beach", area:"jeju", sub:"Gujwa", lat:33.5563, lng:126.7958, drama:true,
+    story:"A strip of colourful cafés facing emerald water. It appears in both Our Blues and When Life Gives You Tangerines.", bus:"" },
+  { ko:"제주해녀박물관", en:"Haenyeo Museum", area:"jeju", sub:"Gujwa", lat:33.5226, lng:126.8628, drama:true,
+    story:"The story of Jeju’s haenyeo, women who dive for seafood without oxygen tanks. Their culture is on UNESCO’s Intangible Cultural Heritage list, and Ae-sun’s mother in When Life Gives You Tangerines is one of them.", bus:"" },
+  { ko:"우도", en:"Udo Island", area:"jeju", sub:"Ferry from Seongsan", lat:33.5060, lng:126.9530, drama:true,
+    story:"A small island shaped like a lying cow, a short ferry ride from Seongsan Port. Rent a bike or e-scooter, and try the peanut ice cream.", bus:"" },
+  { ko:"사려니숲길", en:"Saryeoni Forest Trail", area:"jeju", sub:"Inland", lat:33.4300, lng:126.6260,
+    story:"A long, flat path through tall cedar forest on the slopes of Hallasan. Cool and shady even in summer.", bus:"" },
+
+  // ---------- Seogwipo area ----------
+  { ko:"성산일출봉", en:"Seongsan Ilchulbong", area:"seogwipo", sub:"Seongsan", lat:33.4581, lng:126.9425, drama:true,
+    story:"A crater that rose from the sea in an underwater eruption, now a UNESCO World Natural Heritage site. The climb to the rim takes about 30 minutes, and sunrise from the top is famous.", bus:"" },
+  { ko:"섭지코지", en:"Seopjikoji", area:"seogwipo", sub:"Seongsan", lat:33.4240, lng:126.9310,
+    story:"A grassy headland with a lighthouse, red volcanic rock and a clear view of Seongsan Ilchulbong across the water.", bus:"" },
+  { ko:"성읍민속마을", en:"Seongeup Folk Village", area:"seogwipo", sub:"Pyoseon", lat:33.3870, lng:126.8010, drama:true,
+    story:"A real village of thatched-roof houses and stone walls where people still live. Look for the dol hareubang, Jeju’s stone grandfathers, at the old gates.", bus:"" },
+  { ko:"쇠소깍", en:"Soesokkak", area:"seogwipo", sub:"Seogwipo City", lat:33.2522, lng:126.6232,
+    story:"Where a freshwater stream meets the sea between black lava cliffs. In Jeju dialect the name means roughly “the end of the cow pond.” You can ride a traditional tewoo raft.", bus:"" },
+  { ko:"정방폭포", en:"Jeongbang Falls", area:"seogwipo", sub:"Seogwipo City", lat:33.2448, lng:126.5719,
+    story:"One of the few waterfalls in Asia that drops straight into the sea. Legend says an envoy sent by China’s first emperor to find the elixir of life stopped here and carved his name on the cliff.", bus:"" },
+  { ko:"서귀포매일올레시장", en:"Seogwipo Olle Market", area:"seogwipo", sub:"Seogwipo City", lat:33.2500, lng:126.5630,
+    story:"Seogwipo’s main covered market. Translation apps mangle the food names here, so ask about omegi-tteok, a chewy rice cake made with Jeju millet.", bus:"" },
+  { ko:"이중섭거리", en:"Lee Jung-seop Street", area:"seogwipo", sub:"Seogwipo City", lat:33.2467, lng:126.5640,
+    story:"The painter Lee Jung-seop lived here as a war refugee in 1951, with his family in one tiny room. His house is preserved, and his museum is at the top of the street.", bus:"" },
+  { ko:"천지연폭포", en:"Cheonjiyeon Falls", area:"seogwipo", sub:"Seogwipo City", lat:33.2470, lng:126.5545,
+    story:"A short, flat walk through a gorge to a 22-metre waterfall. It stays open into the evening and is lit at night.", bus:"" },
+  { ko:"외돌개", en:"Oedolgae Rock", area:"seogwipo", sub:"Seogwipo City", lat:33.2400, lng:126.5450,
+    story:"A lone sea stack standing off the cliffs. Locals say it was a grandmother who waited for her fisherman husband until she turned to stone.", bus:"" },
+  { ko:"중문대포해안주상절리대", en:"Jusangjeolli Cliffs", area:"seogwipo", sub:"Jungmun", lat:33.2378, lng:126.4255,
+    story:"Hundreds of hexagonal stone columns along the shore, formed when lava hit the sea and cooled fast. Waves crash right against them.", bus:"" },
+  { ko:"카멜리아힐", en:"Camellia Hill", area:"seogwipo", sub:"Andeok", lat:33.2898, lng:126.3700,
+    story:"A huge garden of camellias that bloom through the winter, with hydrangeas taking over in early summer.", bus:"" },
+  { ko:"오설록 티뮤지엄", en:"O’sulloc Tea Museum", area:"seogwipo", sub:"Andeok", lat:33.3058, lng:126.2895,
+    story:"Rolling green tea fields with a tea museum and café. Walk the rows of tea, then try the green tea ice cream.", bus:"" }
+];
+
+
+/* ---------- projection (matches the drawn coastline) ---------- */
+const LON0 = 126.13, LAT1 = 33.60, K = 1150, C = Math.cos(33.37 * Math.PI / 180);
+const W = 835.6, H = 575.0;
+const proj = (lat, lng) => [(lng - LON0) * K * C, (LAT1 - lat) * K];
+
+const naverUrl = q => "https://map.naver.com/p/search/" + encodeURIComponent(q);
+const kakaoUrl = q => "https://map.kakao.com/link/search/" + encodeURIComponent(q);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const smooth = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+PLACES.forEach((p, i) => { p.id = i; [p.x, p.y] = proj(p.lat, p.lng); });
+
+let filter = "all", me = null, selected = null;
+const matches = p => filter === "all" || (filter === "drama" ? !!p.drama : p.area === filter);
+
+function km(a, b, c, d){
+  const R = 6371, r = x => x * Math.PI / 180;
+  const h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+const fmtKm = d => d < 1 ? Math.round(d * 1000) + " m away" : (d < 10 ? d.toFixed(1) : Math.round(d)) + " km away";
+const distTo = p => km(me.lat, me.lng, p.lat, p.lng);
+
+/* ---------- pan / zoom ---------- */
+const svg = document.getElementById("map");
+let view = { x:0, y:0, w:W, h:H };
+function clampView(){
+  const minW = W / 40;
+  if (view.w < minW){ const cx = view.x + view.w / 2, cy = view.y + view.h / 2; view.w = minW; view.h = minW * H / W; view.x = cx - view.w / 2; view.y = cy - view.h / 2; }
+  if (view.w > W){ view = { x:0, y:0, w:W, h:H }; }
+  view.x = Math.min(Math.max(view.x, -view.w / 2), W - view.w / 2);
+  view.y = Math.min(Math.max(view.y, -view.h / 2), H - view.h / 2);
+}
+function applyView(){
+  svg.setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.h}`);
+  const u = view.w / (svg.clientWidth || W);   // svg units per screen pixel
+  const labels = view.w < W * 0.5;
+  const pins = [...document.querySelectorAll(".pin")];
+  pins.sort((a, b) => b.classList.contains("sel") - a.classList.contains("sel"));
+  const taken = [];   // label boxes already placed, so labels never overlap
+  pins.forEach(g => {
+    const x = +g.dataset.x, y = +g.dataset.y, sel = g.classList.contains("sel");
+    g.querySelector(".dot").setAttribute("r", (sel ? 9 : 7) * u);
+    g.querySelector(".hit").setAttribute("r", 16 * u);
+    const t = g.querySelector("text");
+    t.setAttribute("font-size", 13 * u); t.setAttribute("stroke-width", 3.5 * u);
+    t.setAttribute("x", x + 11 * u); t.setAttribute("y", y + 4.5 * u);
+    let show = (labels || sel) && !g.classList.contains("dim");
+    if (show){
+      const box = [x + 9 * u, y - 9 * u, x + (13 + t.textContent.length * 7.4) * u, y + 9 * u];
+      if (taken.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) show = false;
+      else taken.push(box);
+    }
+    t.style.display = show ? "" : "none";
+  });
+  const m = document.getElementById("me");
+  m.querySelector(".medot").setAttribute("r", 6 * u);
+  m.querySelector(".mehalo").setAttribute("r", 16 * u);
+  document.querySelectorAll(".region-label").forEach(t => t.style.display = labels ? "none" : "");
+}
+function zoomAt(cx, cy, s){
+  view = { x: cx - (cx - view.x) * s, y: cy - (cy - view.y) * s, w: view.w * s, h: view.h * s };
+  clampView(); applyView();
+}
+function fitTo(points, pad = 40){
+  if (!points.length){ view = { x:0, y:0, w:W, h:H }; applyView(); return; }
+  const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  let w = Math.max(x1 - x0 + pad * 2, W / 8), h = Math.max(y1 - y0 + pad * 2, H / 8);
+  if (w / h > W / H) h = w * H / W; else w = h * W / H;
+  view = { x:(x0 + x1) / 2 - w / 2, y:(y0 + y1) / 2 - h / 2, w, h };
+  clampView(); applyView();
+}
+function centerOn(x, y, w){ const h = w * H / W; view = { x:x - w / 2, y:y - h / 2, w, h }; clampView(); applyView(); }
+const toSvg = (cx, cy) => { const r = svg.getBoundingClientRect(); return [view.x + (cx - r.left) / r.width * view.w, view.y + (cy - r.top) / r.height * view.h]; };
+
+const ptrs = new Map(); let moved = false, pinch0 = null;
+svg.addEventListener("pointerdown", e => {
+  ptrs.set(e.pointerId, { x:e.clientX, y:e.clientY });
+  if (ptrs.size === 1) moved = false;
+  if (ptrs.size === 2){ const [a, b] = [...ptrs.values()]; pinch0 = { d:Math.hypot(a.x - b.x, a.y - b.y), w:view.w }; moved = true; }
+});
+svg.addEventListener("pointermove", e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const prev = ptrs.get(e.pointerId), cur = { x:e.clientX, y:e.clientY };
+  if (!moved && Math.abs(cur.x - prev.x) + Math.abs(cur.y - prev.y) > 3){ moved = true; try { svg.setPointerCapture(e.pointerId); } catch {} }
+  ptrs.set(e.pointerId, cur);
+  if (ptrs.size === 1 && moved){
+    svg.classList.add("dragging");
+    const r = svg.getBoundingClientRect();
+    view.x -= (cur.x - prev.x) / r.width * view.w; view.y -= (cur.y - prev.y) / r.height * view.h;
+    clampView(); applyView();
+  } else if (ptrs.size === 2 && pinch0){
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+    const [cx, cy] = toSvg((a.x + b.x) / 2, (a.y + b.y) / 2);
+    zoomAt(cx, cy, (pinch0.w * pinch0.d / Math.max(d, 1)) / view.w);
+  }
+});
+const endPtr = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = null; if (!ptrs.size) svg.classList.remove("dragging"); };
+svg.addEventListener("pointerup", endPtr); svg.addEventListener("pointercancel", endPtr);
+svg.addEventListener("wheel", e => { e.preventDefault(); const [cx, cy] = toSvg(e.clientX, e.clientY); zoomAt(cx, cy, e.deltaY > 0 ? 1.2 : 1 / 1.2); }, { passive:false });
+document.getElementById("zin").onclick = () => zoomAt(view.x + view.w / 2, view.y + view.h / 2, 1 / 1.5);
+document.getElementById("zout").onclick = () => zoomAt(view.x + view.w / 2, view.y + view.h / 2, 1.5);
+document.getElementById("zreset").onclick = () => fitTo([]);
+window.addEventListener("resize", applyView);
+
+/* ---------- pins ---------- */
+const pinsG = document.getElementById("pins");
+pinsG.innerHTML = PLACES.map(p => `
+  <g class="pin${p.drama ? " drama" : ""}" data-id="${p.id}" data-x="${p.x}" data-y="${p.y}" tabindex="0" role="button" aria-label="${esc(p.en)}">
+    <circle class="hit" cx="${p.x}" cy="${p.y}" fill="transparent"/>
+    <circle class="dot" cx="${p.x}" cy="${p.y}"/>
+    <text>${esc(p.en)}</text>
+  </g>`).join("");
+pinsG.addEventListener("click", e => { const g = e.target.closest(".pin"); if (g && !moved) select(+g.dataset.id); });
+pinsG.addEventListener("keydown", e => { const g = e.target.closest(".pin"); if (g && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); select(+g.dataset.id); } });
+
+function select(id, zoom){
+  selected = id; const p = PLACES[id];
+  document.querySelectorAll(".pin").forEach(g => g.classList.toggle("sel", +g.dataset.id === id));
+  pinsG.appendChild(pinsG.querySelector(`.pin[data-id="${id}"]`));
+  document.getElementById("pk").textContent = p.ko;
+  document.getElementById("pe").textContent = [p.en, p.sub, me ? fmtKm(distTo(p)) : ""].filter(Boolean).join(", ");
+  document.getElementById("pk-naver").href = naverUrl(p.ko);
+  document.getElementById("picked").classList.add("on");
+  if (zoom) centerOn(p.x, p.y, Math.min(view.w, W / 9)); else applyView();
+}
+document.getElementById("pk-card").onclick = () => {
+  if (selected === null) return;
+  if (!matches(PLACES[selected])) setFilter("all", false);
+  const card = document.getElementById("place-" + selected);
+  if (card){ card.scrollIntoView({ behavior:smooth() }); card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1600); }
+};
+
+/* ---------- list ---------- */
+const list = document.getElementById("list");
+function renderList(){
+  let items = PLACES.filter(matches);
+  if (me) items = items.slice().sort((a, b) => distTo(a) - distTo(b));
+  document.getElementById("count").textContent = items.length + (items.length === 1 ? " place" : " places") + (me ? ", nearest first" : "");
+  list.innerHTML = items.map(p => `
+    <article class="place" id="place-${p.id}">
+      <div class="sign">
+        <div>
+          <div class="name-ko ko" lang="ko">${esc(p.ko)}</div>
+          <div class="name-en">${esc(p.en)}</div>
+        </div>
+        <div class="meta">
+          <span class="area">${esc(p.sub)}</span>
+          ${me ? `<span class="dist">${fmtKm(distTo(p))}</span>` : ""}
+        </div>
+      </div>
+      <div class="body">
+        ${p.drama ? `<span class="tag">📺 When Life Gives You Tangerines</span>` : ""}
+        <p class="story">${esc(p.story)}</p>
+        ${p.bus ? `<p class="bus"><strong>By bus:</strong> ${esc(p.bus)}</p>` : ""}
+        <div class="actions">
+          <a class="btn primary" href="${naverUrl(p.ko)}" target="_blank" rel="noopener">Open in Naver Map</a>
+          <a class="btn" href="${kakaoUrl(p.ko)}" target="_blank" rel="noopener">Open in KakaoMap</a>
+          <button class="btn" data-onmap="${p.id}">Show on map</button>
+          <button class="btn" data-copy="${esc(p.ko)}">Copy Korean name</button>
+          <button class="btn" data-show="${esc(p.ko)}" data-en="${esc(p.en)}">Show the driver</button>
+        </div>
+      </div>
+    </article>`).join("");
+}
+
+function setFilter(f, fit = true){
+  filter = f;
+  document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c.dataset.filter === f));
+  document.querySelectorAll(".pin").forEach(g => g.classList.toggle("dim", !matches(PLACES[+g.dataset.id])));
+  renderList();
+  if (fit) fitTo(f === "all" ? [] : PLACES.filter(matches).map(p => [p.x, p.y])); else applyView();
+}
+document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => setFilter(c.dataset.filter)));
+
+/* ---------- my location ---------- */
+const status = document.getElementById("status");
+document.getElementById("locate").addEventListener("click", () => {
+  if (!("geolocation" in navigator)){ status.textContent = "This browser can’t share your location."; return; }
+  status.textContent = "Finding you…";
+  navigator.geolocation.getCurrentPosition(pos => {
+    me = { lat:pos.coords.latitude, lng:pos.coords.longitude };
+    const [x, y] = proj(me.lat, me.lng);
+    const onIsland = me.lat > 33.1 && me.lat < 33.6 && me.lng > 126.1 && me.lng < 127.0;
+    const m = document.getElementById("me");
+    renderList();
+    if (onIsland){
+      m.style.display = "";
+      m.querySelectorAll("circle").forEach(c => { c.setAttribute("cx", x); c.setAttribute("cy", y); });
+      const near = PLACES.slice().sort((a, b) => distTo(a) - distTo(b))[0];
+      status.textContent = near ? `Found you. Closest place: ${near.en}, ${fmtKm(distTo(near))}.` : "Found you.";
+      centerOn(x, y, W / 2.2);
+    } else {
+      m.style.display = "none";
+      status.textContent = `You’re about ${Math.round(km(me.lat, me.lng, 33.38, 126.55))} km from Jeju. Your dot appears once you’re on the island. The list below is now sorted by distance.`;
+      applyView();
+    }
+    if (selected !== null) select(selected);
+  }, err => {
+    status.textContent = err.code === 1
+      ? "Location is blocked. Allow location for this page in your browser settings, then tap the button again."
+      : "Couldn’t get your location. Check that location services are on, then try again.";
+  }, { enableHighAccuracy:true, timeout:12000, maximumAge:60000 });
+});
+
+/* ---------- card buttons ---------- */
+const toast = document.getElementById("toast"); let toastTimer;
+function say(msg){ toast.textContent = msg; toast.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove("on"), 2000); }
+const show = document.getElementById("show"); let lastFocus = null;
+list.addEventListener("click", async e => {
+  const m = e.target.closest("[data-onmap]");
+  if (m){ select(+m.dataset.onmap, true); document.getElementById("map-section").scrollIntoView({ behavior:smooth() }); return; }
+  const c = e.target.closest("[data-copy]");
+  if (c){
+    try { await navigator.clipboard.writeText(c.dataset.copy); say("Copied: " + c.dataset.copy); }
+    catch { say("Couldn’t copy. Press and hold the Korean name to copy it."); }
+    return;
+  }
+  const s = e.target.closest("[data-show]");
+  if (s){
+    lastFocus = s;
+    document.getElementById("show-big").textContent = s.dataset.show;
+    document.getElementById("show-en").textContent = s.dataset.en;
+    show.classList.add("open"); document.getElementById("show-close").focus();
+  }
+});
+function closeShow(){ show.classList.remove("open"); if (lastFocus) lastFocus.focus(); }
+document.getElementById("show-close").addEventListener("click", closeShow);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && show.classList.contains("open")) closeShow(); });
+
+setFilter("all");
+</script>
+</body>
+</html>
