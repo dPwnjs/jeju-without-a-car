@@ -10,8 +10,8 @@
 | 가까운 정류장 (서귀포 제주은행 80m), 제주 밖 404 | ✅ | pytest + uvicorn 실제 응답 |
 | 도착 정보 합치기 · 같은 버스 한 번 · 빠른 순 · 종점 영어 이름 | ✅ | pytest (가짜 응답) |
 | 버스정보 서버 고장 → 503 | ✅ | pytest |
-| 제주 버스정보시스템 실제 응답 | ⏳ | 작업 환경에서 bus.jeju.go.kr 접속이 막혀 확인 못 함. 배포 후 `/arrivals/raw` 로 확인 |
-| Vercel 배포 | ⏳ | 저장소 주인이 프로젝트 설정 필요 (docs/deploy.md) |
+| 제주 버스정보시스템 실제 응답 | ⏳ | 배포 후 `/arrivals/raw` 가 503 `CERTIFICATE_VERIFY_FAILED`. bus.jeju.go.kr 가 https 로 넘기는데 중간 인증서를 안 보내서 검증 실패. 인증서 묶음을 더하는 등 고쳐야 함 |
+| Vercel 배포 | ✅ | 서버 `jeju-without-a-car-ppc4.vercel.app` (`/status` places 26 · stops 4,079), 웹 `jeju-without-a-car.vercel.app` (Root `web`, `NEXT_PUBLIC_API_URL` · `ALLOWED_ORIGINS` 연결, CORS 헤더 확인) |
 
 ## 웹 (web)
 
