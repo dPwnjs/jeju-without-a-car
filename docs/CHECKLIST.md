@@ -47,7 +47,7 @@
 | 택시 화면 · 상태 표시줄 글자색(밝음 · 어두움) | ✅ 고침 | 어두운 바탕에서 시계가 안 보이던 것을 바탕색에 맞춤. 에뮬레이터 어두운 모드에서도 캡처 |
 | 지도 한 손가락 끌기(페이지 대신 지도가 움직임) · +/− | ✅ | 에뮬레이터 터치(`adb input swipe`)로 확인 |
 | 지도 두 손가락 확대 | ⏳ (실제 손가락) | 안드로이드는 adb 로 두 손가락 터치를 흉내 낼 수 없음. iOS 시뮬레이터에서는 앱 안에 두 손가락 이벤트를 넣어 확인(아래 iOS 줄). 실제 폰 손가락으로는 아직 |
-| 실제 폰(설치 · 네이버 지도 앱으로 넘기기) | ⏳ | 연결된 안드로이드 폰 · iPhone 이 없어 에뮬레이터 · 시뮬레이터로만 확인. iPhone 은 Xcode 에서 Apple ID 서명(Team)도 필요 |
+| 실제 폰(설치 · 네이버 지도 앱으로 넘기기) | ⏳ | 연결된 안드로이드 폰이 없어(`flutter devices`) 에뮬레이터로만 확인. iPhone 은 아래 iOS 줄 |
 | 배포 서버(`API_URL` = vercel 주소)로 실행 | ✅ | `env.deployed.json` 으로 안드로이드(위 "에뮬레이터 → 배포 서버") · iOS(아래) 모두 확인. (이 줄은 안드로이드 확인 뒤에도 ⏳ 로 남아 있던 것을 바로잡음) |
 
 ### iOS (Xcode)
@@ -67,6 +67,6 @@
 | Open in Naver Map → 바깥 앱 | ✅ | 네이버 지도 앱이 없어 Safari 로 `map.naver.com` 이 열림. 메모리가 빠듯해 페이지 그리기는 느렸음 |
 | 지도 한 손가락 끌기 · −/+ · 섬 전체 · 두 손가락 확대 | ✅ | 시뮬레이터에는 adb 같은 누르기 도구가 없어, `flutter run` 의 VM Service 로 앱 안에 손가락 이벤트를 넣음(진짜 마우스는 안 씀). 두 손가락: 20 km → 5 km, 끌기 뒤 페이지 제목 위치 그대로(지도만 움직임), − 두 번 10 km, 섬 전체 20 km |
 | 배포 서버로 실행(로컬 서버 끔) | ✅ | `env.deployed.json`: 26곳, 동문시장 실시간 버스(351번 7분 · 415번 8분 …), 내 위치 → Jeju Bank · 880번 2분 · 510번 5분 |
-| release 빌드 | ✅ (빌드만) | `flutter build ios --release --no-codesign --dart-define-from-file=env.deployed.json` 58초 · 18.9MB. 결과물에 배포 주소 · 위치 문구 · 이름이 들어간 것을 확인. 시뮬레이터는 release 실행을 못 해서 실행은 debug 로만 |
+| release 빌드 | ✅ (빌드만) | `flutter build ios --release --no-codesign --dart-define-from-file=env.deployed.json` 58초 · 18.9MB. 결과물(`build/ios/Release-iphoneos/Runner.app`)이 AOT(kernel_blob 없음)이고 배포 주소 · 위치 문구 · 이름이 들어간 것을 확인. 시뮬레이터는 release 실행을 못 해서 실행은 debug 로만 |
 | `flutter run` 없이 아이콘으로 실행 | ✅ | 처음 흰 화면에서 멈춘 것처럼 보였던 것은 시뮬레이터 첫 부팅 색인 + 메모리 부족(안드로이드 에뮬레이터와 동시 실행, 스왑 8.4GB) 때문. 에뮬레이터를 끈 뒤 다시 해 보니 정상 화면 · `GET /places` |
-| 실제 iPhone | ⏳ | 연결된 iPhone 과 Apple ID 서명이 없어 못 함 |
+| 실제 iPhone | ⏳ | 이 Mac 에 iPhone(`MINI`, iOS 27.2.1)이 연결돼 있고 서명 인증서(Apple Development)도 1개 있음. 사용자가 직접 `flutter run -d MINI --dart-define-from-file=env.deployed.json` 을 실행함(16:47) — 결과는 아직 받지 못함. 처음에 이 줄을 "연결된 iPhone · 서명이 없어 못 함"이라고 적은 것은 `flutter devices` 를 끝까지 보지 않고 쓴 잘못이었음 |

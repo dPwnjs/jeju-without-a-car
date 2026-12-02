@@ -82,7 +82,10 @@ JDK 17 이상이면 어느 PC 에서나 됩니다. 다만 Flutter 가 이보다 
 - 시뮬레이터 화면 창: 이 PC 의 Xcode 27 에는 예전 `Simulator` 앱이 없어 `open -a Simulator` 가 안 됩니다. Xcode 27 에는 대신 `DeviceHub` 앱이 들어 있습니다(`open -a DeviceHub`).
   시뮬레이터는 창 없이도 돌아가고, 화면은 `xcrun simctl io "iPhone 17" screenshot 화면.png` 로 찍을 수 있습니다.
 - 시뮬레이터에서는 release 로 실행할 수 없습니다. release 는 빌드만 확인합니다: `flutter build ios --release --no-codesign --dart-define-from-file=env.deployed.json`
-- **실제 iPhone** 에 설치하려면 Xcode 로 `ios/Runner.xcworkspace` 를 열고 Runner → Signing & Capabilities → Team 에 본인 Apple ID 를 넣어야 합니다(서명). 이 PC 에서는 연결된 iPhone 이 없어 확인하지 못했습니다.
+- **실제 iPhone**: 케이블로 연결해 `flutter devices` 에 이름(이 Mac 에서는 `MINI`)이 보이면 `flutter run -d MINI --dart-define-from-file=env.deployed.json`.
+  - 서명 팀이 필요합니다. 없다고 나오면 Xcode 로 `ios/Runner.xcworkspace` 를 열고 Runner → Signing & Capabilities → Team 에서 본인 Apple ID 를 고릅니다.
+    팀이 정해지면 `ios/Runner.xcodeproj/project.pbxproj` 에 `DEVELOPMENT_TEAM = …` 이 적히는데, 이 값은 사람마다 다릅니다.
+  - 실제 폰에서는 `localhost` 가 폰 자신을 뜻해 내 PC 서버에 닿지 않습니다. 배포 서버(`env.deployed.json`)로 실행하세요.
 
 ### iOS 설정 (샘플에 없던 것을 새로 만듦)
 
