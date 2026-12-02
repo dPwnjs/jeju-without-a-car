@@ -14,9 +14,11 @@ Future<LatLng> deviceLocation() async {
   }
   if (permission == LocationPermission.unableToDetermine) throw const LocationError(LocationProblem.unsupported);
   try {
-    // web 과 같은 조건: 정확하게, 12초 안에.
+    // 정확하게, 30초 안에. (web 은 12초)
+    // 안드로이드는 이 시간 안에 "위치 정확도를 켜 주세요" 구글 창을 띄우는데, 그 창을 읽는 시간도 여기에 들어갑니다.
+    // 에뮬레이터에서 12초로 두었더니 창을 읽는 사이 시간이 다 되어 "Couldn't get your location" 이 떴습니다.
     final pos = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 12)),
+      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 30)),
     );
     return LatLng(pos.latitude, pos.longitude);
   } catch (_) {

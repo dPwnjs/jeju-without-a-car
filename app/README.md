@@ -6,17 +6,48 @@
 
 ## 실행 방법
 
-서버를 먼저 켭니다(루트 README 의 "1. 서버").
+터미널 두 개를 씁니다. **서버를 먼저** 켜야 앱에 여행지가 나옵니다.
 
 ```bash
-flutter pub get
-cp env.example.json env.json        # Windows PowerShell 은 copy 를 쓰세요
-flutter run --dart-define-from-file=env.json                 # 안드로이드 에뮬레이터
-flutter run -d chrome --dart-define-from-file=env.json       # 크롬
+# 터미널 1 — 서버 (api 폴더)
+cd api
+source .venv/bin/activate          # Windows: .venv\Scripts\activate   (처음이면 루트 README 의 "1. 서버" 로 .venv 부터)
+uvicorn main:app --reload          # http://localhost:8000/status 가 열리면 준비 완료
 ```
 
-- `API_URL`: 서버 주소. 에뮬레이터는 `http://10.0.2.2:8000`, 크롬은 `http://localhost:8000`(10.0.2.2 를 적어 둬도 크롬에서는 자동으로 바꿈), 배포 서버는 `https://jeju-without-a-car-ppc4.vercel.app`.
-- 크롬으로 켤 때 서버의 CORS 는 이미 `localhost` 의 모든 포트를 허락합니다(`api/main.py`).
+```bash
+# 터미널 2 — 에뮬레이터 켜고 앱 실행 (app 폴더)
+flutter emulators                          # 에뮬레이터 이름 보기 (이 PC: Medium_Phone)
+flutter emulators --launch Medium_Phone    # 에뮬레이터 켜기 (부팅 1~2분)
+flutter devices                            # emulator-5554 가 보이면 준비 완료
+
+cd app
+flutter pub get
+cp env.example.json env.json               # 처음 한 번 (Windows PowerShell 은 copy)
+flutter run -d emulator-5554 --dart-define-from-file=env.json
+```
+
+- 실행 중 단축키: `r` 핫 리로드 · `R` 다시 시작 · `q` 끝내기.
+- 크롬으로 볼 때: `flutter run -d chrome --dart-define-from-file=env.json`
+- `API_URL`(env.json): 에뮬레이터는 `http://10.0.2.2:8000`(에뮬레이터 안에서 "내 PC" 를 뜻함), 크롬은 `http://localhost:8000`(10.0.2.2 를 적어 둬도 크롬에서는 자동으로 바꿈), 배포 서버는 `https://jeju-without-a-car-ppc4.vercel.app`.
+- 로컬 서버는 https 가 아닌 http 라서, debug 빌드에만 http 를 허용해 두었습니다(`android/app/src/debug/AndroidManifest.xml`).
+- **처음 안드로이드 빌드는 10분쯤** 걸립니다(Gradle · NDK · SDK Platform 을 내려받음). 두 번째부터는 15초 안팎.
+- 에뮬레이터 위치를 제주로 옮기기: 에뮬레이터 옆 `⋯` → Location 에서 고르거나, `adb emu geo fix 126.5636 33.2481` (경도 먼저, 서귀포).
+- "Show my location" 을 처음 누르면 위치 권한 창 → 구글 "위치 정확도(Location Accuracy)" 창이 이어서 뜰 수 있습니다. **Turn on** 을 누르세요.
+
+### 샘플과 다르게 바꾼 안드로이드 빌드 설정
+
+`android/` 의 Gradle 버전을 **설치된 Flutter 3.50 이 새 프로젝트에 쓰는 값**으로 올렸습니다.
+Android Studio 에 들어 있는 JDK 25 는 Gradle 9.1 이상에서만 돌아서, 샘플 값으로는 빌드가 되지 않습니다(`flutter analyze --suggestions` 가 ✗ 로 알려 줌).
+
+| | 샘플 | 지금 |
+|---|---|---|
+| Gradle | 8.12 | 9.5.0 |
+| Android Gradle Plugin | 8.9.1 | 9.3.1 |
+| Kotlin | 2.1.0 | 2.4.20 |
+| Java 대상 | 11 | 17 |
+
+JDK 17 이상이면 어느 PC 에서나 됩니다. 다만 Flutter 가 이보다 오래된 버전이면 AGP 9 를 모를 수 있으니 `flutter upgrade` 로 올리세요.
 
 ## 검사 명령
 

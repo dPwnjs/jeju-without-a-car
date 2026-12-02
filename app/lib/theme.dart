@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// 디자인 토큰 — 색은 이곳에서만 정합니다. web/src/app/globals.css 의 토큰과 같은 이름 · 같은 값입니다.
 /// 제주 현무암(basalt), 감귤(tangerine), 바다(sea) 세 가지가 중심입니다.
@@ -142,5 +143,16 @@ ThemeData buildTheme(Brightness brightness) {
       behavior: SnackBarBehavior.floating,
     ),
     navigationBarTheme: NavigationBarThemeData(backgroundColor: c.paper, indicatorColor: c.tangerine.withValues(alpha: 0.2)),
+  );
+}
+
+/// 바탕색에 맞춰 상태 표시줄(시계 · 배터리) 글자색을 고릅니다. 어두운 바탕이면 밝은 글자.
+/// 앱 바(AppBar)가 없는 화면은 Flutter 가 대신 정해 주지 않아, 어두운 화면에서 시계가 안 보였습니다(에뮬레이터 확인).
+SystemUiOverlayStyle statusBarFor(Color background) {
+  final darkBackground = ThemeData.estimateBrightnessForColor(background) == Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: darkBackground ? Brightness.light : Brightness.dark, // 안드로이드: 아이콘 색
+    statusBarBrightness: darkBackground ? Brightness.dark : Brightness.light, // iOS: 바탕 밝기(뜻이 반대)
   );
 }

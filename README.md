@@ -73,14 +73,18 @@ npm run dev
 
 ### 3. 앱 (app, Flutter)
 
+서버(1번)를 켜 둔 채로:
+
 ```bash
+flutter emulators --launch Medium_Phone   # 안드로이드 에뮬레이터 켜기 (이름은 flutter emulators 로 확인)
 cd app
 flutter pub get
 cp env.example.json env.json      # Windows: copy
-flutter run -d chrome --dart-define-from-file=env.json
+flutter run -d emulator-5554 --dart-define-from-file=env.json   # 에뮬레이터
+flutter run -d chrome --dart-define-from-file=env.json          # 또는 크롬
 ```
 
-검사: `flutter analyze` · `flutter test`. 자세한 내용은 [app/README](app/README.md).
+검사: `flutter analyze` · `flutter test`. 처음 안드로이드 빌드는 10분쯤 걸립니다. 자세한 내용은 [app/README](app/README.md).
 
 ## 데이터 다시 만들기
 

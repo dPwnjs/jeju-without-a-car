@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'api/api_client.dart';
 import 'app_scope.dart';
@@ -43,6 +44,9 @@ class _JejuAppState extends State<JejuApp> {
         debugShowCheckedModeBanner: false,
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
+        // 상태 표시줄 글자색을 페이지 바탕(밝음 · 어두움)에 맞춥니다. 택시 화면처럼 바탕이 다른 화면은 각자 다시 정합니다.
+        builder: (context, child) =>
+            AnnotatedRegion<SystemUiOverlayStyle>(value: statusBarFor(context.palette.mist), child: child!),
         home: const HomeShell(),
       ),
     );
