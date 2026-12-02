@@ -27,6 +27,7 @@
 - web 화면을 옮긴 것이라 문구 · 색 · 계산이 web 과 같아야 합니다. 한쪽을 고치면 다른 쪽도 고칩니다(`brand.ts`↔`brand.dart`, `globals.css`↔`theme.dart`, `lib/*.ts`↔`lib/*.dart`).
 - 층을 지킵니다: `screens/`(그리기) → `controllers/`(상태·불러오기) → `api/api_client.dart`(서버). 화면에서 http 를 직접 부르지 않습니다.
 - 폰 기능(위치 등)은 함수로 주입해서 테스트에서 가짜로 바꿀 수 있게 합니다(`device_location.dart` → `Locator`).
+- 앱 이름 · 권한 문구 같은 폰 설정은 `android/app/src/main/AndroidManifest.xml` 과 `ios/Runner/Info.plist` 를 함께 고칩니다.
 - 계산은 순수 함수(`lib/*.dart`)로 두고 화면 없이 테스트합니다. web 의 `*.test.ts` 와 같은 경우를 `test/*_test.dart` 에도 둡니다.
 - `flutter analyze`, `flutter test` 가 통과해야 합니다.
 

@@ -85,7 +85,16 @@ flutter run -d chrome --dart-define-from-file=env.json          # 또는 크롬
 flutter run -d emulator-5554 --dart-define-from-file=env.deployed.json   # 배포 서버(Vercel)에 붙여서
 ```
 
-검사: `flutter analyze` · `flutter test`. 처음 안드로이드 빌드는 10분쯤 걸립니다. 자세한 내용은 [app/README](app/README.md).
+iOS(Mac + Xcode)도 같은 `env.json` 으로 됩니다(시뮬레이터에서는 10.0.2.2 를 localhost 로 자동으로 바꿈):
+
+```bash
+xcrun simctl boot "iPhone 17"     # iOS 시뮬레이터 켜기 (이름은 xcrun simctl list devices available 로 확인)
+cd app
+flutter run -d "iPhone 17" --dart-define-from-file=env.json            # 로컬 서버
+flutter run -d "iPhone 17" --dart-define-from-file=env.deployed.json   # 배포 서버
+```
+
+검사: `flutter analyze` · `flutter test`. 처음 빌드는 안드로이드 10분쯤, iOS 7분쯤 걸립니다. 메모리 8GB Mac 에서는 에뮬레이터와 시뮬레이터를 동시에 켜지 마세요. 자세한 내용은 [app/README](app/README.md).
 
 ## 데이터 다시 만들기
 

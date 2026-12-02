@@ -12,6 +12,7 @@ analyzer:
     - build/**
     - android/**
     - web/**
+    - ios/**
   errors:
     # Flutter 3.47 부터 package:flutter/material.dart 가 "material_ui 로 옮기세요" 알림(info)을 냅니다.
     # 샘플 앱과 같은 import 를 유지하려고 이 알림만 끕니다. 수업 Flutter 버전이 올라가면 material_ui 로 옮기고 이 줄을 지웁니다.

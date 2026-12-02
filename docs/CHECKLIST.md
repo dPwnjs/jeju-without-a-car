@@ -46,6 +46,27 @@
 | Open in Naver Map → 바깥 앱 | ✅ | 에뮬레이터엔 네이버 지도 앱이 없어 크롬으로 m.map.naver.com 검색 결과가 열림 |
 | 택시 화면 · 상태 표시줄 글자색(밝음 · 어두움) | ✅ 고침 | 어두운 바탕에서 시계가 안 보이던 것을 바탕색에 맞춤. 에뮬레이터 어두운 모드에서도 캡처 |
 | 지도 한 손가락 끌기(페이지 대신 지도가 움직임) · +/− | ✅ | 에뮬레이터 터치(`adb input swipe`)로 확인 |
-| 지도 두 손가락 확대 | ⏳ | adb 로는 두 손가락 터치를 흉내 낼 수 없어 실제 폰에서 확인 필요 |
-| 실제 폰(설치 · 네이버 지도 앱으로 넘기기) | ⏳ | 연결된 폰이 없어 에뮬레이터로만 확인 |
-| 배포 서버(`API_URL` = vercel 주소)로 실행 | ⏳ | 로컬 서버로만 확인 |
+| 지도 두 손가락 확대 | ⏳ (실제 손가락) | 안드로이드는 adb 로 두 손가락 터치를 흉내 낼 수 없음. iOS 시뮬레이터에서는 앱 안에 두 손가락 이벤트를 넣어 확인(아래 iOS 줄). 실제 폰 손가락으로는 아직 |
+| 실제 폰(설치 · 네이버 지도 앱으로 넘기기) | ⏳ | 연결된 안드로이드 폰 · iPhone 이 없어 에뮬레이터 · 시뮬레이터로만 확인. iPhone 은 Xcode 에서 Apple ID 서명(Team)도 필요 |
+| 배포 서버(`API_URL` = vercel 주소)로 실행 | ✅ | `env.deployed.json` 으로 안드로이드(위 "에뮬레이터 → 배포 서버") · iOS(아래) 모두 확인. (이 줄은 안드로이드 확인 뒤에도 ⏳ 로 남아 있던 것을 바로잡음) |
+
+### iOS (Xcode)
+
+샘플에 `ios/` 가 없어 Flutter 3.50 틀로 새로 만듦(앱 ID `com.dpwnjs.jejuWithoutACar`, 위치 권한 문구, 이름). Xcode 27.2 · iPhone 17 시뮬레이터(iOS 27.2).
+
+| 항목 | 상태 | 어떻게 |
+|---|---|---|
+| iOS 시뮬레이터 빌드 · 실행 | ✅ | 처음 `flutter build ios --simulator` 6분 37초, 다음부터 `flutter run` 19~27초. 플러그인은 Swift Package Manager(Podfile 없음) |
+| 같은 env.json(10.0.2.2)으로 로컬 서버 연결 | ✅ 고침 | iOS 시뮬레이터에서는 10.0.2.2 가 안 닿아서 `resolveApiUrl` 을 "안드로이드가 아니면 localhost" 로 넓힘(크롬과 같은 규칙). config_test 에 경우 추가. 서버 로그에 `GET /places` · `/stops/nearest` · `/arrivals` 200 |
+| http(로컬 서버) 허용 설정 | ✅ | iOS 는 ATS 예외 없이 `http://localhost:8000` 이 됨(앱의 http 는 dart:io 라 ATS 를 거치지 않음). 안드로이드처럼 따로 넣지 않음 |
+| 26곳 · 지도 핀 · Places 카드 · 읽는 법 · 실시간 버스(351번 4분) | ✅ | 시뮬레이터 캡처 |
+| 위치 권한 창의 설명 문구 | ✅ | `Info.plist` 의 `NSLocationWhenInUseUsageDescription` 영어 문구가 창에 나옴(캡처) |
+| 위치 허용 → Jeju Bank 0 m · Lee Jung-seop Street 160 m · 지도 이동 · 실시간 버스 | ✅ | `xcrun simctl location` 으로 서귀포. 허용은 권한 창 버튼 대신 `xcrun simctl privacy … grant location` 으로 줌(시스템 창은 아래 도우미로 누를 수 없음). 이렇게 주면 떠 있던 권한 창이 남아서 시뮬레이터를 껐다 켬 |
+| 위치 거부 → "Location is blocked …" | ✅ | `xcrun simctl privacy … revoke location` 뒤 버튼을 눌러 확인 |
+| 택시 화면 상태 표시줄 · 어두운 화면 | ✅ | 어두운 바탕에서 시계 · 배터리가 흰색(iOS 는 `statusBarBrightness` 를 씀 — `statusBarFor` 에 이미 들어 있었음). `xcrun simctl ui … appearance dark` 캡처 |
+| Open in Naver Map → 바깥 앱 | ✅ | 네이버 지도 앱이 없어 Safari 로 `map.naver.com` 이 열림. 메모리가 빠듯해 페이지 그리기는 느렸음 |
+| 지도 한 손가락 끌기 · −/+ · 섬 전체 · 두 손가락 확대 | ✅ | 시뮬레이터에는 adb 같은 누르기 도구가 없어, `flutter run` 의 VM Service 로 앱 안에 손가락 이벤트를 넣음(진짜 마우스는 안 씀). 두 손가락: 20 km → 5 km, 끌기 뒤 페이지 제목 위치 그대로(지도만 움직임), − 두 번 10 km, 섬 전체 20 km |
+| 배포 서버로 실행(로컬 서버 끔) | ✅ | `env.deployed.json`: 26곳, 동문시장 실시간 버스(351번 7분 · 415번 8분 …), 내 위치 → Jeju Bank · 880번 2분 · 510번 5분 |
+| release 빌드 | ✅ (빌드만) | `flutter build ios --release --no-codesign --dart-define-from-file=env.deployed.json` 58초 · 18.9MB. 결과물에 배포 주소 · 위치 문구 · 이름이 들어간 것을 확인. 시뮬레이터는 release 실행을 못 해서 실행은 debug 로만 |
+| `flutter run` 없이 아이콘으로 실행 | ✅ | 처음 흰 화면에서 멈춘 것처럼 보였던 것은 시뮬레이터 첫 부팅 색인 + 메모리 부족(안드로이드 에뮬레이터와 동시 실행, 스왑 8.4GB) 때문. 에뮬레이터를 끈 뒤 다시 해 보니 정상 화면 · `GET /places` |
+| 실제 iPhone | ⏳ | 연결된 iPhone 과 Apple ID 서명이 없어 못 함 |
