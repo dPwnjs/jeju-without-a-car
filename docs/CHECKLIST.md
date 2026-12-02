@@ -40,6 +40,7 @@
 | 어두운 화면 | ✅ | 크롬 prefers-color-scheme: dark 캡처 |
 | 안드로이드 에뮬레이터 빌드 · 실행 | ✅ | Medium_Phone (Android 17, API 37) 에서 `flutter run`. 샘플의 Gradle 8.12 는 이 PC 의 JDK 25 에서 안 돼서 Flutter 3.50 기본값(Gradle 9.5.0 · AGP 9.3.1 · Kotlin 2.4.20)으로 올림. 처음 빌드 약 10분 40초, 다음부터 14초. (지난번 "이 PC 에 에뮬레이터가 없다"는 기록은 확인 없이 적은 잘못이었음 — Android SDK · 에뮬레이터가 있었음) |
 | 에뮬레이터 → 로컬 서버(10.0.2.2:8000) | ✅ | 서버 로그에 `GET /places` · `/stops/nearest` 200 |
+| 에뮬레이터 → 배포 서버(`jeju-without-a-car-ppc4.vercel.app`) | ✅ | 로컬 서버를 끈 채 `env.deployed.json` 으로 **release** APK 를 만들어 설치(https 만 허용되는 빌드). 지도 핀 26곳 · Places 26곳 · 내 위치(서귀포) → Jeju Bank 0 m · Lee Jung-seop Street 160 m. 실시간 버스는 배포 서버가 503 이라 "Live times aren't available" 안내 + Try again (위 서버 ⏳ 항목과 같은 원인) |
 | 위치 권한: 허용 → Jeju Bank · 지도 이동 · 실시간 버스(503 안내) / 거부 → "Location is blocked" 안내 | ✅ | `adb emu geo fix` 로 서귀포, 권한 창을 직접 눌러 확인 |
 | 구글 "위치 정확도" 창을 읽는 사이 12초가 지나 위치 실패 | ✅ 고침 | 시간 제한을 30초로. 고친 뒤 권한 허용 → 약 6초에 위치 잡힘 |
 | Open in Naver Map → 바깥 앱 | ✅ | 에뮬레이터엔 네이버 지도 앱이 없어 크롬으로 m.map.naver.com 검색 결과가 열림 |

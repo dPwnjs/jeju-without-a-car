@@ -73,7 +73,7 @@ npm run dev
 
 ### 3. 앱 (app, Flutter)
 
-서버(1번)를 켜 둔 채로:
+서버(1번)를 켜 둔 채로 (내 PC 서버 대신 **배포 서버**에 붙이려면 `env.json` 자리에 `env.deployed.json` — 서버를 켤 필요 없음):
 
 ```bash
 flutter emulators --launch Medium_Phone   # 안드로이드 에뮬레이터 켜기 (이름은 flutter emulators 로 확인)
@@ -82,6 +82,7 @@ flutter pub get
 cp env.example.json env.json      # Windows: copy
 flutter run -d emulator-5554 --dart-define-from-file=env.json   # 에뮬레이터
 flutter run -d chrome --dart-define-from-file=env.json          # 또는 크롬
+flutter run -d emulator-5554 --dart-define-from-file=env.deployed.json   # 배포 서버(Vercel)에 붙여서
 ```
 
 검사: `flutter analyze` · `flutter test`. 처음 안드로이드 빌드는 10분쯤 걸립니다. 자세한 내용은 [app/README](app/README.md).

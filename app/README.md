@@ -27,6 +27,9 @@ cp env.example.json env.json               # 처음 한 번 (Windows PowerShell 
 flutter run -d emulator-5554 --dart-define-from-file=env.json
 ```
 
+- **배포 서버에 붙이기**: 터미널 1(로컬 서버) 없이 `flutter run -d emulator-5554 --dart-define-from-file=env.deployed.json`.
+  배포 서버 주소는 비밀이 아니라서 `env.deployed.json` 은 저장소에 올려 두었습니다(`env.json` 은 각자 PC 용이라 올리지 않음).
+  배포 서버는 https 라서 http 허용이 없는 release 빌드로도 됩니다: `flutter build apk --release --dart-define-from-file=env.deployed.json`
 - 실행 중 단축키: `r` 핫 리로드 · `R` 다시 시작 · `q` 끝내기.
 - 크롬으로 볼 때: `flutter run -d chrome --dart-define-from-file=env.json`
 - `API_URL`(env.json): 에뮬레이터는 `http://10.0.2.2:8000`(에뮬레이터 안에서 "내 PC" 를 뜻함), 크롬은 `http://localhost:8000`(10.0.2.2 를 적어 둬도 크롬에서는 자동으로 바꿈), 배포 서버는 `https://jeju-without-a-car-ppc4.vercel.app`.
