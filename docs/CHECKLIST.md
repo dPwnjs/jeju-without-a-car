@@ -67,6 +67,9 @@
 | Open in Naver Map → 바깥 앱 | ✅ | 네이버 지도 앱이 없어 Safari 로 `map.naver.com` 이 열림. 메모리가 빠듯해 페이지 그리기는 느렸음 |
 | 지도 한 손가락 끌기 · −/+ · 섬 전체 · 두 손가락 확대 | ✅ | 시뮬레이터에는 adb 같은 누르기 도구가 없어, `flutter run` 의 VM Service 로 앱 안에 손가락 이벤트를 넣음(진짜 마우스는 안 씀). 두 손가락: 20 km → 5 km, 끌기 뒤 페이지 제목 위치 그대로(지도만 움직임), − 두 번 10 km, 섬 전체 20 km |
 | 배포 서버로 실행(로컬 서버 끔) | ✅ | `env.deployed.json`: 26곳, 동문시장 실시간 버스(351번 7분 · 415번 8분 …), 내 위치 → Jeju Bank · 880번 2분 · 510번 5분 |
-| release 빌드 | ✅ (빌드만) | `flutter build ios --release --no-codesign --dart-define-from-file=env.deployed.json` 58초 · 18.9MB. 결과물(`build/ios/Release-iphoneos/Runner.app`)이 AOT(kernel_blob 없음)이고 배포 주소 · 위치 문구 · 이름이 들어간 것을 확인. 시뮬레이터는 release 실행을 못 해서 실행은 debug 로만 |
+| release 빌드 | ✅ | `flutter build ios --release --no-codesign --dart-define-from-file=env.deployed.json` 58초 · 18.9MB. 결과물(`build/ios/Release-iphoneos/Runner.app`)이 AOT(kernel_blob 없음)이고 배포 주소 · 위치 문구 · 이름이 들어간 것을 확인. 시뮬레이터는 release 실행을 못 해서 시뮬레이터에서는 debug 로만 실행. release 실행은 아래 실제 iPhone 줄 |
 | `flutter run` 없이 아이콘으로 실행 | ✅ | 처음 흰 화면에서 멈춘 것처럼 보였던 것은 시뮬레이터 첫 부팅 색인 + 메모리 부족(안드로이드 에뮬레이터와 동시 실행, 스왑 8.4GB) 때문. 에뮬레이터를 끈 뒤 다시 해 보니 정상 화면 · `GET /places` |
-| 실제 iPhone | ⏳ | 이 Mac 에 iPhone(`MINI`, iOS 27.2.1)이 연결돼 있고 서명 인증서(Apple Development)도 1개 있음. 사용자가 직접 `flutter run -d MINI --dart-define-from-file=env.deployed.json` 을 실행함(16:47) — 결과는 아직 받지 못함. 처음에 이 줄을 "연결된 iPhone · 서명이 없어 못 함"이라고 적은 것은 `flutter devices` 를 끝까지 보지 않고 쓴 잘못이었음 |
+| Xcode 에서 실제 iPhone 연결 | ✅ | `MINI`(iPhone 13 mini · iOS 27.2.1): `xcrun devicectl` 로 connected · 케이블 · 페어링됨 · 개발자 모드 켜짐 · 개발자 디스크 이미지 사용 가능. `xcodebuild -showdestinations`(Runner)에 MINI 가 오류 없이 나옴 |
+| 실제 iPhone 에서 아이콘으로 실행 | ✅ 고침 | "mini 에서 작동이 안 됨": 깔려 있던 것이 debug 빌드라, 아이콘으로 열면 앱 대신 `In iOS 14+, debug mode Flutter apps can only be launched from Flutter tooling …` 글만 나옴(폰 화면 캡처). `flutter build ios --release --dart-define-from-file=env.deployed.json`(자동 서명, 48초 · 19.0MB)를 `xcrun devicectl device install app` 으로 덮어 설치(앱 자료 유지). 폰이 잠겨 있으면 실행이 거절됨(`could not be, unlocked`) — 잠금을 푼 뒤 실행하니 첫 화면이 폰의 어두운 모드로 나옴 |
+| 실제 iPhone · 배포 서버 자료 · 네이버 지도 앱 | ✅ | 사용자가 누르는 동안 화면을 찍어 확인: Places 카드가 `/places` 자료로 채워짐(정류장 이름 · 읽는 법 · "240 m from the stop, about 4 min walk"). Open in Naver Map → Safari 를 거쳐 설치된 네이버 지도 앱에 `동문재래시장` 이 열림 |
+| 실제 iPhone 실시간 버스 · 내 위치 | ⏳ | 사용자가 누른 화면을 아직 받지 못함. 위치 권한 창은 사람이 직접 눌러야 함 |
