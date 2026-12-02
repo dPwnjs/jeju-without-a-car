@@ -53,10 +53,31 @@
 - `toward_en` 은 정류장 공식 영어 이름표로 바꾼 것. 모르면 `null`.
 - Vercel 이 15초 동안 같은 답을 돌려줍니다(`Cache-Control: s-maxage=15`).
 
-## 제주 버스정보시스템 원본 응답 ⏳
+## 제주 버스정보시스템 원본 응답 ✅
 
 `api/services/arrivals.py` 가 부르는 곳: `http://bus.jeju.go.kr/api/searchArrivalInfoList.do?station_id=<번호>` (키 없음)
 
-원본의 감싼 구조와 항목 이름이 공개 문서로 확인되지 않아, 이름 후보 여러 개로 찾습니다(`KEYS`).
-**배포 후** `/arrivals/raw?station=406001505` 를 열어 실제 항목 이름을 확인하고 여기 적은 뒤,
-`KEYS` 의 각 목록 맨 앞으로 옮기고 그 응답을 `tests/test_arrivals.py` 에 실제 예시로 넣습니다.
+2026-12-02 실제 응답으로 확인(서귀포 제주은행 `406000325`). **감싼 것 없이 목록 하나**가 오고, 숫자 항목은 숫자로 옵니다.
+
+```json
+[
+  { "ARRV_STATION_ID": 406000325, "ROUTE_NUM": "510", "ROUTE_SUB_NM": "제주국제컨벤션센터",
+    "PREDICT_TRAV_TM": 6, "REMAIN_STATION": 4, "LOW_PLATE_TP": "Y",
+    "ROUTE_ID": 406151002, "VH_ID": 7997556, "PLATE_NO": "제주79자7556",
+    "CURR_STATION_ID": 406000329, "CURR_STATION_NM": "중앙로터리" }
+]
+```
+
+| 우리 항목 | 원본 항목 | 메모 |
+|---|---|---|
+| `route` | `ROUTE_NUM` | |
+| `minutes` | `PREDICT_TRAV_TM` | 분 단위 |
+| `stops_away` | `REMAIN_STATION` | |
+| `toward_ko` | `ROUTE_SUB_NM` | 이 버스가 가는 쪽(종점 · 주요 경유지) |
+| `low_floor` | `LOW_PLATE_TP` | `"Y"` / `"N"` |
+
+모두 `KEYS` 각 목록의 맨 앞 이름과 같습니다. 이 응답은 `tests/test_arrivals.py` 의 `REAL_ROWS` 로 넣어 두었습니다.
+
+**https 인증서**: http 로 불러도 https 로 넘겨 주는데(302), 그쪽 서버가 중간 인증서(Sectigo … CA DV R36)를 빠뜨리고 보냅니다.
+Python 은 빠진 인증서를 스스로 받아 오지 않아 검증에 실패하므로 `api/certs/sectigo-dv-r36.pem` 을 믿을 목록에 더해 둡니다(검증은 켠 채).
+그쪽이 인증서를 바꿔 다시 503 `CERTIFICATE_VERIFY_FAILED` 가 나면 [배포 문서](deploy.md)의 "막힐 때" 를 보세요.

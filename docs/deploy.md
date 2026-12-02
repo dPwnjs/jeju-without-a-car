@@ -34,3 +34,4 @@
 | 웹에서 "Can’t reach the server" | `NEXT_PUBLIC_API_URL` 비었거나 `ALLOWED_ORIGINS` 에 웹 주소 없음 | 값을 넣고 다시 배포 |
 | 서버 주소를 열면 Vercel 로그인 화면 | 배포 하나만 가리키는 긴 주소를 씀 | `https://<프로젝트 이름>.vercel.app` 을 씀 |
 | Live buses 가 늘 "not available" | 버스정보 서버가 Vercel 에서 막히거나 응답 모양이 다름 | `/arrivals/raw` 결과 확인 |
+| `/arrivals/raw` 가 503 `CERTIFICATE_VERIFY_FAILED` | bus.jeju.go.kr 가 중간 인증서를 빠뜨림. 그쪽이 인증서를 바꾸면 `api/certs/` 의 것이 더는 맞지 않을 수 있음 | 터미널에서 `echo \| openssl s_client -connect bus.jeju.go.kr:443 -servername bus.jeju.go.kr \| openssl x509 -noout -issuer -ext authorityInfoAccess` 로 발급자와 "CA Issuers" 주소를 보고, 그 주소의 인증서를 PEM 으로 바꿔 `api/certs/` 파일을 교체 |
