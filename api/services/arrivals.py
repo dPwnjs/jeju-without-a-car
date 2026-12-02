@@ -5,15 +5,34 @@
   실제 응답으로 확인한 이름은 docs/api.md 에 적고, 여기 후보 목록 맨 앞으로 옮깁니다.
 """
 
+import ssl
 from datetime import datetime, timezone
+from pathlib import Path
 
+import certifi
 import httpx
 
 from config import settings
 from services.stops import english_name
 
 ARRIVAL_PATH = "/searchArrivalInfoList.do"
-_http = httpx.Client(timeout=8, follow_redirects=True)
+
+# bus.jeju.go.kr 가 빠뜨리는 중간 인증서. 이유는 파일 머리말에 있습니다.
+EXTRA_CA = Path(__file__).parent.parent / "certs" / "sectigo-dv-r36.pem"
+
+
+def bus_ssl_context() -> ssl.SSLContext:
+    """평소 믿는 루트 인증서(certifi) + 버스정보 서버가 빠뜨린 중간 인증서.
+
+    검증을 끄는(verify=False) 대신 빠진 한 장만 채웁니다. 다른 사이트 인증서는 지금과 똑같이 검사됩니다.
+    """
+    context = ssl.create_default_context(cafile=certifi.where())
+    context.load_verify_locations(cafile=EXTRA_CA)
+    return context
+
+
+# http 주소로 불러도 https 로 넘겨 주므로(302) 넘어간 곳의 인증서 검사에 위 묶음을 씁니다.
+_http = httpx.Client(timeout=8, follow_redirects=True, verify=bus_ssl_context())
 
 KEYS = {
     "route": ["ROUTE_NUM", "ROUTE_NO", "ROUTE_NM", "ROUTE_NAME"],
