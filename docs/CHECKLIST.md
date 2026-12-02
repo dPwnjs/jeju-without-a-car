@@ -35,12 +35,12 @@
 | 서버와 함께 켜서: 26곳, 지도 · 필터 · 카드 · 읽는 법 | ✅ | `flutter build web` + 로컬 uvicorn, 크롬 390×844 캡처 |
 | 내 위치(서귀포 흉내) → 가까운 정류장 Jeju Bank · 가까운 곳 · 지도 이동 | ✅ | 크롬 위치 흉내 캡처 |
 | Show on map → 지도 탭, 확대, 이름표 · 걷는 길 · 요약 카드 | ✅ | 캡처 + 위젯 테스트 |
-| 실시간 버스 오류 문구(실제 서버 503) | ✅ | 캡처. 정상 목록은 위젯 테스트(가짜 응답)로만 확인 |
+| 실시간 버스 오류 문구(실제 서버 503) · 정상 목록 | ✅ | 오류 문구는 고치기 전 실제 503 캡처. 정상 목록은 서버 인증서를 고친 뒤 배포 서버로 확인(아래 배포 서버 줄) |
 | 서버가 꺼져 있을 때 Try again | ✅ | 위젯 테스트 |
 | 어두운 화면 | ✅ | 크롬 prefers-color-scheme: dark 캡처 |
 | 안드로이드 에뮬레이터 빌드 · 실행 | ✅ | Medium_Phone (Android 17, API 37) 에서 `flutter run`. 샘플의 Gradle 8.12 는 이 PC 의 JDK 25 에서 안 돼서 Flutter 3.50 기본값(Gradle 9.5.0 · AGP 9.3.1 · Kotlin 2.4.20)으로 올림. 처음 빌드 약 10분 40초, 다음부터 14초. (지난번 "이 PC 에 에뮬레이터가 없다"는 기록은 확인 없이 적은 잘못이었음 — Android SDK · 에뮬레이터가 있었음) |
 | 에뮬레이터 → 로컬 서버(10.0.2.2:8000) | ✅ | 서버 로그에 `GET /places` · `/stops/nearest` 200 |
-| 에뮬레이터 → 배포 서버(`jeju-without-a-car-ppc4.vercel.app`) | ✅ | 로컬 서버를 끈 채 `env.deployed.json` 으로 **release** APK 를 만들어 설치(https 만 허용되는 빌드). 지도 핀 26곳 · Places 26곳 · 내 위치(서귀포) → Jeju Bank 0 m · Lee Jung-seop Street 160 m. 실시간 버스는 배포 서버가 503 이라 "Live times aren't available" 안내 + Try again (위 서버 ⏳ 항목과 같은 원인) |
+| 에뮬레이터 → 배포 서버(`jeju-without-a-car-ppc4.vercel.app`) | ✅ | 로컬 서버를 끈 채 `env.deployed.json` 으로 **release** APK 를 만들어 설치(https 만 허용되는 빌드). 지도 핀 26곳 · Places 26곳 · 내 위치(서귀포) → Jeju Bank 0 m · Lee Jung-seop Street 160 m. 실시간 버스: 고치기 전에는 배포 서버 503 → "Live times aren't available" + Try again, 서버 인증서를 고쳐 배포한 뒤에는 앱을 다시 빌드하지 않고 동문시장 → 415번 11분 · 315번 12분 · low-floor 표시 |
 | 위치 권한: 허용 → Jeju Bank · 지도 이동 · 실시간 버스(503 안내) / 거부 → "Location is blocked" 안내 | ✅ | `adb emu geo fix` 로 서귀포, 권한 창을 직접 눌러 확인 |
 | 구글 "위치 정확도" 창을 읽는 사이 12초가 지나 위치 실패 | ✅ 고침 | 시간 제한을 30초로. 고친 뒤 권한 허용 → 약 6초에 위치 잡힘 |
 | Open in Naver Map → 바깥 앱 | ✅ | 에뮬레이터엔 네이버 지도 앱이 없어 크롬으로 m.map.naver.com 검색 결과가 열림 |
