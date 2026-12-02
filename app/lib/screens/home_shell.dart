@@ -1,0 +1,68 @@
+import 'package:flutter/material.dart';
+
+import '../app_scope.dart';
+import '../brand.dart';
+import '../theme.dart';
+import 'map_screen.dart';
+import 'places_screen.dart';
+import 'setup_screen.dart';
+
+/// 탭 3개를 담는 틀. 좁은 화면은 하단 탭, 넓은 화면(웹 · 태블릿)은 왼쪽 메뉴.
+/// web 은 한 페이지에 지도 · 여행지 · 네이버 지도 안내를 세로로 쌓았고, 앱은 그 세 구역을 탭으로 나눴습니다.
+class HomeShell extends StatelessWidget {
+  const HomeShell({super.key});
+
+  static const _tabs = [
+    (icon: Icons.map_outlined, selected: Icons.map, label: 'Map'),
+    (icon: Icons.place_outlined, selected: Icons.place, label: 'Places'),
+    (icon: Icons.directions_bus_outlined, selected: Icons.directions_bus, label: 'Naver Map'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final shell = AppScope.of(context).shell;
+    return ListenableBuilder(
+      listenable: shell,
+      builder: (context, _) {
+        // IndexedStack: 탭을 바꿔도 각 화면이 상태(스크롤 위치, 지도 확대)를 유지합니다.
+        final body = IndexedStack(index: shell.tab, children: const [MapScreen(), PlacesScreen(), SetupScreen()]);
+        final wide = MediaQuery.sizeOf(context).width >= 768;
+        if (wide) {
+          final c = context.palette;
+          return Scaffold(
+            body: Row(
+              children: [
+                NavigationRail(
+                  selectedIndex: shell.tab,
+                  onDestinationSelected: shell.goTab,
+                  labelType: NavigationRailLabelType.all,
+                  backgroundColor: c.paper,
+                  leading: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Text('${Brand.heroKo[0]}\n${Brand.heroKo[1]}', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, color: c.tangerine)),
+                  ),
+                  destinations: [
+                    for (final t in _tabs)
+                      NavigationRailDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selected), label: Text(t.label)),
+                  ],
+                ),
+                VerticalDivider(width: 1, color: c.line),
+                Expanded(child: body),
+              ],
+            ),
+          );
+        }
+        return Scaffold(
+          body: body,
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: shell.tab,
+            onDestinationSelected: shell.goTab,
+            destinations: [
+              for (final t in _tabs) NavigationDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selected), label: t.label),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

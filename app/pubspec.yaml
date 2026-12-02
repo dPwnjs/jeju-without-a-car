@@ -1,0 +1,34 @@
+name: jeju_without_a_car
+description: "Jeju Without a Car — 차 없이 제주를 여행하는 외국인을 위한 앱 (web 화면을 옮긴 것)."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  http: ^1.6.0
+  # 네이버 지도 · 카카오맵을 여는 데 씁니다(앱이 깔려 있으면 앱으로 열림).
+  url_launcher: ^6.3.2
+  # 폰의 위치를 받아 가까운 순 정렬 · 가까운 정류장을 찾는 데 씁니다(web 의 navigator.geolocation).
+  geolocator: ^14.1.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+
+  # 한글 글꼴을 앱에 함께 넣습니다. (이유는 assets/fonts/README.md)
+  fonts:
+    - family: Pretendard
+      fonts:
+        - asset: assets/fonts/Pretendard-Regular.otf
+        - asset: assets/fonts/Pretendard-Bold.otf
+          weight: 700

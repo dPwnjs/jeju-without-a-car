@@ -4,7 +4,8 @@
 함께공 기업 과제 "해외에서 한국 여행을 준비하는 외국인이 제주와 서귀포를 더 쉽게 알게 하려면?"에 대한 결과물입니다.
 
 ```
-[web  Next.js] ───→ [api  FastAPI] ───┬─ data/places.json   여행지 26곳 (이야기 · 읽는 법 · 내릴 정류장)
+[web  Next.js] ──┐
+[app  Flutter] ──┴→ [api  FastAPI] ───┬─ data/places.json   여행지 26곳 (이야기 · 읽는 법 · 내릴 정류장)
                                       ├─ data/stops.json    정류장 4,079곳 (위치 · 공식 영어 이름)
                                       └─ 제주 버스정보시스템  실시간 도착 (키 없음)
 
@@ -14,6 +15,7 @@
 | 폴더 | 내용 |
 |---|---|
 | `web/` | 화면 (Next.js, Tailwind) — 지도, 여행지 카드, 네이버 지도 세팅 안내 |
+| `app/` | 앱 (Flutter) — web 화면을 옮긴 것. 안드로이드 · 크롬. [app/README](app/README.md) |
 | `api/` | 서버 (FastAPI) · 데이터 만드는 도구 · 테스트 |
 | `docs/` | 문서 (아래 표) |
 
@@ -68,6 +70,17 @@ npm run dev
 ```
 
 `http://localhost:3000`. 검사: `npm run lint` · `npm run typecheck` · `npm test` · `npm run build`
+
+### 3. 앱 (app, Flutter)
+
+```bash
+cd app
+flutter pub get
+cp env.example.json env.json      # Windows: copy
+flutter run -d chrome --dart-define-from-file=env.json
+```
+
+검사: `flutter analyze` · `flutter test`. 자세한 내용은 [app/README](app/README.md).
 
 ## 데이터 다시 만들기
 

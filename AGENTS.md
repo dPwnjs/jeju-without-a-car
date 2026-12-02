@@ -2,9 +2,9 @@
 
 ## 구조
 
-- `web/`(Next.js)는 화면만 담당합니다. 데이터는 **반드시 `api/`(FastAPI)의 주소를 불러서** 얻습니다.
+- `web/`(Next.js)와 `app/`(Flutter)는 화면만 담당합니다. 데이터는 **반드시 `api/`(FastAPI)의 주소를 불러서** 얻습니다.
 - 화면 코드에서 외부 API(제주 버스정보시스템 등)를 직접 부르지 않습니다.
-- 서버의 주소·응답 모양을 바꾸면 `docs/api.md` 를 먼저 고치고, `api/schemas.py` 와 `web/src/lib/types.ts` 를 함께 맞춥니다.
+- 서버의 주소·응답 모양을 바꾸면 `docs/api.md` 를 먼저 고치고, `api/schemas.py` 와 `web/src/lib/types.ts`, `app/lib/models/place.dart` 를 함께 맞춥니다.
 
 ## 서버 (api)
 
@@ -21,6 +21,14 @@
 - 화면 문구는 **영어**(쓰는 사람이 영어권 여행자), 한국어 이름에는 읽는 법(say)을 붙입니다.
 - 불러오는 중 · 결과 없음 · 오류 상태를 항상 만듭니다. 서버가 꺼져 있어도 화면이 죽지 않아야 합니다.
 - `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` 가 통과해야 합니다.
+
+## 앱 (app)
+
+- web 화면을 옮긴 것이라 문구 · 색 · 계산이 web 과 같아야 합니다. 한쪽을 고치면 다른 쪽도 고칩니다(`brand.ts`↔`brand.dart`, `globals.css`↔`theme.dart`, `lib/*.ts`↔`lib/*.dart`).
+- 층을 지킵니다: `screens/`(그리기) → `controllers/`(상태·불러오기) → `api/api_client.dart`(서버). 화면에서 http 를 직접 부르지 않습니다.
+- 폰 기능(위치 등)은 함수로 주입해서 테스트에서 가짜로 바꿀 수 있게 합니다(`device_location.dart` → `Locator`).
+- 계산은 순수 함수(`lib/*.dart`)로 두고 화면 없이 테스트합니다. web 의 `*.test.ts` 와 같은 경우를 `test/*_test.dart` 에도 둡니다.
+- `flutter analyze`, `flutter test` 가 통과해야 합니다.
 
 ## 일하는 순서
 

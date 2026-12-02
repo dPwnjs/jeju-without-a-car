@@ -9,6 +9,12 @@ web/src/app/page.tsx         화면 조립 (지도 · 카드 · 안내)
       └ lib/api.ts           서버와 통하는 유일한 문
   └ lib/*.ts                 순수 함수 (거리, 축척, 보기 범위, 이름표 겹침, 문구) — 테스트 있음
 
+app/lib/screens/             화면 (Map · Places · Naver Map 탭, 상세, 택시)   ← web 과 같은 내용을 탭으로 나눔
+  └ widgets/                 JejuMap(CustomPainter), PlaceCard, LiveBuses, FilterChips
+  └ controllers/             places · location · arrivals   ← 불러오기 · 상태 (web 의 hooks)
+      └ api/api_client.dart  서버와 통하는 유일한 문
+  └ lib/*.dart               순수 함수 (web 의 lib/*.ts 와 같은 공식 · 같은 테스트)
+
 api/main.py
   └ routers/                 places · stops · system   ← 주소: 받아 넘기고 돌려주기만
       └ services/            places · stops · arrivals · geo   ← 일
@@ -35,5 +41,6 @@ api/main.py
 |---|---|---|
 | `api/tests/` | 주소 응답, 필터, 가까운 정류장, 도착 정보 합치기·정렬·영어 이름, 서버 고장 시 503 | `pytest` |
 | `web/src/lib/*.test.ts` | 거리 공식(서버와 같은 값), 축척 막대, 보기 범위, 이름표 겹침, 문구 | `npm test` |
+| `app/test/` | web 과 같은 순수 함수 시험 + api_client(가짜 서버) · 컨트롤러 · 화면 흐름(위젯) | `flutter test` |
 
 바깥 서버(제주 BIS)는 테스트에서 부르지 않고 `deps.get_station_fetcher` 를 가짜로 바꿉니다.

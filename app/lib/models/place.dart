@@ -1,0 +1,129 @@
+// 서버가 주는 자료의 모양. api/schemas.py · web/src/lib/types.ts 와 같게 유지합니다. (docs/api.md)
+
+/// 위도·경도가 있는 것. 거리 계산(geo.dart)이 이 모양만 봅니다.
+class LatLng {
+  final double lat, lng;
+  const LatLng(this.lat, this.lng);
+}
+
+double _d(Object? v) => (v as num).toDouble();
+
+class StopInfo extends LatLng {
+  final List<String> ids;
+  final String nameKo, nameEn, say;
+  final int? walkM; // 배를 타야 하는 우도처럼 걸어서 못 가면 null, 대신 note 에 안내
+  final String? note;
+
+  const StopInfo({
+    required this.ids,
+    required this.nameKo,
+    required this.nameEn,
+    required this.say,
+    required double lat,
+    required double lng,
+    this.walkM,
+    this.note,
+  }) : super(lat, lng);
+
+  factory StopInfo.fromJson(Map<String, dynamic> j) => StopInfo(
+        ids: [for (final id in j['ids'] as List) '$id'],
+        nameKo: j['name_ko'] as String,
+        nameEn: (j['name_en'] ?? '') as String,
+        say: (j['say'] ?? '') as String,
+        lat: _d(j['lat']),
+        lng: _d(j['lng']),
+        walkM: (j['walk_m'] as num?)?.round(),
+        note: j['note'] as String?,
+      );
+}
+
+class Place extends LatLng {
+  final String id, nameEn, nameKo, say, area, district, story;
+  final bool drama;
+  final StopInfo stop;
+
+  const Place({
+    required this.id,
+    required this.nameEn,
+    required this.nameKo,
+    required this.say,
+    required this.area,
+    required this.district,
+    required double lat,
+    required double lng,
+    required this.drama,
+    required this.story,
+    required this.stop,
+  }) : super(lat, lng);
+
+  factory Place.fromJson(Map<String, dynamic> j) => Place(
+        id: j['id'] as String,
+        nameEn: j['name_en'] as String,
+        nameKo: j['name_ko'] as String,
+        say: (j['say'] ?? '') as String,
+        area: j['area'] as String,
+        district: (j['district'] ?? '') as String,
+        lat: _d(j['lat']),
+        lng: _d(j['lng']),
+        drama: j['drama'] == true,
+        story: (j['story'] ?? '') as String,
+        stop: StopInfo.fromJson(j['stop'] as Map<String, dynamic>),
+      );
+}
+
+class NearStop extends LatLng {
+  final List<String> ids;
+  final String nameKo, nameEn;
+  final int distanceM;
+
+  const NearStop({
+    required this.ids,
+    required this.nameKo,
+    required this.nameEn,
+    required double lat,
+    required double lng,
+    required this.distanceM,
+  }) : super(lat, lng);
+
+  factory NearStop.fromJson(Map<String, dynamic> j) => NearStop(
+        ids: [for (final id in j['ids'] as List) '$id'],
+        nameKo: j['name_ko'] as String,
+        nameEn: (j['name_en'] ?? '') as String,
+        lat: _d(j['lat']),
+        lng: _d(j['lng']),
+        distanceM: (j['distance_m'] as num).round(),
+      );
+}
+
+class Bus {
+  final String? route;
+  final int? minutes; // 모르면 null → "On its way"
+  final int? stopsAway;
+  final String? towardKo, towardEn;
+  final bool lowFloor;
+
+  const Bus({this.route, this.minutes, this.stopsAway, this.towardKo, this.towardEn, this.lowFloor = false});
+
+  factory Bus.fromJson(Map<String, dynamic> j) => Bus(
+        route: j['route'] as String?,
+        minutes: (j['minutes'] as num?)?.round(),
+        stopsAway: (j['stops_away'] as num?)?.round(),
+        towardKo: j['toward_ko'] as String?,
+        towardEn: j['toward_en'] as String?,
+        lowFloor: j['low_floor'] == true,
+      );
+}
+
+class Arrivals {
+  final List<String> stations;
+  final String updated;
+  final List<Bus> buses;
+
+  const Arrivals({required this.stations, required this.updated, required this.buses});
+
+  factory Arrivals.fromJson(Map<String, dynamic> j) => Arrivals(
+        stations: [for (final s in j['stations'] as List) '$s'],
+        updated: (j['updated'] ?? '') as String,
+        buses: [for (final b in j['buses'] as List) Bus.fromJson(b as Map<String, dynamic>)],
+      );
+}
