@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import '../brand.dart';
 import '../theme.dart';
+import '../widgets/language_bar.dart';
 import 'map_screen.dart';
 import 'places_screen.dart';
 import 'setup_screen.dart';
@@ -30,6 +31,8 @@ class HomeShell extends StatelessWidget {
         if (wide) {
           final c = context.palette;
           return Scaffold(
+            // 언어 칸은 어느 탭에서든 맨 위에 둡니다(web 은 페이지 맨 위).
+            appBar: const LanguageBar(),
             body: Row(
               children: [
                 NavigationRail(
@@ -53,6 +56,7 @@ class HomeShell extends StatelessWidget {
           );
         }
         return Scaffold(
+          appBar: const LanguageBar(),
           body: body,
           bottomNavigationBar: NavigationBar(
             selectedIndex: shell.tab,

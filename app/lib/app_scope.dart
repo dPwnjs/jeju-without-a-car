@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api/api_client.dart';
+import 'controllers/language_controller.dart';
 import 'controllers/location_controller.dart';
 import 'controllers/places_controller.dart';
 import 'map_view.dart';
@@ -41,6 +42,7 @@ class AppScope extends InheritedWidget {
     required this.places,
     required this.location,
     required this.shell,
+    required this.language,
     required super.child,
   });
 
@@ -48,6 +50,7 @@ class AppScope extends InheritedWidget {
   final PlacesController places;
   final LocationController location;
   final ShellController shell;
+  final LanguageController language;
 
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();

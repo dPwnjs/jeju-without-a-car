@@ -2,22 +2,56 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_without_a_car/api/api_client.dart';
 import 'package:jeju_without_a_car/app.dart';
+import 'package:jeju_without_a_car/controllers/language_controller.dart';
 import 'package:jeju_without_a_car/controllers/location_controller.dart';
 import 'package:jeju_without_a_car/models/place.dart';
 import 'package:jeju_without_a_car/screens/driver_screen.dart';
 import 'package:jeju_without_a_car/widgets/jeju_map.dart';
+import 'package:jeju_without_a_car/widgets/language_bar.dart';
 
 import 'support.dart';
 
 /// 화면 전체를 가짜 서버로 켜서, web 과 같은 흐름이 앱에서도 되는지 봅니다.
 void main() {
-  Future<void> boot(WidgetTester tester, ApiClient api, {Locator? locator, Size size = const Size(420, 2400)}) async {
+  Future<void> boot(WidgetTester tester, ApiClient api,
+      {Locator? locator, Size size = const Size(420, 2400), LanguageStore? languageStore, List<String>? deviceLangs}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(JejuApp(api: api, locator: locator ?? () async => const LatLng(33.2481, 126.5636)));
+    await tester.pumpWidget(JejuApp(
+      api: api,
+      locator: locator ?? () async => const LatLng(33.2481, 126.5636),
+      languageStore: languageStore,
+      deviceLangs: deviceLangs ?? const ['en-US'],
+    ));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('맨 위 언어 칸: 폰 언어로 시작, 누르면 10개 목록, 고르면 바뀌고 저장', (tester) async {
+    final store = LanguageStore.memory();
+    await boot(tester, FakeServer().client(), languageStore: store, deviceLangs: const ['ja-JP']);
+    final bar = find.byType(LanguageBar);
+    expect(bar, findsOneWidget);
+    // 맨 위: 제목보다 위에 있음
+    expect(tester.getTopLeft(bar).dy, 0);
+    expect(tester.getTopLeft(find.text('日本語')).dy, lessThan(tester.getTopLeft(find.text('Jeju Without a Car')).dy));
+
+    await tester.tap(find.text('日本語'));
+    await tester.pumpAndSettle();
+    for (final name in ['English', '한국어', '简体中文', '繁體中文', 'Русский', 'العربية', 'Bahasa Indonesia', 'हिन्दी', 'Монгол']) {
+      expect(find.text(name), findsOneWidget, reason: name);
+    }
+    await tester.tap(find.text('Русский'));
+    await tester.pumpAndSettle();
+    expect(find.text('Русский'), findsOneWidget);
+    expect(find.text('English'), findsNothing); // 목록이 닫힘
+    expect(await store.read(), 'ru');
+
+    // 다른 탭에서도 맨 위에 그대로
+    await tester.tap(find.text('Places').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Русский'), findsOneWidget);
+  });
 
   testWidgets('첫 화면: 소개 · 지도 · 필터 · 범례', (tester) async {
     await boot(tester, FakeServer().client());

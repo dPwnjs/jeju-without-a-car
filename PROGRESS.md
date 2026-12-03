@@ -17,13 +17,12 @@
 
 - 언어 칸: 앱 · 웹 **맨 위**에 한 줄 "🌐 English ▾" → 누르면 10개 목록(사용자 결정).
   - ✅ 웹: `lib/i18n.ts`(목록 · `matchLang` · `pickLang`) + `hooks/useLanguage.ts`(localStorage) + `components/LanguageBar.tsx`. 아직 고르기 · 기억만, 글자 번역 · `<html lang dir>` 은 다음.
-  - ⏳ 앱: 같은 규칙의 `lib/i18n.dart` + 테스트, shared_preferences, 모든 탭 맨 위 줄(HomeShell).
+  - ✅ 앱: `lib/i18n.dart` + `controllers/language_controller.dart`(LanguageStore 주입) + `language_store.dart`(shared_preferences) + `widgets/language_bar.dart`(HomeShell appBar). 아직 고르기 · 기억만.
 
 ## 다음 할 일 (한 단위씩: 테스트 → 커밋 → 푸시)
-0. 앱 언어 칸(위 ⏳)
 1. 서버: `docs/api.md` 먼저 → `/places`(와 `/stops/nearest`)에 `lang` → 번역 자료 위치 정하기(따로 `data/i18n/<lang>.json` 이면 AGENTS.md 의 "places.json 만 고침" 규칙도 고침) → pytest
-2. 웹: `lib/i18n`(사전 · 언어 고르기 순수 함수 + 테스트), 언어 버튼, `api.ts` 에 lang, `<html lang dir>`
-3. 앱: 웹과 같은 사전(Dart) + 같은 테스트, shared_preferences, 언어 버튼
+2. 웹: 문구 사전(`lib/i18n` 에 더함) + 화면 문구 교체, `api.ts` 에 lang, `<html lang dir>`(언어 칸은 끝남)
+3. 앱: 웹과 같은 사전(Dart) + 같은 테스트, Directionality · locale(언어 칸은 끝남)
 4. 번역 채우기: 언어마다 한 단위(화면 문구 + 26곳)
 5. 배포 후 웹 · 실제 iPhone 확인, CHECKLIST 갱신
 

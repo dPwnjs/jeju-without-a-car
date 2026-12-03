@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'api/api_client.dart';
 import 'app.dart';
 import 'device_location.dart';
+import 'language_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -12,7 +13,7 @@ Future<void> main() async {
   // 글꼴이 늦게 오면 첫 화면의 칩·버튼 너비가 잘못 계산되어 글자가 잘립니다(웹 실행에서 발생).
   await _loadFonts();
 
-  runApp(JejuApp(api: ApiClient(), locator: deviceLocation));
+  runApp(JejuApp(api: ApiClient(), locator: deviceLocation, languageStore: deviceLanguageStore));
 }
 
 Future<void> _loadFonts() async {

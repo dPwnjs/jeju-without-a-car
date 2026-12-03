@@ -32,7 +32,8 @@
 
 | 항목 | 상태 | 어떻게 |
 |---|---|---|
-| flutter analyze · flutter test(52개) | ✅ | 순수 함수(web 테스트와 같은 경우) · api_client(가짜 서버) · 컨트롤러 · 화면 흐름 |
+| flutter analyze · flutter test(65개) | ✅ | 순수 함수(web 테스트와 같은 경우) · api_client(가짜 서버) · 컨트롤러 · 화면 흐름 |
+| 맨 위 언어 칸(10개 언어 고르기 · 기억) | ✅ | 모든 탭 맨 위(Scaffold appBar). 테스트: `i18n_test`(web 과 같은 경우) · `language_controller_test`(저장소 고장 · 읽는 중 고르기) · 화면(10개 목록 · 고르면 저장 · 다른 탭에서도 맨 위). iPhone 17 시뮬레이터: 폰 언어 한국어 → 한국어로 시작, 목록 10개(아랍어 이름도 같은 줄에 맞춤), Монгол 을 고르고 앱을 껐다 켜도 Монгол(`shared_preferences`). 화면 글자 번역은 다음 단계 |
 | 서버와 함께 켜서: 26곳, 지도 · 필터 · 카드 · 읽는 법 | ✅ | `flutter build web` + 로컬 uvicorn, 크롬 390×844 캡처 |
 | 내 위치(서귀포 흉내) → 가까운 정류장 Jeju Bank · 가까운 곳 · 지도 이동 | ✅ | 크롬 위치 흉내 캡처 |
 | Show on map → 지도 탭, 확대, 이름표 · 걷는 길 · 요약 카드 | ✅ | 캡처 + 위젯 테스트 |
