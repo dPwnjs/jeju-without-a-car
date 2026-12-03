@@ -21,10 +21,12 @@
 
   - ✅ 서버: `/places` · `/places/{id}` · `/stops/nearest` 에 `?lang=`. `services/i18n.py` 가 `data/i18n/<lang>.json`(places: id 로, stops: 한국어 이름으로)을 영어 위에 덮음. 모르는 언어 · 빈 칸은 영어. 규칙은 docs/api.md "언어" · docs/data.md "번역" · AGENTS.md. 번역 파일은 아직 없음(4번에서).
 
+  - ✅ 웹: 문구는 `web/src/lib/messages/<lang>.json`(납작한 키, 지금은 en 만). `lib/i18n.ts` 의 `translator`(없는 문구는 영어 · `tn` 복수형 · 아랍어 고립 문자 · `sentences`), `hooks/useLanguage.ts` 의 `useT()`. `api.ts` 에 lang, `usePlaces(lang)` · `useMyLocation(lang)`. `<html lang dir>` 은 page.tsx 의 effect. 왼쪽/오른쪽 → 시작/끝, 지도는 `dir="ltr"`. 서버 글에는 `dir="auto"`. brand.ts 에는 이름만 남김. 지도 이름표 폭은 `labelWidth`(한·중·일 글자 13px).
+
 ## 다음 할 일 (한 단위씩: 테스트 → 커밋 → 푸시)
 1. ~~서버~~ 끝남
-2. 웹: 문구 사전(`lib/i18n` 에 더함) + 화면 문구 교체, `api.ts` 에 lang, `<html lang dir>`(언어 칸은 끝남)
-3. 앱: 웹과 같은 사전(Dart) + 같은 테스트, Directionality · locale(언어 칸은 끝남)
+2. ~~웹~~ 끝남
+3. 앱: 웹의 `messages/*.json` 을 앱에서도 쓰기(복사본 + 웹과 같은지 테스트, 또는 다른 방법 — 정하기), `translator` · `pluralCategory` · `joinSentences` · `labelWidth`(map_view) · `bilingual` 같은 이름 한 번 · 한국어 화면에서 say 숨김을 Dart 로 옮기고 web 과 같은 테스트, Directionality · locale, api_client 에 lang, brand.dart 정리 · app/README 표 갱신
 4. 번역 채우기: 언어마다 한 단위(화면 문구 + 26곳)
 5. 배포 후 웹 · 실제 iPhone 확인, CHECKLIST 갱신
 
@@ -34,5 +36,8 @@
 - 안내 "Keep your phone in English": 네이버 지도 지원 언어(한 · 영 · 일 · 중으로 알고 있음 — 먼저 확인)가 아니면(러 · 아랍 · 인니 · 힌디 · 몽골) "영어로 두세요" 유지.
 - 번역은 기계 번역 → 원어민 검수 권장(docs/data.md 에 적음). 번역 파일을 넣으면 `test_real_translation_file_is_valid` 가 없는 id · 칸 이름 · 영어에 없는 note 를 잡음.
 - 언어를 더하면 web `i18n.ts` · app `i18n.dart` · api `services/i18n.py`(LANGS) 셋 다(pytest 가 웹과 맞춰 봄).
+- 웹 문구에서 빈 글은 "번역 안 함"(영어로). 그래서 언어마다 달라야 하는 띄어쓰기 같은 것은 문구가 아니라 코드(`joinSentences`: 。！？ 뒤는 붙임)로 둠.
+- `next dev` 를 켜면 `web/AGENTS.md` 를 저절로 만듦 — 커밋하지 않고 지움(`agentRules: false` 로 끌 수 있음, 아직 안 함).
+- 화면 확인: Playwright 없음. scratchpad 의 Chrome DevTools 스크립트(폰 흉내)로 찍음 — 세션이 바뀌면 다시 만들어야 함. 헤드리스 Chrome `--window-size=390` 은 창이 약 500px 아래로 안 줄어 오른쪽이 잘려 보임(버그 아님).
 - 그 밖: 답은 한국어. pbxproj 의 DEVELOPMENT_TEAM 은 그대로. 메모리 8GB라 에뮬레이터와 시뮬레이터 동시 실행 금지. Vercel 운영 배포는 `main` 에서.
 - 남은 ⏳: 실제 iPhone 실시간 버스 · 내 위치. (제안만 함: 네이버 지도를 Safari 거치지 않고 바로 열기)

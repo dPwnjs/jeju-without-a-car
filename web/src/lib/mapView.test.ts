@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAP_W } from "./coast";
-import { FULL, centerOn, clampView, fitPoints, visibleLabels, zoomAt } from "./mapView";
+import { FULL, centerOn, clampView, fitPoints, labelWidth, visibleLabels, zoomAt } from "./mapView";
 
 describe("mapView", () => {
   it("섬 전체보다 넓게는 축소되지 않음", () => {
@@ -26,5 +26,20 @@ describe("mapView", () => {
       1,
     );
     expect([...shown].sort()).toEqual(["b", "c"]);
+  });
+  it("이름표 폭: 한·중·일 글자는 넓게 셈(고른 언어의 이름이 오므로)", () => {
+    expect(labelWidth("Jeju")).toBeCloseTo(29.6);
+    expect(labelWidth("城山日出峰")).toBe(65);
+    expect(labelWidth("정방폭포")).toBe(52);
+    expect(labelWidth("ソボク 1")).toBeCloseTo(13 * 3 + 7.4 * 2);
+    // 라틴 글자 폭으로 셌다면 겹치지 않았을 두 한자 이름표가 겹치는 것으로 잡힘
+    const shown = visibleLabels(
+      [
+        { id: "a", x: 0, y: 0, text: "城山日出峰", priority: false },
+        { id: "b", x: 60, y: 0, text: "牛島", priority: false },
+      ],
+      1,
+    );
+    expect([...shown]).toEqual(["a"]);
   });
 });

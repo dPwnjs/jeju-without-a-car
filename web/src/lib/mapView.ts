@@ -42,13 +42,23 @@ export function fitPoints(points: [number, number][], pad = 40): View {
 
 type Label = { id: string; x: number; y: number; text: string; priority: boolean };
 
+// 한글 · 한자 · 가나 · 전각 글자. 13px 글자에서 한 자가 약 13px(라틴 글자는 약 7.4px)이라 따로 셉니다.
+const WIDE = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60\uffe0-\uffe6]/;
+
+/** 13px 이름표 글자의 폭 어림(화면 px). 고른 언어의 이름이 오므로 글자 종류에 따라 다르게 셉니다. */
+export function labelWidth(text: string): number {
+  let w = 0;
+  for (const ch of text) w += WIDE.test(ch) ? 13 : 7.4;
+  return w;
+}
+
 /** 겹치지 않는 이름표만 고릅니다. 우선(선택된 곳)부터 자리를 잡습니다. u = 화면 1px 당 지도 단위. */
 export function visibleLabels(labels: Label[], u: number): Set<string> {
   const taken: number[][] = [];
   const shown = new Set<string>();
   const ordered = [...labels].sort((a, b) => Number(b.priority) - Number(a.priority));
   for (const l of ordered) {
-    const box = [l.x + 9 * u, l.y - 9 * u, l.x + (13 + l.text.length * 7.4) * u, l.y + 9 * u];
+    const box = [l.x + 9 * u, l.y - 9 * u, l.x + (13 + labelWidth(l.text)) * u, l.y + 9 * u];
     if (taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
     taken.push(box);
     shown.add(l.id);

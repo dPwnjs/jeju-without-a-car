@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { BRAND } from "@/lib/brand";
+import en from "@/lib/messages/en.json";
 
 export const metadata: Metadata = {
   title: BRAND.name,
-  description: BRAND.description,
+  description: en["brand.description"], // 검색 결과 · 링크 미리보기는 서버에서 만들어 영어로 둡니다
 };
 
 // viewport-fit=cover: 폰의 반투명 상단·하단 막대 아래까지 그리고, 여백은 globals.css 의 safe-area 로 둡니다.
@@ -12,6 +13,7 @@ export const viewport: Viewport = { themeColor: "#24282A", viewportFit: "cover" 
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
+    // 고른 언어(lang · dir)는 브라우저에서 page.tsx 가 바꿉니다. 서버에서 그린 첫 화면은 영어입니다.
     <html lang="en">
       <head>
         {/* 글꼴. 불러오지 못하면 globals.css 의 시스템 글꼴로 대체됩니다. */}

@@ -2,6 +2,7 @@
 // 제주 지도(SVG). 끌어서 옮기고, 두 손가락이나 +·− 로 확대합니다.
 // 지도 그림은 lib/coast.ts, 보기 범위 계산은 lib/mapView.ts(테스트 있음)에 있습니다.
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type WheelEvent } from "react";
+import { useT } from "@/hooks/useLanguage";
 import { JEJU_CITY_PATH, MAP_H, MAP_W, SEOGWIPO_PATH } from "@/lib/coast";
 import { scaleBar } from "@/lib/format";
 import { KM_PER_UNIT, project } from "@/lib/geo";
@@ -43,6 +44,8 @@ type Props = {
 };
 
 export default function JejuMap({ places, shownIds, selectedId, onSelect, me, myStop, focus }: Props) {
+  const tr = useT();
+  const { t } = tr;
   const svgRef = useRef<SVGSVGElement>(null);
   const [view, setView] = useState<View>(FULL);
   const [widthPx, setWidthPx] = useState(360);
@@ -78,7 +81,7 @@ export default function JejuMap({ places, shownIds, selectedId, onSelect, me, my
     pins.filter((q) => (zoomedIn || q.sel) && !q.dim).map((q) => ({ id: q.p.id, x: q.x, y: q.y, text: q.p.name_en, priority: q.sel })),
     u,
   );
-  const scale = scaleBar(u * KM_PER_UNIT);
+  const scale = scaleBar(u * KM_PER_UNIT, tr);
 
   // ---- 끌기 · 두 손가락 확대 ----
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -142,14 +145,15 @@ export default function JejuMap({ places, shownIds, selectedId, onSelect, me, my
   };
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-line bg-water" style={{ touchAction: "none" }}>
+    // 지도는 실제 땅 모양이라 아랍어(오른쪽→왼쪽) 화면에서도 뒤집지 않습니다. 단추 · 축척 자리도 그대로 둡니다.
+    <div dir="ltr" className="relative overflow-hidden rounded-2xl border border-line bg-water" style={{ touchAction: "none" }}>
       <svg
         ref={svgRef}
         viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
         className="block h-auto min-h-[260px] w-full cursor-grab select-none"
         style={{ aspectRatio: `${MAP_W} / ${MAP_H}` }}
         role="img"
-        aria-label="Map of Jeju Island with places marked"
+        aria-label={t("map.aria")}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
@@ -160,8 +164,8 @@ export default function JejuMap({ places, shownIds, selectedId, onSelect, me, my
         <path className="map-land-seogwipo" d={SEOGWIPO_PATH} />
         {!zoomedIn && (
           <>
-            <text className="map-region" x={310} y={190} fontSize={30}>Jeju</text>
-            <text className="map-region" x={300} y={330} fontSize={30}>Seogwipo</text>
+            <text className="map-region" x={310} y={190} fontSize={30}>{t("map.regionJeju")}</text>
+            <text className="map-region" x={300} y={330} fontSize={30}>{t("map.regionSeogwipo")}</text>
           </>
         )}
 
@@ -202,9 +206,9 @@ export default function JejuMap({ places, shownIds, selectedId, onSelect, me, my
 
       <div className="absolute bottom-2.5 left-2.5 flex gap-1.5">
         {[
-          ["Zoom in", "+", () => zoomCenter(1 / 1.5)],
-          ["Zoom out", "−", () => zoomCenter(1.5)],
-          ["Show the whole island", "⤢", () => setView(FULL)],
+          [t("map.zoomIn"), "+", () => zoomCenter(1 / 1.5)],
+          [t("map.zoomOut"), "−", () => zoomCenter(1.5)],
+          [t("map.whole"), "⤢", () => setView(FULL)],
         ].map(([label, text, fn]) => (
           <button
             key={label as string}

@@ -1,7 +1,7 @@
 "use client";
 // 첫 화면 하나에 지도 · 여행지 · 네이버 지도 세팅을 모았습니다.
 // 자료는 hooks/ 를 통해서만 받습니다(화면에서 fetch 를 직접 부르지 않음).
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import JejuMap, { type FocusRequest, type MapFocus } from "@/components/JejuMap";
 import { DriverScreen } from "@/components/DriverScreen";
 import { LanguageBar } from "@/components/LanguageBar";
@@ -10,29 +10,32 @@ import { PlaceCard } from "@/components/PlaceCard";
 import { SetupGuide } from "@/components/SetupGuide";
 import { ErrorBox, Loading } from "@/components/States";
 import { usePlaces } from "@/hooks/usePlaces";
-import { useLanguage } from "@/hooks/useLanguage";
+import { useLanguage, useT } from "@/hooks/useLanguage";
 import { useMyLocation } from "@/hooks/useMyLocation";
-import { AREA_LABEL, BRAND, DRAMA_TITLE } from "@/lib/brand";
+import { BRAND } from "@/lib/brand";
 import { bilingual, fmtKm, fmtM } from "@/lib/format";
 import { km, sortByDistance } from "@/lib/geo";
+import { isRtl, type MessageKey } from "@/lib/i18n";
 import { naverMapUrl } from "@/lib/links";
 import type { Place } from "@/lib/types";
 
 type Filter = "all" | "jeju" | "seogwipo" | "drama";
-const FILTERS: [Filter, string][] = [
-  ["all", "All"],
-  ["jeju", AREA_LABEL.jeju],
-  ["seogwipo", AREA_LABEL.seogwipo],
-  ["drama", "📺 Drama spots"],
+const FILTERS: [Filter, MessageKey][] = [
+  ["all", "filter.all"],
+  ["jeju", "area.jeju"],
+  ["seogwipo", "area.seogwipo"],
+  ["drama", "filter.drama"],
 ];
 const matches = (p: Place, f: Filter) => f === "all" || (f === "drama" ? p.drama : p.area === f);
 const h2 = "text-[30px] font-extrabold leading-tight";
 const narrow = { fontStretch: "75%" } as const;
 
 export default function Home() {
-  const { state, retry } = usePlaces();
-  const { state: loc, locate } = useMyLocation();
   const { lang, choose: chooseLang } = useLanguage();
+  const tr = useT();
+  const { t, tn, sentences } = tr;
+  const { state, retry } = usePlaces(lang);
+  const { state: loc, locate } = useMyLocation(lang);
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [focus, setFocus] = useState<MapFocus>({ kind: "all", n: 0 });
@@ -40,6 +43,13 @@ export default function Home() {
   const [driver, setDriver] = useState<{ ko: string; en: string } | null>(null);
   const [toast, setToast] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  // 글자 모양(한자는 언어마다 다름) · 읽는 기계 · 오른쪽→왼쪽 배치가 고른 언어를 따르게 <html> 에 적습니다.
+  // 서버에서 그린 첫 화면은 영어라 layout.tsx 는 en 으로 두고, 브라우저에서 바꿉니다.
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = isRtl(lang) ? "rtl" : "ltr";
+  }, [lang]);
 
   const places = useMemo(() => (state.status === "ok" ? state.places : []), [state]);
   const me = loc.status === "found" ? loc.me : null;
@@ -59,9 +69,9 @@ export default function Home() {
   const copy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      say(`Copied: ${text}`);
+      say(t("copy.done", { text }));
     } catch {
-      say("Couldn’t copy. Press and hold the Korean name to copy it.");
+      say(t("copy.failed"));
     }
   };
   const chooseFilter = (f: Filter) => {
@@ -95,17 +105,17 @@ export default function Home() {
   const nearestPlace = me && places.length ? sortByDistance(places, me)[0] : null;
   const statusText = (() => {
     switch (loc.status) {
-      case "finding": return "Finding you…";
-      case "unsupported": return "This browser can’t share your location.";
-      case "blocked": return "Location is blocked. Allow location for this page in your browser settings, then tap the button again.";
-      case "failed": return "Couldn’t get your location. Check that location services are on, then try again.";
+      case "finding": return t("locate.finding");
+      case "unsupported": return t("locate.unsupported");
+      case "blocked": return t("locate.blocked");
+      case "failed": return t("locate.failed");
       case "found":
-        if (!loc.onIsland) return `You’re about ${Math.round(km(loc.me, { lat: 33.38, lng: 126.55 }))} km from Jeju. Your dot appears once you’re on the island. The list below is now sorted by distance.`;
-        return [
-          "Found you.",
-          loc.stop ? `Nearest bus stop: ${bilingual(loc.stop.name_en, loc.stop.name_ko)}, ${fmtM(loc.stop.distance_m)} away.` : "",
-          nearestPlace ? `Closest place: ${nearestPlace.name_en}, ${fmtKm(km(loc.me, nearestPlace))}.` : "",
-        ].filter(Boolean).join(" ");
+        if (!loc.onIsland) return t("locate.offIsland", { km: Math.round(km(loc.me, { lat: 33.38, lng: 126.55 })) });
+        return sentences([
+          t("locate.found"),
+          loc.stop ? t("locate.nearestStop", { stop: bilingual(loc.stop.name_en, loc.stop.name_ko), dist: fmtM(loc.stop.distance_m, tr) }) : "",
+          nearestPlace ? t("locate.closestPlace", { place: nearestPlace.name_en, dist: fmtKm(km(loc.me, nearestPlace), tr) }) : "",
+        ]);
       default: return "";
     }
   })();
@@ -120,24 +130,26 @@ export default function Home() {
         </p>
         <h1 className="mt-[22px] mb-3.5 text-[clamp(30px,7vw,44px)] font-extrabold leading-[1.05]" style={narrow}>{BRAND.name}</h1>
         <p className="max-w-[34em] text-stone">
-          {BRAND.description} Set it up once, then open any of these {places.length || 26} places straight in Naver Map.
+          {sentences([t("brand.description"), tn("hero.setup", places.length || 26)])}
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
-          <a className="inline-flex min-h-11 items-center rounded-[10px] bg-basalt px-3.5 font-semibold text-mist" href="#map-section">See the map</a>
-          <a className="inline-flex min-h-11 items-center rounded-[10px] border-[1.5px] border-line px-3.5 font-semibold" href="#setup">Set up Naver Map</a>
+          <a className="inline-flex min-h-11 items-center rounded-[10px] bg-basalt px-3.5 font-semibold text-mist" href="#map-section">{t("hero.seeMap")}</a>
+          <a className="inline-flex min-h-11 items-center rounded-[10px] border-[1.5px] border-line px-3.5 font-semibold" href="#setup">{t("hero.setUp")}</a>
         </div>
       </header>
 
-      {state.status === "loading" && <Loading text="Loading places…" />}
-      {state.status === "error" && <ErrorBox message={state.message} onRetry={retry} />}
+      {state.status === "loading" && <Loading text={t("state.loadingPlaces")} />}
+      {state.status === "error" && (
+        <ErrorBox message={state.code === 0 ? t("error.unreachable") : t("error.server", { status: state.code })} onRetry={retry} />
+      )}
 
       {state.status === "ok" && (
         <main>
           <section id="map-section" aria-labelledby="map-h" className="py-7">
-            <h2 id="map-h" className={h2} style={narrow}>Map</h2>
-            <p className="mb-[18px] text-stone">Tap a pin to see the place. Drag to move, pinch or use + and − to zoom.</p>
+            <h2 id="map-h" className={h2} style={narrow}>{t("map.title")}</h2>
+            <p className="mb-[18px] text-stone">{t("map.help")}</p>
 
-            <div className="mb-3.5 flex flex-wrap gap-2" role="group" aria-label="Filter places">
+            <div className="mb-3.5 flex flex-wrap gap-2" role="group" aria-label={t("filter.label")}>
               {FILTERS.map(([f, label]) => (
                 <button
                   key={f}
@@ -146,7 +158,7 @@ export default function Home() {
                   onClick={() => chooseFilter(f)}
                   className={`min-h-10 rounded-full border-2 border-basalt px-3.5 text-[15px] font-semibold ${filter === f ? "bg-basalt text-mist" : ""}`}
                 >
-                  {label}
+                  {t(label)}
                 </button>
               ))}
             </div>
@@ -162,37 +174,44 @@ export default function Home() {
             />
 
             <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-stone">
-              <span><i className="mr-1.5 inline-block h-3 w-3 rounded-full bg-tangerine align-[-1px]" />Place</span>
-              <span><i className="mr-1.5 inline-block h-3 w-3 rounded-full bg-sea align-[-1px]" />Filming spot for {DRAMA_TITLE}</span>
-              <span><i className="mr-1.5 inline-block h-3 w-3 rounded-full bg-me align-[-1px]" />You</span>
-              <span><i className="mr-1.5 inline-block h-3 w-3 rounded-[3px] border-2 border-sea bg-paper align-[-1px]" />Bus stop</span>
+              <span><i className="me-1.5 inline-block h-3 w-3 rounded-full bg-tangerine align-[-1px]" />{t("legend.place")}</span>
+              <span><i className="me-1.5 inline-block h-3 w-3 rounded-full bg-sea align-[-1px]" />{t("legend.drama", { drama: t("drama.title") })}</span>
+              <span><i className="me-1.5 inline-block h-3 w-3 rounded-full bg-me align-[-1px]" />{t("legend.you")}</span>
+              <span><i className="me-1.5 inline-block h-3 w-3 rounded-[3px] border-2 border-sea bg-paper align-[-1px]" />{t("legend.stop")}</span>
             </div>
 
             <button type="button" onClick={onLocate} className="mt-3 inline-flex min-h-11 items-center rounded-[10px] bg-tangerine px-3.5 font-semibold text-white">
-              📍 Show my location
+              {t("locate.button")}
             </button>
             <p className="mt-2 min-h-[1.4em] text-[15px] text-stone" role="status" aria-live="polite">{statusText}</p>
             {loc.status === "found" && loc.stop && (
-              <LiveBuses key={loc.stop.ids.join()} stationIds={loc.stop.ids} title={`Live buses at ${bilingual(loc.stop.name_en, loc.stop.name_ko)}`} />
+              <LiveBuses key={loc.stop.ids.join()} stationIds={loc.stop.ids} title={t("live.title", { stop: bilingual(loc.stop.name_en, loc.stop.name_ko) })} />
             )}
 
             {selected && (
               <div className="mt-3.5 rounded-2xl border border-line bg-paper px-4 py-3.5" aria-live="polite">
-                <div className="text-2xl font-extrabold leading-tight">{selected.name_en}</div>
+                <div dir="auto" className="text-2xl font-extrabold leading-tight">{selected.name_en}</div>
                 <div className="mt-0.5 mb-1 text-[15px] text-stone">
-                  <span className="font-ko" lang="ko">{selected.name_ko}</span>, {selected.district}
-                  {me ? `, ${fmtKm(km(me, selected))}` : ""}
+                  {selected.name_ko !== selected.name_en && (
+                    <>
+                      <span className="font-ko" lang="ko">{selected.name_ko}</span>
+                      {t("list.sep")}
+                    </>
+                  )}
+                  {selected.district}
+                  {me ? t("list.sep") + fmtKm(km(me, selected), tr) : ""}
                 </div>
                 <div className="mb-2.5 text-[15px]">
-                  🚌 Get off at {bilingual(selected.stop.name_en, selected.stop.name_ko)}
-                  {selected.stop.walk_m != null ? `, ${fmtM(selected.stop.walk_m)} walk` : `. ${selected.stop.note}`}
+                  {selected.stop.walk_m != null
+                    ? t("selected.getOffWalk", { stop: bilingual(selected.stop.name_en, selected.stop.name_ko), dist: fmtM(selected.stop.walk_m, tr) })
+                    : t("selected.getOffNote", { stop: bilingual(selected.stop.name_en, selected.stop.name_ko), note: selected.stop.note ?? "" })}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <a className="inline-flex min-h-11 items-center rounded-[10px] bg-tangerine px-3.5 font-semibold text-white" href={naverMapUrl(selected.name_ko)} target="_blank" rel="noopener">
-                    Open in Naver Map
+                    {t("card.naver")}
                   </a>
                   <button type="button" onClick={readAbout} className="inline-flex min-h-11 items-center rounded-[10px] border-[1.5px] border-line px-3.5 font-semibold">
-                    Read about it
+                    {t("selected.readAbout")}
                   </button>
                 </div>
               </div>
@@ -201,12 +220,10 @@ export default function Home() {
 
           <section id="places" aria-labelledby="places-h" className="py-7">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <h2 id="places-h" className={h2} style={narrow}>Places</h2>
-              <span className="text-[15px] text-stone">
-                {shown.length} {shown.length === 1 ? "place" : "places"}{me ? ", nearest first" : ""}
-              </span>
+              <h2 id="places-h" className={h2} style={narrow}>{t("places.title")}</h2>
+              <span className="text-[15px] text-stone">{tn(me ? "places.countNearest" : "places.count", shown.length)}</span>
             </div>
-            <p className="mb-[18px] text-stone">“Open in Naver Map” jumps straight there. Taking a taxi? Tap “Show the driver.”</p>
+            <p className="mb-[18px] text-stone">{t("places.help")}</p>
             {shown.map((p) => (
               <PlaceCard
                 key={p.id}
@@ -224,7 +241,7 @@ export default function Home() {
         </main>
       )}
 
-      <footer className="mt-3 border-t border-line pt-7 pb-12 text-sm text-stone">{BRAND.credit}</footer>
+      <footer className="mt-3 border-t border-line pt-7 pb-12 text-sm text-stone">{t("brand.credit")}</footer>
 
       {driver && <DriverScreen ko={driver.ko} en={driver.en} onClose={() => setDriver(null)} />}
       <div
