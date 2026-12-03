@@ -4,11 +4,13 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import JejuMap, { type FocusRequest, type MapFocus } from "@/components/JejuMap";
 import { DriverScreen } from "@/components/DriverScreen";
+import { LanguageBar } from "@/components/LanguageBar";
 import { LiveBuses } from "@/components/LiveBuses";
 import { PlaceCard } from "@/components/PlaceCard";
 import { SetupGuide } from "@/components/SetupGuide";
 import { ErrorBox, Loading } from "@/components/States";
 import { usePlaces } from "@/hooks/usePlaces";
+import { useLanguage } from "@/hooks/useLanguage";
 import { useMyLocation } from "@/hooks/useMyLocation";
 import { AREA_LABEL, BRAND, DRAMA_TITLE } from "@/lib/brand";
 import { bilingual, fmtKm, fmtM } from "@/lib/format";
@@ -30,6 +32,7 @@ const narrow = { fontStretch: "75%" } as const;
 export default function Home() {
   const { state, retry } = usePlaces();
   const { state: loc, locate } = useMyLocation();
+  const { lang, choose: chooseLang } = useLanguage();
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [focus, setFocus] = useState<MapFocus>({ kind: "all", n: 0 });
@@ -109,7 +112,8 @@ export default function Home() {
 
   return (
     <div className="mx-auto max-w-[760px] px-5">
-      <header className="pt-14 pb-9">
+      <LanguageBar lang={lang} onChange={chooseLang} />
+      <header className="pt-9 pb-9">
         <p className="font-ko m-0 text-[clamp(64px,18vw,128px)] font-extrabold leading-[0.95] tracking-tighter" aria-hidden>
           {BRAND.heroKo[0]}
           <span className="block text-tangerine">{BRAND.heroKo[1]}</span>

@@ -1,0 +1,36 @@
+# PROGRESS
+
+## 완료한 것
+- 웹 화면을 Flutter 앱으로 옮김(브랜치 `my-jeju`). 안드로이드 에뮬레이터 · iOS 시뮬레이터 · 실제 iPhone(`MINI`)에서 배포 서버로 확인.
+- 실시간 버스 인증서 문제를 서버에서 고침(`api/certs/`, main 에 배포됨).
+- 실제 iPhone: debug 빌드는 아이콘으로 안 열림 → `flutter run -d MINI --release --dart-define-from-file=env.deployed.json` 으로 설치(app/README, CHECKLIST, 커밋 02d2e68).
+
+## 지금 하던 것 — 여러 언어 지원(기획 확정, 개발 전)
+사용자가 고른 것(2026-12-03):
+- 언어 10개: 영어(`en`, 기본) · 한국어(`ko`) · 日本語(`ja`) · 简体中文(`zh-Hans`) · 繁體中文(`zh-Hant`) · Русский(`ru`) · العربية(`ar`) · Bahasa Indonesia(`id`) · हिन्दी(`hi`) · Монгол(`mn`, 키릴 문자)
+  - 말레이어는 안 함: 말레이시아 사람은 영어나 중국어를 잘해서(사용자 판단).
+  - 아랍어는 오른쪽→왼쪽 배치를 새로 잡아 손봄(사용자 요청).
+- 번역 범위: 화면 문구 + 26곳 여행지 내용(이름 · 소개 · 정류장 이름 · 지역). 서버가 `?lang=` 으로 받은 언어 값을 돌려줌(응답 모양 그대로, 없으면 영어).
+- 읽는 법(say): 일본어만 가타카나, 나머지는 지금 로마자.
+- 앱은 고른 언어를 `shared_preferences` 로 기억(설치 승인받음). 웹은 localStorage.
+- 처음에는 폰 · 브라우저 언어를 따르고, 화면 위 언어 버튼으로 바꿈.
+
+- 언어 칸: 앱 · 웹 **맨 위**에 한 줄 "🌐 English ▾" → 누르면 10개 목록(사용자 결정).
+  - ✅ 웹: `lib/i18n.ts`(목록 · `matchLang` · `pickLang`) + `hooks/useLanguage.ts`(localStorage) + `components/LanguageBar.tsx`. 아직 고르기 · 기억만, 글자 번역 · `<html lang dir>` 은 다음.
+  - ⏳ 앱: 같은 규칙의 `lib/i18n.dart` + 테스트, shared_preferences, 모든 탭 맨 위 줄(HomeShell).
+
+## 다음 할 일 (한 단위씩: 테스트 → 커밋 → 푸시)
+0. 앱 언어 칸(위 ⏳)
+1. 서버: `docs/api.md` 먼저 → `/places`(와 `/stops/nearest`)에 `lang` → 번역 자료 위치 정하기(따로 `data/i18n/<lang>.json` 이면 AGENTS.md 의 "places.json 만 고침" 규칙도 고침) → pytest
+2. 웹: `lib/i18n`(사전 · 언어 고르기 순수 함수 + 테스트), 언어 버튼, `api.ts` 에 lang, `<html lang dir>`
+3. 앱: 웹과 같은 사전(Dart) + 같은 테스트, shared_preferences, 언어 버튼
+4. 번역 채우기: 언어마다 한 단위(화면 문구 + 26곳)
+5. 배포 후 웹 · 실제 iPhone 확인, CHECKLIST 갱신
+
+## 주의할 점
+- 아랍어는 오른쪽→왼쪽(RTL): 웹 `dir="rtl"` + 왼쪽/오른쪽 대신 시작/끝(logical) 속성, 앱 Directionality + `EdgeInsetsDirectional`. 지도 · 숫자 · 화살표 · 아래 탭 순서를 화면으로 확인.
+- 한자는 언어마다 글꼴 모양이 달라 글자에 언어(locale)를 지정. Pretendard 에 없는 글자(아랍 · 데바나가리 · 키릴 등)는 시스템 글꼴로 넘어가는지 확인.
+- 안내 "Keep your phone in English": 네이버 지도 지원 언어(한 · 영 · 일 · 중으로 알고 있음 — 먼저 확인)가 아니면(러 · 아랍 · 인니 · 힌디 · 몽골) "영어로 두세요" 유지.
+- 번역은 기계 번역 → 원어민 검수 권장이라고 문서에 적기.
+- 그 밖: 답은 한국어. pbxproj 의 DEVELOPMENT_TEAM 은 그대로. 메모리 8GB라 에뮬레이터와 시뮬레이터 동시 실행 금지. Vercel 운영 배포는 `main` 에서.
+- 남은 ⏳: 실제 iPhone 실시간 버스 · 내 위치. (제안만 함: 네이버 지도를 Safari 거치지 않고 바로 열기)
