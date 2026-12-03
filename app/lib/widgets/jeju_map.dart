@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../coast.dart';
 import '../format.dart';
 import '../geo.dart';
+import '../i18n_scope.dart';
 import '../map_view.dart';
 import '../models/place.dart';
 import '../theme.dart';
@@ -140,106 +141,114 @@ class _JejuMapState extends State<JejuMap> {
   @override
   Widget build(BuildContext context) {
     final c = context.palette;
-    final scale = scaleBar(_u * kmPerUnit);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.card),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: c.water,
-          border: Border.all(color: c.line),
-          borderRadius: BorderRadius.circular(AppRadius.card),
-        ),
-        child: AspectRatio(
-          aspectRatio: mapW / mapH,
-          child: LayoutBuilder(
-            builder: (context, box) {
-              _widthPx = math.max(1, box.maxWidth);
-              return Stack(
-                children: [
-                  Positioned.fill(
-                    child: Semantics(
-                      label: 'Map of Jeju Island with places marked',
-                      image: true,
-                      child: Listener(
-                        onPointerSignal: _onPointerSignal,
-                        onPointerDown: (_) {
-                          if (_down == 0) _hadMulti = false;
-                          _down++;
-                          if (_down > 1) _hadMulti = true;
-                        },
-                        onPointerUp: (_) => _down = math.max(0, _down - 1),
-                        onPointerCancel: (_) => _down = math.max(0, _down - 1),
-                        child: RawGestureDetector(
-                          gestures: {
-                            _EagerScaleRecognizer: GestureRecognizerFactoryWithHandlers<_EagerScaleRecognizer>(
-                              _EagerScaleRecognizer.new,
-                              (r) => r
-                                ..onStart = _onScaleStart
-                                ..onUpdate = _onScaleUpdate
-                                ..onEnd = _onScaleEnd,
-                            ),
+    final tr = context.tr;
+    final scale = scaleBar(_u * kmPerUnit, tr);
+    // 지도는 아랍어 화면에서도 뒤집지 않습니다(web 의 dir="ltr"). 글자(축척)만 화면 방향으로 씁니다.
+    final screenDir = Directionality.of(context);
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: c.water,
+            border: Border.all(color: c.line),
+            borderRadius: BorderRadius.circular(AppRadius.card),
+          ),
+          child: AspectRatio(
+            aspectRatio: mapW / mapH,
+            child: LayoutBuilder(
+              builder: (context, box) {
+                _widthPx = math.max(1, box.maxWidth);
+                return Stack(
+                  children: [
+                    Positioned.fill(
+                      child: Semantics(
+                        label: tr.t('map.aria'),
+                        image: true,
+                        child: Listener(
+                          onPointerSignal: _onPointerSignal,
+                          onPointerDown: (_) {
+                            if (_down == 0) _hadMulti = false;
+                            _down++;
+                            if (_down > 1) _hadMulti = true;
                           },
-                          child: CustomPaint(
-                            painter: _MapPainter(
-                              view: _view,
-                              palette: c,
-                              places: widget.places,
-                              shownIds: widget.shownIds,
-                              selectedId: widget.selectedId,
-                              me: widget.me,
-                              myStop: widget.myStop,
+                          onPointerUp: (_) => _down = math.max(0, _down - 1),
+                          onPointerCancel: (_) => _down = math.max(0, _down - 1),
+                          child: RawGestureDetector(
+                            gestures: {
+                              _EagerScaleRecognizer: GestureRecognizerFactoryWithHandlers<_EagerScaleRecognizer>(
+                                _EagerScaleRecognizer.new,
+                                (r) => r
+                                  ..onStart = _onScaleStart
+                                  ..onUpdate = _onScaleUpdate
+                                  ..onEnd = _onScaleEnd,
+                              ),
+                            },
+                            child: CustomPaint(
+                              painter: _MapPainter(
+                                view: _view,
+                                palette: c,
+                                places: widget.places,
+                                shownIds: widget.shownIds,
+                                selectedId: widget.selectedId,
+                                me: widget.me,
+                                myStop: widget.myStop,
+                                regions: (tr.t('map.regionJeju'), tr.t('map.regionSeogwipo')),
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  Positioned(
-                    left: 10,
-                    bottom: 10,
-                    child: Row(
-                      children: [
-                        _MapButton(label: 'Zoom in', text: '+', onTap: () => _zoomCenter(1 / 1.5)),
-                        _MapButton(label: 'Zoom out', text: '−', onTap: () => _zoomCenter(1.5)),
-                        _MapButton(label: 'Show the whole island', text: '⤢', onTap: () => setState(() => _view = fullView)),
-                      ],
-                    ),
-                  ),
-                  // 축척: 막대 길이가 실제 거리
-                  Positioned(
-                    right: 12,
-                    bottom: 12,
-                    child: ExcludeSemantics(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
+                    Positioned(
+                      left: 10,
+                      bottom: 10,
+                      child: Row(
                         children: [
-                          Text(
-                            scale.label,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: c.basalt,
-                              shadows: [Shadow(color: c.paper, blurRadius: 3)],
-                            ),
-                          ),
-                          Container(
-                            width: scale.px,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              border: Border(
-                                left: BorderSide(color: c.basalt, width: 2),
-                                right: BorderSide(color: c.basalt, width: 2),
-                                bottom: BorderSide(color: c.basalt, width: 2),
-                              ),
-                            ),
-                          ),
+                          _MapButton(label: tr.t('map.zoomIn'), text: '+', onTap: () => _zoomCenter(1 / 1.5)),
+                          _MapButton(label: tr.t('map.zoomOut'), text: '−', onTap: () => _zoomCenter(1.5)),
+                          _MapButton(label: tr.t('map.whole'), text: '⤢', onTap: () => setState(() => _view = fullView)),
                         ],
                       ),
                     ),
-                  ),
-                ],
-              );
-            },
+                    // 축척: 막대 길이가 실제 거리
+                    Positioned(
+                      right: 12,
+                      bottom: 12,
+                      child: ExcludeSemantics(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              scale.label,
+                              textDirection: screenDir,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: c.basalt,
+                                shadows: [Shadow(color: c.paper, blurRadius: 3)],
+                              ),
+                            ),
+                            Container(
+                              width: scale.px,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                border: Border(
+                                  left: BorderSide(color: c.basalt, width: 2),
+                                  right: BorderSide(color: c.basalt, width: 2),
+                                  bottom: BorderSide(color: c.basalt, width: 2),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -294,6 +303,7 @@ class _MapPainter extends CustomPainter {
     required this.selectedId,
     required this.me,
     required this.myStop,
+    required this.regions,
   });
 
   final MapView view;
@@ -303,6 +313,9 @@ class _MapPainter extends CustomPainter {
   final String? selectedId;
   final LatLng? me;
   final NearStop? myStop;
+
+  /// 지역 이름(제주 · 서귀포)을 고른 언어로.
+  final (String, String) regions;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -331,8 +344,8 @@ class _MapPainter extends CustomPainter {
     canvas.restore();
 
     if (!zoomedIn) {
-      _text(canvas, 'Jeju', screen((x: 310, y: 190)), 30 * s, c.stone.withValues(alpha: 0.55));
-      _text(canvas, 'Seogwipo', screen((x: 300, y: 330)), 30 * s, c.stone.withValues(alpha: 0.55));
+      _text(canvas, regions.$1, screen((x: 310, y: 190)), 30 * s, c.stone.withValues(alpha: 0.55));
+      _text(canvas, regions.$2, screen((x: 300, y: 330)), 30 * s, c.stone.withValues(alpha: 0.55));
     }
 
     // 2) 선택한 곳의 내릴 정류장과 걷는 길(점선)
@@ -437,5 +450,6 @@ class _MapPainter extends CustomPainter {
       old.shownIds != shownIds ||
       old.selectedId != selectedId ||
       old.me != me ||
-      old.myStop != myStop;
+      old.myStop != myStop ||
+      old.regions != regions;
 }

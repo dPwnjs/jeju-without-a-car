@@ -9,7 +9,8 @@ import 'package:http/http.dart' as http;
 import '../config.dart';
 import '../models/place.dart';
 
-/// 서버가 오류를 돌려줬을 때(또는 서버에 닿지 못했을 때) 던지는 오류. 문구는 화면에 그대로 보여 줍니다(영어).
+/// 서버가 오류를 돌려줬을 때(또는 서버에 닿지 못했을 때) 던지는 오류.
+/// message 는 개발용 영어이고, 화면 문구는 statusCode 로 고른 언어에서 고릅니다.
 class ApiException implements Exception {
   final String message;
   final int? statusCode; // 서버에 닿지 못했으면 null
@@ -29,15 +30,15 @@ class ApiClient {
       : _client = client ?? http.Client(),
         baseUrl = baseUrl ?? Config.apiUrl;
 
-  /// 여행지 26곳.
-  Future<List<Place>> places() async {
-    final json = await _get('/places') as Map<String, dynamic>;
+  /// 여행지 26곳. 이름 · 소개 · 정류장 이름은 [lang] 언어로 옵니다(번역이 없으면 영어, docs/api.md "언어").
+  Future<List<Place>> places({String lang = 'en'}) async {
+    final json = await _get('/places', query: {'lang': lang}) as Map<String, dynamic>;
     return [for (final p in json['items'] as List) Place.fromJson(p as Map<String, dynamic>)];
   }
 
   /// 가장 가까운 정류장. 제주 밖이면 404 → ApiException.
-  Future<NearStop> nearestStop(double lat, double lng) async => NearStop.fromJson(
-      await _get('/stops/nearest', query: {'lat': lat.toStringAsFixed(5), 'lng': lng.toStringAsFixed(5)})
+  Future<NearStop> nearestStop(double lat, double lng, {String lang = 'en'}) async => NearStop.fromJson(
+      await _get('/stops/nearest', query: {'lat': lat.toStringAsFixed(5), 'lng': lng.toStringAsFixed(5), 'lang': lang})
           as Map<String, dynamic>);
 
   /// 정류장(길 양쪽 번호들)의 실시간 버스. 버스정보 서버가 안 되면 503 → ApiException.

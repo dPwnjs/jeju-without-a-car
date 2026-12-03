@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import '../controllers/arrivals_controller.dart';
 import '../format.dart';
+import '../i18n_scope.dart';
 import '../theme.dart';
 
 /// 정류장의 실시간 버스 목록. 열 때 받아 오고, Refresh 로 다시 받습니다. (web components/LiveBuses.tsx)
@@ -34,6 +35,7 @@ class _LiveBusesState extends State<LiveBuses> {
   Widget build(BuildContext context) {
     final c = _c!;
     final p = context.palette;
+    final tr = context.tr;
     final muted = TextStyle(color: p.stone, fontSize: 15);
     Widget foot(String label, [String note = '']) => Row(
           children: [
@@ -55,27 +57,27 @@ class _LiveBusesState extends State<LiveBuses> {
         switch (c.status) {
           case ArrivalsStatus.idle:
           case ArrivalsStatus.loading:
-            children.add(Padding(padding: const EdgeInsets.only(top: 6), child: Text('Checking live buses…', style: muted)));
+            children.add(Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr.t('live.checking'), style: muted)));
           case ArrivalsStatus.error:
             children
               ..add(Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text('Live times aren’t available right now. Check this stop in Naver Map instead.', style: muted),
+                child: Text(tr.t('live.unavailable'), style: muted),
               ))
-              ..add(foot('Try again'));
+              ..add(foot(tr.t('state.tryAgain')));
           case ArrivalsStatus.ok:
             final buses = c.data!.buses;
             if (buses.isEmpty) {
               children.add(Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text('No buses are on their way to this stop right now. Late at night, service may have ended.', style: muted),
+                child: Text(tr.t('live.none'), style: muted),
               ));
             } else {
               for (final b in buses.take(8)) {
                 final detail = [
-                  stopsAwayText(b.stopsAway),
-                  if (b.towardKo != null && b.towardKo!.isNotEmpty) 'to ${bilingual(b.towardEn, b.towardKo)}',
-                  if (b.lowFloor) 'low-floor',
+                  stopsAwayText(b.stopsAway, tr),
+                  if (b.towardKo != null && b.towardKo!.isNotEmpty) tr.t('live.toward', {'place': bilingual(b.towardEn, b.towardKo)}),
+                  if (b.lowFloor) tr.t('live.lowFloor'),
                 ].where((s) => s.isNotEmpty).join(' · ');
                 children.add(Container(
                   decoration: BoxDecoration(border: Border(top: BorderSide(color: p.line))),
@@ -85,13 +87,13 @@ class _LiveBusesState extends State<LiveBuses> {
                     children: [
                       SizedBox(
                         width: 52,
-                        child: Text(b.route ?? 'Bus', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.sea)),
+                        child: Text(b.route ?? tr.t('live.bus'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.sea)),
                       ),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(arrivalText(b.minutes), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                            Text(arrivalText(b.minutes, tr), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                             if (detail.isNotEmpty) Text(detail, style: TextStyle(fontSize: 14, color: p.stone, height: 1.3)),
                           ],
                         ),
@@ -101,7 +103,7 @@ class _LiveBusesState extends State<LiveBuses> {
                 ));
               }
             }
-            children.add(foot('Refresh', 'Updated ${hhmm(c.at!)} · Jeju Bus Information System'));
+            children.add(foot(tr.t('live.refresh'), tr.t('live.updated', {'time': hhmm(c.at!)})));
         }
         return Semantics(
           liveRegion: true,

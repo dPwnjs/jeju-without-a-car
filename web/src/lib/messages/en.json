@@ -100,5 +100,16 @@
   "setup.3.title": "Search in Korean when English fails",
   "setup.3.body": "Small local places often only show up under their Korean name. Every place on this page has a Copy Korean name button for this.",
   "setup.4.title": "Tap Directions, then the bus icon",
-  "setup.4.body": "You’ll see which bus to take, where to get off, and the walking route from the stop to the door."
+  "setup.4.body": "You’ll see which bus to take, where to get off, and the walking route from the stop to the door.",
+
+  "app.language.current": "Language: {name}",
+  "app.tab.naver": "Naver Map",
+  "app.hero.seeAll": "See all places",
+  "app.places.empty": "No places match this filter.",
+  "app.filter.drama": "Drama spots",
+  "app.openFailed": "Couldn’t open the map app.",
+  "app.locate.unsupported": "This device can’t share your location.",
+  "app.locate.blocked": "Location is blocked. Allow location for this app in your phone settings, then tap the button again.",
+  "app.locate.offIsland": "You’re about {km} km from Jeju. Your dot appears once you’re on the island. The list is now sorted by distance.",
+  "app.setup.3.body": "Small local places often only show up under their Korean name. Every place in this app has a Copy Korean name button for this."
 }

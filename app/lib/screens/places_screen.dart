@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../controllers/places_controller.dart';
+import '../format.dart';
 import '../geo.dart';
+import '../i18n_scope.dart';
 import '../theme.dart';
 import '../widgets/filter_chips.dart';
 import '../widgets/place_card.dart';
@@ -23,11 +25,12 @@ class PlacesScreen extends StatelessWidget {
         child: ListenableBuilder(
           listenable: Listenable.merge([places, location]),
           builder: (context, _) {
-            if (places.status == LoadStatus.loading) return const LoadingView(message: 'Loading places…');
-            if (places.status == LoadStatus.error) return ErrorView(message: places.message, onRetry: places.load);
+            final tr = context.tr;
+            if (places.status == LoadStatus.loading) return LoadingView(message: tr.t('state.loadingPlaces'));
+            if (places.status == LoadStatus.error) return ErrorView(message: loadErrorText(places.errorCode, tr), onRetry: places.load);
             final me = location.me;
             final shown = places.shown(me);
-            final count = '${shown.length} ${shown.length == 1 ? 'place' : 'places'}${me != null ? ', nearest first' : ''}';
+            final count = tr.tn(me != null ? 'places.countNearest' : 'places.count', shown.length);
             return ListView.builder(
               padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
               // 머리(제목 · 안내 · 필터) 1칸 + 카드들, 카드가 없으면 "없음" 1칸
@@ -39,10 +42,10 @@ class PlacesScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SectionTitle('Places', trailing: count),
+                        SectionTitle(tr.t('places.title'), trailing: count),
                         const SizedBox(height: 6),
                         Text(
-                          '“Open in Naver Map” jumps straight there. Taking a taxi? Tap “Show the driver.”',
+                          tr.t('places.help'),
                           style: TextStyle(fontSize: 16, color: context.palette.stone),
                         ),
                         const SizedBox(height: 14),
@@ -51,7 +54,7 @@ class PlacesScreen extends StatelessWidget {
                     ),
                   );
                 }
-                if (shown.isEmpty) return const EmptyView(message: 'No places match this filter.');
+                if (shown.isEmpty) return EmptyView(message: tr.t('app.places.empty'));
                 final p = shown[i - 1];
                 return PlaceCard(
                   key: ValueKey(p.id),

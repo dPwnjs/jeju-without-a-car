@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_without_a_car/controllers/location_controller.dart';
+import 'package:jeju_without_a_car/i18n.dart';
 import 'package:jeju_without_a_car/models/place.dart';
 
 import '../support.dart';
 
 void main() {
+  final en = Translator('en');
   const seogwipo = LatLng(33.2481, 126.5636);
   const seoul = LatLng(37.56, 126.97);
 
@@ -17,7 +19,7 @@ void main() {
     expect(c.onIsland, isTrue);
     expect(c.stop?.nameEn, 'Jeju Bank');
     expect(c.revision, 1);
-    final text = locationStatusText(c, places);
+    final text = locationStatusText(c, places, en);
     expect(text, contains('Nearest bus stop: Jeju Bank (제주은행), 80 m away.'));
     expect(text, contains('Closest place: Jeongbang Falls'));
   });
@@ -28,7 +30,25 @@ void main() {
     await c.locate();
     expect(c.onIsland, isFalse);
     expect(server.calls, isEmpty);
-    expect(locationStatusText(c, const []), startsWith('You’re about'));
+    expect(locationStatusText(c, const [], en), startsWith('You’re about'));
+  });
+
+  test('정류장 이름은 고른 언어로 받고, 문구는 그 언어의 문장 잇기를 따름', () async {
+    final server = FakeServer(nearest: {...nearStopJson(), 'name_en': '済州銀行'});
+    var lang = 'ja';
+    final c = LocationController(server.client(), () async => seogwipo, lang: () => lang);
+    await c.locate();
+    expect(server.calls.single.queryParameters['lang'], 'ja');
+    final places = await server.client().places();
+    final ja = Translator('ja', {
+      'en': appMessages['en']!,
+      'ja': {'locate.found': '見つかりました。', 'locate.nearestStop': '最寄りのバス停：{stop}（{dist}）。'},
+    });
+    // 일본어 문장 끝(。) 뒤는 붙이고, 번역이 없는 문장(closestPlace)과 거리 단위는 영어로 대신 나옴
+    expect(locationStatusText(c, places, ja), '見つかりました。最寄りのバス停：済州銀行 (제주은행)（80 m）。Closest place: Jeongbang Falls, 855 m away.');
+    lang = 'en';
+    await c.locate();
+    expect(server.calls.last.queryParameters['lang'], 'en');
   });
 
   test('정류장 서버가 안 돼도 위치는 보여 준다', () async {
@@ -42,7 +62,7 @@ void main() {
     final blocked = LocationController(deadServer(), () async => throw const LocationError(LocationProblem.blocked));
     await blocked.locate();
     expect(blocked.status, LocationStatus.blocked);
-    expect(locationStatusText(blocked, const []), contains('phone settings'));
+    expect(locationStatusText(blocked, const [], en), contains('phone settings'));
 
     final failed = LocationController(deadServer(), () async => throw StateError('gps'));
     await failed.locate();

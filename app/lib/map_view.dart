@@ -62,12 +62,24 @@ MapView fitPoints(List<({double x, double y})> points, {double pad = 40}) {
 typedef MapLabel = ({String id, double x, double y, String text, bool priority});
 
 /// 겹치지 않는 이름표만 고릅니다. 우선(선택된 곳)부터 자리를 잡습니다. u = 화면 1px 당 지도 단위.
+// 한글 · 한자 · 가나 · 전각 글자. 13px 글자에서 한 자가 약 13px(라틴 글자는 약 7.4px)이라 따로 셉니다.
+final _wide = RegExp(r'[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60\uffe0-\uffe6]');
+
+/// 13px 이름표 글자의 폭 어림(화면 px). 고른 언어의 이름이 오므로 글자 종류에 따라 다르게 셉니다(web 의 labelWidth).
+double labelWidth(String text) {
+  var w = 0.0;
+  for (final ch in text.runes) {
+    w += _wide.hasMatch(String.fromCharCode(ch)) ? 13 : 7.4;
+  }
+  return w;
+}
+
 Set<String> visibleLabels(List<MapLabel> labels, double u) {
   final taken = <List<double>>[];
   final shown = <String>{};
   final ordered = [...labels]..sort((a, b) => (b.priority ? 1 : 0) - (a.priority ? 1 : 0));
   for (final l in ordered) {
-    final box = [l.x + 9 * u, l.y - 9 * u, l.x + (13 + l.text.length * 7.4) * u, l.y + 9 * u];
+    final box = [l.x + 9 * u, l.y - 9 * u, l.x + (13 + labelWidth(l.text)) * u, l.y + 9 * u];
     if (taken.any((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
     taken.add(box);
     shown.add(l.id);

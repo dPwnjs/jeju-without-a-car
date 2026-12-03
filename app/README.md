@@ -131,7 +131,9 @@ web 은 한 페이지에 세로로 쌓았고, 앱은 같은 구역을 아래 탭
 | `lib/types.ts` | `models/place.dart` |
 | `hooks/usePlaces` · `useMyLocation` · `useArrivals` | `controllers/places_controller` · `location_controller` · `arrivals_controller` |
 | `lib/format.ts` · `geo.ts` · `mapView.ts` · `coast.ts` · `links.ts` | `format.dart` · `geo.dart` · `map_view.dart` · `coast.dart` · `links.dart` (같은 테스트를 옮겨 둠) |
-| `lib/brand.ts` | `brand.dart` |
+| `lib/brand.ts` | `brand.dart` (서비스 이름만) |
+| `lib/messages/<lang>.json` (화면 문구) · `lib/i18n.ts` | `messages.g.dart`(웹 JSON 을 `dart run tool/gen_messages.dart` 로 옮긴 것) · `i18n.dart` · `i18n_scope.dart`(`context.tr`) |
+| `dir="rtl"` · `ms-` `me-` `border-s` · 지도 `dir="ltr"` · 서버 글 `dir="auto"` | 언어에 따른 `Directionality` · `EdgeInsetsDirectional` `AlignmentDirectional` `BorderDirectional` · 지도 `Directionality(ltr)` · `autoDirection()` |
 | `globals.css` 의 색 토큰 (밝음 · 어두움) | `theme.dart` 의 `Palette` (같은 이름 · 같은 값) |
 | `navigator.geolocation` | `device_location.dart` (geolocator) — 컨트롤러에는 함수로 주입 |
 | SVG 지도 + 끌기 · 두 손가락 확대 · 휠 | `CustomPainter` 로 같은 해안선을 그리고, 보기 범위 계산은 web 과 같은 함수 |
@@ -143,6 +145,7 @@ web 은 한 페이지에 세로로 쌓았고, 앱은 같은 구역을 아래 탭
 | 폴더·파일 | 하는 일 |
 |---|---|
 | `main.dart`, `app.dart` | 앱 시작점. api 와 위치 함수를 밖에서 받아 테스트에서 가짜를 넣을 수 있음 |
+| `i18n.dart`, `i18n_scope.dart`, `messages.g.dart` | 고른 언어의 문구(`context.tr.t` · `tn`), 쓰는 방향, 문구 사전(만든 파일 — 직접 고치지 않음) |
 | `app_scope.dart` | 화면 어디서든 api · 여행지 · 내 위치 · 탭 이동(+ "지도에서 여기 보여 줘")을 꺼내 쓰는 통로 |
 | `screens/` | 탭 3개, 상세, 택시 화면. `home_shell.dart` 가 하단 탭(넓은 화면은 왼쪽 메뉴) |
 | `controllers/` | `places_controller`(26곳 · 필터 · 고른 곳), `location_controller`(위치 · 가까운 정류장 · 안내 문구), `arrivals_controller`(실시간 버스) |
@@ -153,7 +156,8 @@ web 은 한 페이지에 세로로 쌓았고, 앱은 같은 구역을 아래 탭
 
 | 바꾸고 싶은 것 | 고칠 곳 |
 |---|---|
-| 서비스 이름, 소개 문구 | `lib/brand.dart` (web 은 `web/src/lib/brand.ts` — 둘을 같이) |
+| 서비스 이름 | `lib/brand.dart` (web 은 `web/src/lib/brand.ts` — 둘을 같이) |
+| 화면 문구 (소개 · 버튼 · 안내, 모든 언어) | 웹 `web/src/lib/messages/<lang>.json` 만 고치고 → app 폴더에서 `dart run tool/gen_messages.dart` (`test/messages_sync_test.dart` 가 다르면 알려 줌) |
 | 색 | `lib/theme.dart` 의 `Palette.light` · `Palette.dark` (web 은 `globals.css`) |
 | 홈 화면 앱 이름, 위치 권한 문구 | `android/app/src/main/AndroidManifest.xml` 과 `ios/Runner/Info.plist` (둘을 같이) |
 | 여행지 | 앱이 아니라 `api/data/places.json` |

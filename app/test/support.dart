@@ -62,8 +62,9 @@ Map<String, dynamic> arrivalsJson({List<Map<String, dynamic>>? buses}) => {
 
 /// 주소(path)별로 정해 둔 답을 돌려주는 가짜 서버. 부른 주소를 [calls] 에 남깁니다.
 class FakeServer {
-  FakeServer({this.places, this.nearest, this.arrivals, this.status = const {}});
+  FakeServer({this.places, this.placesByLang = const {}, this.nearest, this.arrivals, this.status = const {}});
   List<Map<String, dynamic>>? places;
+  Map<String, List<Map<String, dynamic>>> placesByLang; // ?lang= 별로 다른 여행지 글(번역)을 줄 때
   Map<String, dynamic>? nearest;
   Map<String, dynamic>? arrivals;
   Map<String, int> status; // path → 강제로 돌려줄 오류 번호
@@ -76,7 +77,7 @@ class FakeServer {
     final forced = status[req.url.path];
     if (forced != null) return http.Response('{"detail":"no"}', forced);
     final body = switch (req.url.path) {
-      '/places' => {'items': places ?? threePlaces()},
+      '/places' => {'items': placesByLang[req.url.queryParameters['lang']] ?? places ?? threePlaces()},
       '/stops/nearest' => nearest ?? nearStopJson(),
       '/arrivals' => arrivals ?? arrivalsJson(),
       _ => null,

@@ -5,7 +5,7 @@
 - 실시간 버스 인증서 문제를 서버에서 고침(`api/certs/`, main 에 배포됨).
 - 실제 iPhone: debug 빌드는 아이콘으로 안 열림 → `flutter run -d MINI --release --dart-define-from-file=env.deployed.json` 으로 설치(app/README, CHECKLIST, 커밋 02d2e68).
 
-## 지금 하던 것 — 여러 언어 지원(서버 · 웹 끝, 다음은 앱)
+## 지금 하던 것 — 여러 언어 지원(서버 · 웹 · 앱 틀 끝, 다음은 번역 채우기)
 사용자가 고른 것(2026-12-03):
 - 언어 10개: 영어(`en`, 기본) · 한국어(`ko`) · 日本語(`ja`) · 简体中文(`zh-Hans`) · 繁體中文(`zh-Hant`) · Русский(`ru`) · العربية(`ar`) · Bahasa Indonesia(`id`) · हिन्दी(`hi`) · Монгол(`mn`, 키릴 문자)
   - 말레이어는 안 함: 말레이시아 사람은 영어나 중국어를 잘해서(사용자 판단).
@@ -21,13 +21,14 @@
 
   - ✅ 서버: `/places` · `/places/{id}` · `/stops/nearest` 에 `?lang=`. `services/i18n.py` 가 `data/i18n/<lang>.json`(places: id 로, stops: 한국어 이름으로)을 영어 위에 덮음. 모르는 언어 · 빈 칸은 영어. 규칙은 docs/api.md "언어" · docs/data.md "번역" · AGENTS.md. 번역 파일은 아직 없음(4번에서).
 
+  - ✅ 앱: 웹 JSON → `dart run tool/gen_messages.dart` → `lib/messages.g.dart`(직접 고치지 않음, `test/messages_sync_test.dart` 가 같은지 봄). `i18n.dart` 의 `Translator`(웹과 같은 규칙), `i18n_scope.dart`(`context.tr`, 아랍어 rtl delegate — flutter_localizations 없이, `autoDirection`). 언어가 바뀌면 places 를 `?lang=` 으로 다시 받음. 지도는 `Directionality(ltr)`. 앱 전용 문구는 `en.json` 의 `app.*`.
   - ✅ 웹: 문구는 `web/src/lib/messages/<lang>.json`(납작한 키, 지금은 en 만). `lib/i18n.ts` 의 `translator`(없는 문구는 영어 · `tn` 복수형 · 아랍어 고립 문자 · `sentences`), `hooks/useLanguage.ts` 의 `useT()`. `api.ts` 에 lang, `usePlaces(lang)` · `useMyLocation(lang)`. `<html lang dir>` 은 page.tsx 의 effect. 왼쪽/오른쪽 → 시작/끝, 지도는 `dir="ltr"`. 서버 글에는 `dir="auto"`. brand.ts 에는 이름만 남김. 지도 이름표 폭은 `labelWidth`(한·중·일 글자 13px).
 
 ## 다음 할 일 (한 단위씩: 테스트 → 커밋 → 푸시)
 1. ~~서버~~ 끝남
 2. ~~웹~~ 끝남
-3. 앱: 웹의 `messages/*.json` 을 앱에서도 쓰기(복사본 + 웹과 같은지 테스트, 또는 다른 방법 — 정하기), `translator` · `pluralCategory` · `joinSentences` · `labelWidth`(map_view) · `bilingual` 같은 이름 한 번 · 한국어 화면에서 say 숨김을 Dart 로 옮기고 web 과 같은 테스트, Directionality · locale, api_client 에 lang, brand.dart 정리 · app/README 표 갱신
-4. 번역 채우기: 언어마다 한 단위(화면 문구 + 26곳)
+3. ~~앱~~ 끝남
+4. 번역 채우기 — 사용자가 "9개 한꺼번에"를 고름(2026-12-03): 언어마다 번역 에이전트 → 독립 검토 에이전트(워크플로), 결과는 scratchpad `tr/<lang>/web.json · api.json` 에 먼저 쓰고 `tr/check.py` 로 검사 → 프로젝트로 옮김(`web/src/lib/messages/<lang>.json` + `i18n.ts` 의 `MESSAGES` 등록 + 앱 `gen_messages` + `api/data/i18n/<lang>.json`) → vitest · pytest · flutter test → 화면 확인 → 언어마다 커밋. 정류장 번역은 26곳의 정류장만(나머지 가까운 정류장은 영어). say 는 일본어만 가타카나. 한국어는 name 을 name_ko 와 똑같이.
 5. 배포 후 웹 · 실제 iPhone 확인, CHECKLIST 갱신
 
 ## 그다음 — 챗봇(Gemini) · 계획 확정(2026-12-03), 번역이 다 끝난 뒤 시작
@@ -41,7 +42,7 @@
 - 지킬 것: 메시지 길이 · 보내는 대화 수 제한, 대화는 서버에 저장 안 함, 대화창에 "개인정보는 적지 마세요"(무료 등급은 Google 이 입력을 개선에 쓸 수 있음 — 약관 확인해서 적기). `api/.env` 는 .gitignore 에 있음(확인함).
 
 ## 사용자가 할 일 (사람만 할 수 있는 것)
-- 챗봇 시작 전: `api/.env` 를 만들고 `GEMINI_API_KEY=키` 한 줄(대화창에 붙여 넣지 않기). `api/.env.example` 을 복사해서 시작하면 됨.
+- ~~챗봇 시작 전: `api/.env` 에 키~~ 됨(2026-12-03): 키가 `api/.env.example`(올라가는 파일)에 들어 있던 것을 커밋 전에 찾아 `api/.env`(무시되는 파일)로 옮김. 키는 한 번도 커밋 · 푸시되지 않음.
 - 챗봇 배포 때: Vercel **서버** 프로젝트 → Settings → Environment Variables 에 `GEMINI_API_KEY` → 다시 배포. 무료 등급으로 둘지(한도 · 데이터 사용) 결제를 연결할지 정하기.
 - 번역 5번(배포 확인) 때: `my-jeju` → `main` 합치기 허락(운영 배포는 main), 실제 iPhone(`MINI`)을 연결 · 잠금 해제해서 확인 도와주기.
 - 할 수 있으면: 기계 번역을 원어민에게 검수받기(특히 아랍어 · 힌디어 · 몽골어).

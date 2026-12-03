@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../brand.dart';
+import '../i18n_scope.dart';
 import '../theme.dart';
 import '../widgets/language_bar.dart';
 import 'map_screen.dart';
@@ -13,10 +14,11 @@ import 'setup_screen.dart';
 class HomeShell extends StatelessWidget {
   const HomeShell({super.key});
 
+  // label 은 문구 이름입니다(고른 언어로 바꿔 씀).
   static const _tabs = [
-    (icon: Icons.map_outlined, selected: Icons.map, label: 'Map'),
-    (icon: Icons.place_outlined, selected: Icons.place, label: 'Places'),
-    (icon: Icons.directions_bus_outlined, selected: Icons.directions_bus, label: 'Naver Map'),
+    (icon: Icons.map_outlined, selected: Icons.map, label: 'map.title'),
+    (icon: Icons.place_outlined, selected: Icons.place, label: 'places.title'),
+    (icon: Icons.directions_bus_outlined, selected: Icons.directions_bus, label: 'app.tab.naver'),
   ];
 
   @override
@@ -46,7 +48,7 @@ class HomeShell extends StatelessWidget {
                   ),
                   destinations: [
                     for (final t in _tabs)
-                      NavigationRailDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selected), label: Text(t.label)),
+                      NavigationRailDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selected), label: Text(context.tr.t(t.label))),
                   ],
                 ),
                 VerticalDivider(width: 1, color: c.line),
@@ -62,7 +64,7 @@ class HomeShell extends StatelessWidget {
             selectedIndex: shell.tab,
             onDestinationSelected: shell.goTab,
             destinations: [
-              for (final t in _tabs) NavigationDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selected), label: t.label),
+              for (final t in _tabs) NavigationDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selected), label: context.tr.t(t.label)),
             ],
           ),
         );

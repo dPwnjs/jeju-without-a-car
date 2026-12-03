@@ -29,6 +29,8 @@
 
 - web 화면을 옮긴 것이라 문구 · 색 · 계산이 web 과 같아야 합니다. 한쪽을 고치면 다른 쪽도 고칩니다(`brand.ts`↔`brand.dart`, `globals.css`↔`theme.dart`, `lib/*.ts`↔`lib/*.dart`).
 - 층을 지킵니다: `screens/`(그리기) → `controllers/`(상태·불러오기) → `api/api_client.dart`(서버). 화면에서 http 를 직접 부르지 않습니다.
+- 화면 문구는 web `messages/<lang>.json` 이 원본입니다. 고친 뒤 app 폴더에서 `dart run tool/gen_messages.dart` 로 `lib/messages.g.dart` 를 다시 만들고(직접 고치지 않음), 화면에서는 `context.tr` 의 `t` · `tn` 으로 씁니다. 앱에만 있는 문구는 `app.` 으로 시작하는 이름으로 `en.json` 에 넣습니다.
+- 아랍어(오른쪽→왼쪽)를 위해 `EdgeInsetsDirectional` · `AlignmentDirectional` · `BorderDirectional` 처럼 시작 · 끝을 씁니다. 지도만 `Directionality(ltr)` 로 묶고, 서버 글(이름 · 이야기 · 안내)에는 `autoDirection()` 을 붙입니다.
 - 폰 기능(위치 등)은 함수로 주입해서 테스트에서 가짜로 바꿀 수 있게 합니다(`device_location.dart` → `Locator`).
 - 앱 이름 · 권한 문구 같은 폰 설정은 `android/app/src/main/AndroidManifest.xml` 과 `ios/Runner/Info.plist` 를 함께 고칩니다.
 - 계산은 순수 함수(`lib/*.dart`)로 두고 화면 없이 테스트합니다. web 의 `*.test.ts` 와 같은 경우를 `test/*_test.dart` 에도 둡니다.

@@ -21,7 +21,15 @@ void main() {
     final stop = await server.client().nearestStop(33.2480812345, 126.5635698765);
     expect(stop.nameEn, 'Jeju Bank');
     expect(stop.distanceM, 76);
-    expect(server.calls.single.queryParameters, {'lat': '33.24808', 'lng': '126.56357'});
+    expect(server.calls.single.queryParameters, {'lat': '33.24808', 'lng': '126.56357', 'lang': 'en'});
+  });
+
+  test('고른 언어를 ?lang= 으로 보낸다 (기본은 영어)', () async {
+    final server = FakeServer();
+    await server.client().places();
+    await server.client().places(lang: 'ja');
+    await server.client().nearestStop(33.2, 126.5, lang: 'ar');
+    expect(server.calls.map((u) => u.queryParameters['lang']), ['en', 'ja', 'ar']);
   });
 
   test('실시간 버스: 정류장 번호를 쉼표로 묶어 보내고, 모르는 값은 null', () async {

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../api/api_client.dart';
 import '../format.dart';
 import '../geo.dart';
+import '../i18n.dart';
 import '../models/place.dart';
 import 'safe_notifier.dart';
 
@@ -21,10 +22,12 @@ typedef Locator = Future<LatLng> Function();
 enum LocationStatus { idle, finding, unsupported, blocked, failed, found }
 
 /// 폰의 위치를 한 번 받고, 제주 안이면 서버에 가장 가까운 정류장도 묻습니다. (web 의 useMyLocation)
+/// 가까운 정류장 이름은 위치를 받을 때의 언어로 받습니다. 나중에 언어를 바꾸면 다음 "내 위치"부터 바뀝니다(web 과 같음).
 class LocationController extends ChangeNotifier with SafeNotifier {
-  LocationController(this._api, this._locator);
+  LocationController(this._api, this._locator, {String Function()? lang}) : _lang = lang ?? (() => 'en');
   final ApiClient _api;
   final Locator _locator;
+  final String Function() _lang;
 
   LocationStatus status = LocationStatus.idle;
   LatLng? me;
@@ -43,7 +46,7 @@ class LocationController extends ChangeNotifier with SafeNotifier {
       NearStop? near;
       if (island) {
         try {
-          near = await _api.nearestStop(here.lat, here.lng);
+          near = await _api.nearestStop(here.lat, here.lng, lang: _lang());
         } on ApiException {
           near = null; // 정류장을 못 받아도 위치는 보여 줍니다
         }
@@ -70,29 +73,28 @@ class LocationController extends ChangeNotifier with SafeNotifier {
 }
 
 /// "Show my location" 아래에 보여 줄 문구. 화면 없이 테스트하려고 순수 함수로 뺐습니다. (web page.tsx 의 statusText)
-String locationStatusText(LocationController loc, List<Place> places) {
+/// 앱만의 문구(폰 설정 · "이 기기")는 app.* 키, 나머지는 web 과 같은 키입니다.
+String locationStatusText(LocationController loc, List<Place> places, Translator tr) {
   switch (loc.status) {
     case LocationStatus.idle:
       return '';
     case LocationStatus.finding:
-      return 'Finding you…';
+      return tr.t('locate.finding');
     case LocationStatus.unsupported:
-      return 'This device can’t share your location.';
+      return tr.t('app.locate.unsupported');
     case LocationStatus.blocked:
-      return 'Location is blocked. Allow location for this app in your phone settings, then tap the button again.';
+      return tr.t('app.locate.blocked');
     case LocationStatus.failed:
-      return 'Couldn’t get your location. Check that location services are on, then try again.';
+      return tr.t('locate.failed');
     case LocationStatus.found:
       final me = loc.me!;
-      if (!loc.onIsland) {
-        return 'You’re about ${km(me, const LatLng(33.38, 126.55)).round()} km from Jeju. '
-            'Your dot appears once you’re on the island. The list is now sorted by distance.';
-      }
+      if (!loc.onIsland) return tr.t('app.locate.offIsland', {'km': km(me, const LatLng(33.38, 126.55)).round()});
       final nearest = places.isEmpty ? null : sortByDistance(places, me).first;
-      return [
-        'Found you.',
-        if (loc.stop != null) 'Nearest bus stop: ${bilingual(loc.stop!.nameEn, loc.stop!.nameKo)}, ${fmtM(loc.stop!.distanceM)} away.',
-        if (nearest != null) 'Closest place: ${nearest.nameEn}, ${fmtKm(km(me, nearest))}.',
-      ].join(' ');
+      return tr.sentences([
+        tr.t('locate.found'),
+        if (loc.stop != null)
+          tr.t('locate.nearestStop', {'stop': bilingual(loc.stop!.nameEn, loc.stop!.nameKo), 'dist': fmtM(loc.stop!.distanceM, tr)}),
+        if (nearest != null) tr.t('locate.closestPlace', {'place': nearest.nameEn, 'dist': fmtKm(km(me, nearest), tr)}),
+      ]);
   }
 }

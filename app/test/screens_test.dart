@@ -4,6 +4,7 @@ import 'package:jeju_without_a_car/api/api_client.dart';
 import 'package:jeju_without_a_car/app.dart';
 import 'package:jeju_without_a_car/controllers/language_controller.dart';
 import 'package:jeju_without_a_car/controllers/location_controller.dart';
+import 'package:jeju_without_a_car/i18n.dart';
 import 'package:jeju_without_a_car/models/place.dart';
 import 'package:jeju_without_a_car/screens/driver_screen.dart';
 import 'package:jeju_without_a_car/widgets/jeju_map.dart';
@@ -14,7 +15,11 @@ import 'support.dart';
 /// 화면 전체를 가짜 서버로 켜서, web 과 같은 흐름이 앱에서도 되는지 봅니다.
 void main() {
   Future<void> boot(WidgetTester tester, ApiClient api,
-      {Locator? locator, Size size = const Size(420, 2400), LanguageStore? languageStore, List<String>? deviceLangs}) async {
+      {Locator? locator,
+      Size size = const Size(420, 2400),
+      LanguageStore? languageStore,
+      List<String>? deviceLangs,
+      Map<String, Messages>? messages}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -23,6 +28,7 @@ void main() {
       locator: locator ?? () async => const LatLng(33.2481, 126.5636),
       languageStore: languageStore,
       deviceLangs: deviceLangs ?? const ['en-US'],
+      messages: messages,
     ));
     await tester.pumpAndSettle();
   }
@@ -80,6 +86,9 @@ void main() {
     expect(find.text('Open in KakaoMap'), findsNWidgets(3));
     expect(find.textContaining('min walk'), findsNWidgets(2));
     expect(find.text('Take the ferry from Seongsan Port.'), findsOneWidget);
+    // 영어 화면에서는 읽는 법이 보임(한국어 화면 테스트의 "안 보임" 검사가 헛검사가 아니라는 확인)
+    expect(find.textContaining('pok'), findsWidgets);
+    expect(find.textContaining('suh'), findsWidgets);
 
     await tester.tap(find.text('Seogwipo area').last);
     await tester.pumpAndSettle();
@@ -111,7 +120,7 @@ void main() {
 
   testWidgets('Show my location → 가까운 정류장 문구와 그 정류장의 실시간 버스', (tester) async {
     await boot(tester, FakeServer().client());
-    await tester.tap(find.text('Show my location'));
+    await tester.tap(find.text('📍 Show my location'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Nearest bus stop: Jeju Bank (제주은행)'), findsOneWidget);
     expect(find.text('Live buses at Jeju Bank (제주은행)'), findsOneWidget);
@@ -120,7 +129,7 @@ void main() {
 
   testWidgets('위치를 막으면 설정 안내', (tester) async {
     await boot(tester, FakeServer().client(), locator: () async => throw const LocationError(LocationProblem.blocked));
-    await tester.tap(find.text('Show my location'));
+    await tester.tap(find.text('📍 Show my location'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Location is blocked'), findsOneWidget);
   });
@@ -171,5 +180,61 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Set up Naver Map'), findsWidgets);
     expect(find.text('Tap Directions, then the bus icon'), findsOneWidget);
+  });
+
+  testWidgets('언어를 바꾸면: 화면 문구 · 서버 글(?lang=)이 그 언어로, 번역 없는 문구는 영어', (tester) async {
+    final server = FakeServer(placesByLang: {
+      'ja': [for (final p in threePlaces()) {...p, 'name_en': '${p['name_en']} JA'}],
+    });
+    await boot(tester, server.client(), messages: {
+      'en': appMessages['en']!,
+      'ja': {'map.title': '地図', 'places.title': '観光地', 'places.count_other': '{n}か所'},
+    });
+    expect(find.text('Map'), findsWidgets);
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('日本語'));
+    await tester.pumpAndSettle();
+    expect(server.calls.where((u) => u.path == '/places').map((u) => u.queryParameters['lang']), ['en', 'ja']);
+    expect(find.text('地図'), findsWidgets); // 구역 제목 · 아래 탭
+    expect(find.text('Map'), findsNothing);
+    expect(find.text('Bus stop'), findsOneWidget); // 번역 없는 문구는 영어
+
+    await tester.tap(find.text('観光地').last);
+    await tester.pumpAndSettle();
+    expect(find.text('3か所'), findsOneWidget);
+    expect(find.text('Jeongbang Falls JA'), findsOneWidget);
+  });
+
+  testWidgets('아랍어: 화면은 오른쪽→왼쪽, 지도는 왼쪽→오른쪽 그대로, 번역 없는 문구는 영어 묶음', (tester) async {
+    await boot(tester, FakeServer().client(), deviceLangs: const ['ar-SA']);
+    expect(Directionality.of(tester.element(find.byType(LanguageBar))), TextDirection.rtl);
+    final mapInside = find.descendant(of: find.byType(JejuMap), matching: find.byType(Stack)).first;
+    expect(Directionality.of(tester.element(mapInside)), TextDirection.ltr);
+    expect(find.text('\u2066Map\u2069'), findsWidgets);
+    // 서버 글(영어)은 첫 글자를 따라 왼쪽→오른쪽
+    await tester.tap(find.text('\u2066Places\u2069').last);
+    await tester.pumpAndSettle();
+    final story = tester.widget<Text>(find.textContaining('waterfalls in Asia').first);
+    expect(story.textDirection, TextDirection.ltr);
+  });
+
+  testWidgets('한국어: 이름이 이미 한국어라 한 번만, 읽는 법 없음', (tester) async {
+    Map<String, dynamic> korean(Map<String, dynamic> p) {
+      final stop = p['stop'] as Map<String, dynamic>;
+      return {...p, 'name_en': p['name_ko'], 'stop': {...stop, 'name_en': stop['name_ko']}};
+    }
+
+    // 우도는 번역이 없는 곳(영어 이름) — 이름 아래 한국어 이름은 보이지만 읽는 법은 숨겨야 함
+    final server = FakeServer(placesByLang: {'ko': [for (final p in threePlaces()) p['id'] == 'udo' ? p : korean(p)]});
+    await boot(tester, server.client(), deviceLangs: const ['ko-KR']);
+    await tester.tap(find.text('Places').last);
+    await tester.pumpAndSettle();
+    expect(find.text('정방폭포'), findsOneWidget);
+    expect(find.text('서복전시관'), findsNWidgets(3)); // 가짜 여행지 3곳이 같은 정류장 — 카드마다 한 번
+    expect(find.text('우도'), findsOneWidget);
+    // 읽는 법의 '-' 는 줄바꿈 없는 하이픈으로 그려지므로 하이픈 없는 조각으로 찾습니다(영어 화면 테스트에서 찾아지는 것을 확인)
+    expect(find.textContaining('pok'), findsNothing);
+    expect(find.textContaining('suh'), findsNothing);
   });
 }

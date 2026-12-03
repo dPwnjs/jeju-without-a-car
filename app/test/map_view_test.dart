@@ -25,6 +25,18 @@ void main() {
     ], 1);
     expect(shown.toList()..sort(), ['b', 'c']);
   });
+  test('이름표 폭: 한·중·일 글자는 넓게 셈(고른 언어의 이름이 오므로)', () {
+    expect(labelWidth('Jeju'), closeTo(29.6, 1e-9));
+    expect(labelWidth('城山日出峰'), 65);
+    expect(labelWidth('정방폭포'), 52);
+    expect(labelWidth('ソボク 1'), closeTo(13 * 3 + 7.4 * 2, 1e-9));
+    // 라틴 글자 폭으로 셌다면 겹치지 않았을 두 한자 이름표가 겹치는 것으로 잡힘
+    final shown = visibleLabels([
+      (id: 'a', x: 0, y: 0, text: '城山日出峰', priority: false),
+      (id: 'b', x: 60, y: 0, text: '牛島', priority: false),
+    ], 1);
+    expect(shown.toList(), ['a']);
+  });
 
   group('viewFor (지도에 "여기 보여 줘" 요청)', () {
     final points = {'a': (x: 400.0, y: 300.0), 'b': (x: 500.0, y: 320.0)};

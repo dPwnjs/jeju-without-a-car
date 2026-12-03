@@ -1,18 +1,16 @@
 import 'package:flutter/material.dart';
 
-import '../brand.dart';
+import '../i18n_scope.dart';
 import '../theme.dart';
 import '../widgets/state_views.dart';
 
-/// 네이버 지도 5분 세팅 안내. 바뀌지 않는 글이라 화면에 둡니다. (web components/SetupGuide.tsx)
+/// 네이버 지도 5분 세팅 안내. (web components/SetupGuide.tsx)
+/// 문구 이름(제목 · 설명). 3번 설명은 웹의 "this page" 대신 "this app" 이라 앱 전용 문구를 씁니다.
 const _steps = [
-  ('Install NAVER Map', 'Free on the App Store and Google Play. You can use it without an account.'),
-  ('Keep your phone in English', 'Naver Map follows your phone’s language, so place names, menus and bus info appear in English.'),
-  (
-    'Search in Korean when English fails',
-    'Small local places often only show up under their Korean name. Every place in this app has a Copy Korean name button for this.'
-  ),
-  ('Tap Directions, then the bus icon', 'You’ll see which bus to take, where to get off, and the walking route from the stop to the door.'),
+  ('setup.1.title', 'setup.1.body'),
+  ('setup.2.title', 'setup.2.body'),
+  ('setup.3.title', 'app.setup.3.body'),
+  ('setup.4.title', 'setup.4.body'),
 ];
 
 class SetupScreen extends StatelessWidget {
@@ -21,14 +19,15 @@ class SetupScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.palette;
+    final tr = context.tr;
     return SafeArea(
       child: CenteredBody(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 28, 20, 40),
           children: [
-            const SectionTitle('Set up Naver Map'),
+            SectionTitle(tr.t('setup.title')),
             const SizedBox(height: 6),
-            Text('Do this once, before you land.', style: TextStyle(color: c.stone, fontSize: 16)),
+            Text(tr.t('setup.lead'), style: TextStyle(color: c.stone, fontSize: 16)),
             const SizedBox(height: 18),
             for (final (i, (title, body)) in _steps.indexed)
               Container(
@@ -46,9 +45,9 @@ class SetupScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                          Text(tr.t(title), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                           const SizedBox(height: 4),
-                          Text(body, style: TextStyle(color: c.stone, fontSize: 16, height: 1.45)),
+                          Text(tr.t(body), style: TextStyle(color: c.stone, fontSize: 16, height: 1.45)),
                         ],
                       ),
                     ),
@@ -59,7 +58,7 @@ class SetupScreen extends StatelessWidget {
               margin: const EdgeInsets.only(top: 12),
               padding: const EdgeInsets.only(top: 28),
               decoration: BoxDecoration(border: Border(top: BorderSide(color: c.line))),
-              child: Text(Brand.credit, style: TextStyle(fontSize: 14, color: c.stone, height: 1.45)),
+              child: Text(tr.t('brand.credit'), style: TextStyle(fontSize: 14, color: c.stone, height: 1.45)),
             ),
           ],
         ),

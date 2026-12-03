@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../geo.dart';
+import '../i18n_scope.dart';
 import '../models/place.dart';
 import '../widgets/place_card.dart';
 import '../widgets/state_views.dart';
@@ -20,7 +21,7 @@ class PlaceDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final location = AppScope.of(context).location;
     return Scaffold(
-      appBar: AppBar(title: Text(place.nameEn)),
+      appBar: AppBar(title: Text(place.nameEn, textDirection: autoDirection(place.nameEn))),
       body: CenteredBody(
         child: ListenableBuilder(
           listenable: location,

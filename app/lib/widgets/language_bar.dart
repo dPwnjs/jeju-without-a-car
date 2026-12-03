@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../i18n.dart';
+import '../i18n_scope.dart';
 import '../theme.dart';
 
 /// 모든 탭 맨 위의 언어 칸. 처음 연 사람이 가장 먼저 보도록 화면 위에 고정합니다.
@@ -31,7 +32,7 @@ class LanguageBar extends StatelessWidget implements PreferredSizeWidget {
                 listenable: language,
                 builder: (context, _) => Semantics(
                   button: true,
-                  label: 'Language: ${langName(language.lang)}',
+                  label: context.tr.t('app.language.current', {'name': langName(language.lang)}),
                   excludeSemantics: true,
                   child: Material(
                     color: c.paper,
@@ -106,13 +107,11 @@ class _LangName extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final parts = code.split('-');
-    final locale = parts.length > 1 ? Locale.fromSubtags(languageCode: parts[0], scriptCode: parts[1]) : Locale(code);
     // 줄 맞춤은 화면 방향을 따릅니다. 아랍어 이름만 오른쪽 끝에 붙지 않고 다른 이름과 같은 줄에 서게 하려는 것.
     final screenLtr = Directionality.of(context) == TextDirection.ltr;
     return Text(
       langName(code),
-      locale: locale,
+      locale: localeOf(code),
       textDirection: isRtl(code) ? TextDirection.rtl : TextDirection.ltr,
       textAlign: screenLtr ? TextAlign.left : TextAlign.right,
       style: style,

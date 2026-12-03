@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../i18n_scope.dart';
 import '../theme.dart';
 
 /// 불러오는 중.
 class LoadingView extends StatelessWidget {
-  const LoadingView({super.key, this.message = 'Loading…'});
-  final String message;
+  const LoadingView({super.key, this.message});
+
+  /// 없으면 "Loading…"(고른 언어로).
+  final String? message;
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +20,7 @@ class LoadingView extends StatelessWidget {
           children: [
             const CircularProgressIndicator(),
             const SizedBox(height: 16),
-            Text(message, style: TextStyle(color: context.palette.stone)),
+            Text(message ?? context.tr.t('state.loading'), style: TextStyle(color: context.palette.stone)),
           ],
         ),
       ),
@@ -43,7 +46,7 @@ class ErrorView extends StatelessWidget {
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 16),
-            FilledButton(onPressed: onRetry, child: const Text('Try again')),
+            FilledButton(onPressed: onRetry, child: Text(context.tr.t('state.tryAgain'))),
           ],
         ),
       ),

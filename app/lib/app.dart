@@ -7,12 +7,14 @@ import 'brand.dart';
 import 'controllers/language_controller.dart';
 import 'controllers/location_controller.dart';
 import 'controllers/places_controller.dart';
+import 'i18n.dart';
+import 'i18n_scope.dart';
 import 'screens/home_shell.dart';
 import 'theme.dart';
 
 /// 앱의 뿌리. api · 위치 함수 · 언어 저장소를 밖에서 받으므로 테스트에서 가짜를 넣을 수 있습니다.
 class JejuApp extends StatefulWidget {
-  const JejuApp({super.key, required this.api, required this.locator, this.languageStore, this.deviceLangs});
+  const JejuApp({super.key, required this.api, required this.locator, this.languageStore, this.deviceLangs, this.messages});
   final ApiClient api;
   final Locator locator;
 
@@ -22,21 +24,40 @@ class JejuApp extends StatefulWidget {
   /// 폰이 바라는 언어들(`ko-KR` …). 없으면 폰 설정에서 읽습니다.
   final List<String>? deviceLangs;
 
+  /// 화면 문구 사전. 없으면 웹과 같은 messages.g.dart(테스트에서 가짜 번역을 넣을 때 씀).
+  final Map<String, Messages>? messages;
+
   @override
   State<JejuApp> createState() => _JejuAppState();
 }
 
 class _JejuAppState extends State<JejuApp> {
   late final ShellController _shell = ShellController();
-  late final PlacesController _places = PlacesController(widget.api)..load();
-  late final LocationController _location = LocationController(widget.api, widget.locator);
   late final LanguageController _language = LanguageController(
     widget.languageStore ?? LanguageStore.memory(),
     widget.deviceLangs ?? WidgetsBinding.instance.platformDispatcher.locales.map((l) => l.toLanguageTag()).toList(),
   )..load();
+  // 여행지 · 가까운 정류장은 서버에서 고른 언어로 받습니다(?lang=).
+  late final PlacesController _places = PlacesController(widget.api, lang: () => _language.lang)..load();
+  late final LocationController _location = LocationController(widget.api, widget.locator, lang: () => _language.lang);
+  late Translator _tr = Translator(_language.lang, widget.messages ?? appMessages);
+
+  @override
+  void initState() {
+    super.initState();
+    _language.addListener(_onLanguage);
+  }
+
+  /// 언어가 바뀌면 여행지를 그 언어로 다시 받습니다. 받는 동안은 있던 목록을 그대로 둡니다.
+  void _onLanguage() {
+    if (_tr.lang == _language.lang) return;
+    _tr = Translator(_language.lang, widget.messages ?? appMessages);
+    _places.load();
+  }
 
   @override
   void dispose() {
+    _language.removeListener(_onLanguage);
     _language.dispose();
     _places.dispose();
     _location.dispose();
@@ -52,15 +73,24 @@ class _JejuAppState extends State<JejuApp> {
       location: _location,
       shell: _shell,
       language: _language,
-      child: MaterialApp(
-        title: Brand.name,
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
-        // 상태 표시줄 글자색을 페이지 바탕(밝음 · 어두움)에 맞춥니다. 택시 화면처럼 바탕이 다른 화면은 각자 다시 정합니다.
-        builder: (context, child) =>
-            AnnotatedRegion<SystemUiOverlayStyle>(value: statusBarFor(context.palette.mist), child: child!),
-        home: const HomeShell(),
+      child: ListenableBuilder(
+        listenable: _language,
+        builder: (context, _) => MaterialApp(
+          title: Brand.name,
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(Brightness.light),
+          darkTheme: buildTheme(Brightness.dark),
+          // 글자 언어(같은 한자도 일본어 · 중국어 모양이 다름)와 쓰는 방향(아랍어는 오른쪽→왼쪽)을 고른 언어로.
+          locale: localeOf(_language.lang),
+          supportedLocales: appLocales,
+          localizationsDelegates: appLocalizationsDelegates,
+          // 상태 표시줄 글자색을 페이지 바탕(밝음 · 어두움)에 맞춥니다. 택시 화면처럼 바탕이 다른 화면은 각자 다시 정합니다.
+          builder: (context, child) => I18nScope(
+            tr: _tr,
+            child: AnnotatedRegion<SystemUiOverlayStyle>(value: statusBarFor(context.palette.mist), child: child!),
+          ),
+          home: const HomeShell(),
+        ),
       ),
     );
   }

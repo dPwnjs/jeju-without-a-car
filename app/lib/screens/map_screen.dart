@@ -6,6 +6,7 @@ import '../controllers/location_controller.dart';
 import '../controllers/places_controller.dart';
 import '../format.dart';
 import '../geo.dart';
+import '../i18n_scope.dart';
 import '../links.dart';
 import '../map_view.dart';
 import '../models/place.dart';
@@ -71,6 +72,7 @@ class _MapScreenState extends State<MapScreen> {
     final places = _scope.places;
     final location = _scope.location;
     final shell = _scope.shell;
+    final tr = context.tr;
     return SafeArea(
       child: CenteredBody(
         child: ListenableBuilder(
@@ -79,8 +81,9 @@ class _MapScreenState extends State<MapScreen> {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
             children: [
               _Hero(count: places.places.length),
-              if (places.status == LoadStatus.loading) const LoadingView(message: 'Loading places…'),
-              if (places.status == LoadStatus.error) ErrorView(message: places.message, onRetry: places.load),
+              if (places.status == LoadStatus.loading) LoadingView(message: tr.t('state.loadingPlaces')),
+              if (places.status == LoadStatus.error)
+                ErrorView(message: loadErrorText(places.errorCode, tr), onRetry: places.load),
               if (places.status == LoadStatus.ok) ..._mapSection(context, places, location, shell),
             ],
           ),
@@ -91,15 +94,16 @@ class _MapScreenState extends State<MapScreen> {
 
   List<Widget> _mapSection(BuildContext context, PlacesController places, LocationController loc, ShellController shell) {
     final c = context.palette;
+    final tr = context.tr;
     final me = loc.me;
     final shownIds = {for (final p in places.places) if (matchesFilter(p, places.filter)) p.id};
     final selected = places.selected;
-    final status = locationStatusText(loc, places.places);
+    final status = locationStatusText(loc, places.places, tr);
     return [
       const SizedBox(height: 28),
-      const SectionTitle('Map'),
+      SectionTitle(tr.t('map.title')),
       const SizedBox(height: 6),
-      Text('Tap a pin to see the place. Drag to move, pinch or use + and − to zoom.', style: TextStyle(color: c.stone, fontSize: 16)),
+      Text(tr.t('map.help'), style: TextStyle(color: c.stone, fontSize: 16)),
       const SizedBox(height: 14),
       FilterChips(value: places.filter, onChanged: (f) => Nav.chooseFilter(context, f)),
       const SizedBox(height: 14),
@@ -118,11 +122,10 @@ class _MapScreenState extends State<MapScreen> {
       const _Legend(),
       const SizedBox(height: 12),
       Align(
-        alignment: Alignment.centerLeft,
-        child: FilledButton.icon(
+        alignment: AlignmentDirectional.centerStart,
+        child: FilledButton(
           onPressed: loc.status == LocationStatus.finding ? null : loc.locate,
-          icon: const Icon(Icons.my_location, size: 18),
-          label: const Text('Show my location'),
+          child: Text(tr.t('locate.button')),
         ),
       ),
       if (status.isNotEmpty)
@@ -134,7 +137,7 @@ class _MapScreenState extends State<MapScreen> {
         LiveBuses(
           key: ValueKey(loc.stop!.ids.join(',')),
           stationIds: loc.stop!.ids,
-          title: 'Live buses at ${bilingual(loc.stop!.nameEn, loc.stop!.nameKo)}',
+          title: tr.t('live.title', {'stop': bilingual(loc.stop!.nameEn, loc.stop!.nameKo)}),
         ),
       if (selected != null) _SelectedCard(place: selected, me: me),
     ];
@@ -152,6 +155,7 @@ class _Hero extends StatelessWidget {
     final w = MediaQuery.sizeOf(context).width;
     final big = TextStyle(fontSize: (w * 0.18).clamp(56, 112), fontWeight: FontWeight.w800, height: 0.95, letterSpacing: -2);
     final shell = AppScope.of(context).shell;
+    final tr = context.tr;
     return Padding(
       padding: const EdgeInsets.only(top: 40),
       child: Column(
@@ -174,7 +178,7 @@ class _Hero extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            '${Brand.description} Set it up once, then open any of these ${count == 0 ? 26 : count} places straight in Naver Map.',
+            tr.sentences([tr.t('brand.description'), tr.tn('hero.setup', count == 0 ? 26 : count)]),
             style: TextStyle(color: c.stone, fontSize: 16, height: 1.5),
           ),
           const SizedBox(height: 18),
@@ -185,9 +189,9 @@ class _Hero extends StatelessWidget {
               FilledButton(
                 onPressed: () => shell.goTab(1),
                 style: FilledButton.styleFrom(backgroundColor: c.basalt, foregroundColor: c.mist),
-                child: const Text('See all places'),
+                child: Text(tr.t('app.hero.seeAll')),
               ),
-              OutlinedButton(onPressed: () => shell.goTab(2), child: const Text('Set up Naver Map')),
+              OutlinedButton(onPressed: () => shell.goTab(2), child: Text(tr.t('hero.setUp'))),
             ],
           ),
         ],
@@ -202,6 +206,7 @@ class _Legend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.palette;
+    final tr = context.tr;
     Widget item(Widget mark, String text) => Row(
           mainAxisSize: MainAxisSize.min,
           // 긴 이름표(드라마 제목)는 좁은 폰에서 줄을 바꿉니다.
@@ -212,16 +217,16 @@ class _Legend extends StatelessWidget {
       spacing: 16,
       runSpacing: 4,
       children: [
-        item(dot(c.tangerine), 'Place'),
-        item(dot(c.sea), 'Filming spot for ${Brand.dramaTitle}'),
-        item(dot(c.me), 'You'),
+        item(dot(c.tangerine), tr.t('legend.place')),
+        item(dot(c.sea), tr.t('legend.drama', {'drama': tr.t('drama.title')})),
+        item(dot(c.me), tr.t('legend.you')),
         item(
           Container(
             width: 12,
             height: 12,
             decoration: BoxDecoration(color: c.paper, border: Border.all(color: c.sea, width: 2), borderRadius: BorderRadius.circular(3)),
           ),
-          'Bus stop',
+          tr.t('legend.stop'),
         ),
       ],
     );
@@ -237,7 +242,10 @@ class _SelectedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.palette;
+    final tr = context.tr;
     final s = place.stop;
+    final sep = tr.t('list.sep');
+    final stop = bilingual(s.nameEn, s.nameKo);
     return Semantics(
       liveRegion: true,
       child: Container(
@@ -247,15 +255,29 @@ class _SelectedCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(place.nameEn, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.15)),
-            const SizedBox(height: 2),
             Text(
-              '${place.nameKo}, ${place.district}${me != null ? ', ${fmtKm(km(me!, place))}' : ''}',
+              place.nameEn,
+              textDirection: autoDirection(place.nameEn),
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.15),
+            ),
+            const SizedBox(height: 2),
+            // 한국어 화면에서는 이름이 이미 한국어라 다시 쓰지 않습니다(web 과 같음).
+            Text.rich(
+              TextSpan(children: [
+                if (place.nameKo != place.nameEn) ...[
+                  TextSpan(text: place.nameKo, locale: const Locale('ko')),
+                  TextSpan(text: sep),
+                ],
+                TextSpan(text: place.district),
+                if (me != null) TextSpan(text: sep + fmtKm(km(me!, place), tr)),
+              ]),
               style: TextStyle(fontSize: 15, color: c.stone),
             ),
             const SizedBox(height: 6),
             Text(
-              '🚌 Get off at ${bilingual(s.nameEn, s.nameKo)}${s.walkM != null ? ', ${fmtM(s.walkM!)} walk' : '. ${s.note ?? ''}'}',
+              s.walkM != null
+                  ? tr.t('selected.getOffWalk', {'stop': stop, 'dist': fmtM(s.walkM!, tr)})
+                  : tr.t('selected.getOffNote', {'stop': stop, 'note': s.note ?? ''}),
               style: const TextStyle(fontSize: 15),
             ),
             const SizedBox(height: 10),
@@ -263,8 +285,8 @@ class _SelectedCard extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                FilledButton(onPressed: () => PlaceActions.open(context, naverMapUrl(place.nameKo)), child: const Text('Open in Naver Map')),
-                OutlinedButton(onPressed: () => PlaceDetailScreen.open(context, place), child: const Text('Read about it')),
+                FilledButton(onPressed: () => PlaceActions.open(context, naverMapUrl(place.nameKo)), child: Text(tr.t('card.naver'))),
+                OutlinedButton(onPressed: () => PlaceDetailScreen.open(context, place), child: Text(tr.t('selected.readAbout'))),
               ],
             ),
           ],

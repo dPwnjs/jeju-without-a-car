@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../brand.dart';
 import '../format.dart';
+import '../i18n_scope.dart';
 import '../links.dart';
 import '../models/place.dart';
 import '../theme.dart';
@@ -30,6 +30,7 @@ class _PlaceCardState extends State<PlaceCard> {
     final p = widget.place;
     final s = p.stop;
     final c = context.palette;
+    final tr = context.tr;
     return Container(
       margin: const EdgeInsets.only(bottom: 18),
       decoration: BoxDecoration(
@@ -52,10 +53,17 @@ class _PlaceCardState extends State<PlaceCard> {
                 children: [
                   Semantics(
                     header: true,
-                    child: Text(p.nameEn, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, height: 1.1)),
+                    child: Text(
+                      p.nameEn,
+                      textDirection: autoDirection(p.nameEn),
+                      style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, height: 1.1),
+                    ),
                   ),
-                  const SizedBox(height: 4),
-                  Opacity(opacity: 0.85, child: KoreanName(ko: p.nameKo, say: p.say, style: TextStyle(fontSize: 15, color: c.signInk))),
+                  // 한국어 화면에서는 위 이름이 이미 한국어라 다시 쓰지 않습니다.
+                  if (p.nameKo != p.nameEn) ...[
+                    const SizedBox(height: 4),
+                    Opacity(opacity: 0.85, child: KoreanName(ko: p.nameKo, say: p.say, style: TextStyle(fontSize: 15, color: c.signInk))),
+                  ],
                   const SizedBox(height: 10),
                   Row(
                     children: [
@@ -69,7 +77,7 @@ class _PlaceCardState extends State<PlaceCard> {
                       ),
                       if (widget.distanceKm != null) ...[
                         const SizedBox(width: 10),
-                        Text(fmtKm(widget.distanceKm!), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                        Text(fmtKm(widget.distanceKm!, tr), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                       ],
                     ],
                   ),
@@ -92,11 +100,11 @@ class _PlaceCardState extends State<PlaceCard> {
                       children: [
                         Icon(Icons.live_tv, size: 15, color: c.sea),
                         const SizedBox(width: 6),
-                        Flexible(child: Text(Brand.dramaTitle, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.sea))),
+                        Flexible(child: Text(tr.t('drama.title'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.sea))),
                       ],
                     ),
                   ),
-                Text(p.story, style: const TextStyle(fontSize: 16, height: 1.5)),
+                Text(p.story, textDirection: autoDirection(p.story), style: const TextStyle(fontSize: 16, height: 1.5)),
                 const SizedBox(height: 14),
                 _stopBox(context, s),
                 const SizedBox(height: 14),
@@ -104,14 +112,14 @@ class _PlaceCardState extends State<PlaceCard> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    FilledButton(onPressed: () => PlaceActions.open(context, naverMapUrl(p.nameKo)), child: const Text('Open in Naver Map')),
-                    OutlinedButton(onPressed: () => PlaceActions.open(context, kakaoMapUrl(p.nameKo)), child: const Text('Open in KakaoMap')),
-                    OutlinedButton(onPressed: widget.onShowOnMap, child: const Text('Show on map')),
-                    OutlinedButton(onPressed: () => PlaceActions.copy(context, p.nameKo), child: const Text('Copy Korean name')),
-                    OutlinedButton(onPressed: () => PlaceActions.copy(context, s.nameKo), child: const Text('Copy stop name')),
+                    FilledButton(onPressed: () => PlaceActions.open(context, naverMapUrl(p.nameKo)), child: Text(tr.t('card.naver'))),
+                    OutlinedButton(onPressed: () => PlaceActions.open(context, kakaoMapUrl(p.nameKo)), child: Text(tr.t('card.kakao'))),
+                    OutlinedButton(onPressed: widget.onShowOnMap, child: Text(tr.t('card.showOnMap'))),
+                    OutlinedButton(onPressed: () => PlaceActions.copy(context, p.nameKo), child: Text(tr.t('card.copyName'))),
+                    OutlinedButton(onPressed: () => PlaceActions.copy(context, s.nameKo), child: Text(tr.t('card.copyStop'))),
                     OutlinedButton(
                       onPressed: () => PlaceActions.showDriver(context, ko: p.nameKo, en: p.nameEn),
-                      child: const Text('Show the driver'),
+                      child: Text(tr.t('card.driver')),
                     ),
                   ],
                 ),
@@ -125,26 +133,28 @@ class _PlaceCardState extends State<PlaceCard> {
 
   Widget _stopBox(BuildContext context, StopInfo s) {
     final c = context.palette;
+    final tr = context.tr;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
         color: c.sea.withValues(alpha: 0.08),
-        border: Border(left: BorderSide(color: c.sea, width: 4)),
+        border: BorderDirectional(start: BorderSide(color: c.sea, width: 4)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('🚌 GET OFF AT', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1, color: c.sea)),
-          if (s.nameEn.isNotEmpty)
+          Text(tr.t('card.getOffAt').toUpperCase(), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1, color: c.sea)),
+          if (s.nameEn.isNotEmpty && s.nameEn != s.nameKo)
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Text(s.nameEn, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              child: Text(s.nameEn, textDirection: autoDirection(s.nameEn), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             ),
           KoreanName(ko: s.nameKo, say: s.say, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800), sayColor: c.stone),
           const SizedBox(height: 4),
           Text(
-            s.walkM != null ? '${fmtM(s.walkM!)} from the stop, about ${walkMinutes(s.walkM!)} min walk' : (s.note ?? ''),
+            s.walkM != null ? tr.t('card.walk', {'dist': fmtM(s.walkM!, tr), 'min': walkMinutes(s.walkM!)}) : (s.note ?? ''),
+            textDirection: s.walkM != null ? null : autoDirection(s.note ?? ''),
             style: TextStyle(fontSize: 15, color: c.stone),
           ),
           const SizedBox(height: 10),
@@ -155,7 +165,7 @@ class _PlaceCardState extends State<PlaceCard> {
               side: BorderSide(color: c.sea, width: 1.5),
               minimumSize: const Size(44, 40),
             ),
-            child: Text(_live ? 'Hide live buses' : '🟢 Live buses at this stop', style: const TextStyle(fontSize: 14)),
+            child: Text(_live ? tr.t('card.liveHide') : tr.t('card.liveShow'), style: const TextStyle(fontSize: 14)),
           ),
           if (_live) LiveBuses(stationIds: s.ids),
         ],
