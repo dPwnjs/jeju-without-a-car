@@ -53,8 +53,8 @@ void main() {
     expect(find.text('English'), findsNothing); // 목록이 닫힘
     expect(await store.read(), 'ru');
 
-    // 다른 탭에서도 맨 위에 그대로
-    await tester.tap(find.text('Places').last);
+    // 다른 탭에서도 맨 위에 그대로 (러시아어에서는 'Места')
+    await tester.tap(find.text('Места').last);
     await tester.pumpAndSettle();
     expect(find.text('Русский'), findsOneWidget);
   });
@@ -211,9 +211,9 @@ void main() {
     expect(Directionality.of(tester.element(find.byType(LanguageBar))), TextDirection.rtl);
     final mapInside = find.descendant(of: find.byType(JejuMap), matching: find.byType(Stack)).first;
     expect(Directionality.of(tester.element(mapInside)), TextDirection.ltr);
-    expect(find.text('\u2066Map\u2069'), findsWidgets);
+    expect(find.text('\u0627\u0644\u062e\u0631\u064a\u0637\u0629'), findsWidgets);
     // 서버 글(영어)은 첫 글자를 따라 왼쪽→오른쪽
-    await tester.tap(find.text('\u2066Places\u2069').last);
+    await tester.tap(find.text('\u0627\u0644\u0623\u0645\u0627\u0643\u0646').last);
     await tester.pumpAndSettle();
     final story = tester.widget<Text>(find.textContaining('waterfalls in Asia').first);
     expect(story.textDirection, TextDirection.ltr);
@@ -228,7 +228,7 @@ void main() {
     // 우도는 번역이 없는 곳(영어 이름) — 이름 아래 한국어 이름은 보이지만 읽는 법은 숨겨야 함
     final server = FakeServer(placesByLang: {'ko': [for (final p in threePlaces()) p['id'] == 'udo' ? p : korean(p)]});
     await boot(tester, server.client(), deviceLangs: const ['ko-KR']);
-    await tester.tap(find.text('Places').last);
+    await tester.tap(find.text('여행지').last);
     await tester.pumpAndSettle();
     expect(find.text('정방폭포'), findsOneWidget);
     expect(find.text('서복전시관'), findsNWidgets(3)); // 가짜 여행지 3곳이 같은 정류장 — 카드마다 한 번
