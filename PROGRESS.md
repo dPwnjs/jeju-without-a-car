@@ -5,7 +5,7 @@
 - 실시간 버스 인증서 문제를 서버에서 고침(`api/certs/`, main 에 배포됨).
 - 실제 iPhone: debug 빌드는 아이콘으로 안 열림 → `flutter run -d MINI --release --dart-define-from-file=env.deployed.json` 으로 설치(app/README, CHECKLIST, 커밋 02d2e68).
 
-## 지금 하던 것 — 여러 언어 지원(기획 확정, 개발 전)
+## 지금 하던 것 — 여러 언어 지원(서버 · 웹 끝, 다음은 앱)
 사용자가 고른 것(2026-12-03):
 - 언어 10개: 영어(`en`, 기본) · 한국어(`ko`) · 日本語(`ja`) · 简体中文(`zh-Hans`) · 繁體中文(`zh-Hant`) · Русский(`ru`) · العربية(`ar`) · Bahasa Indonesia(`id`) · हिन्दी(`hi`) · Монгол(`mn`, 키릴 문자)
   - 말레이어는 안 함: 말레이시아 사람은 영어나 중국어를 잘해서(사용자 판단).
@@ -29,6 +29,22 @@
 3. 앱: 웹의 `messages/*.json` 을 앱에서도 쓰기(복사본 + 웹과 같은지 테스트, 또는 다른 방법 — 정하기), `translator` · `pluralCategory` · `joinSentences` · `labelWidth`(map_view) · `bilingual` 같은 이름 한 번 · 한국어 화면에서 say 숨김을 Dart 로 옮기고 web 과 같은 테스트, Directionality · locale, api_client 에 lang, brand.dart 정리 · app/README 표 갱신
 4. 번역 채우기: 언어마다 한 단위(화면 문구 + 26곳)
 5. 배포 후 웹 · 실제 iPhone 확인, CHECKLIST 갱신
+
+## 그다음 — 챗봇(Gemini) · 계획 확정(2026-12-03), 번역이 다 끝난 뒤 시작
+사용자가 고른 것: 번역 먼저(4번 B), 그 밖은 모두 A.
+- 범위: 제주 여행 · 이 서비스 질문만. 26곳 자료와 버스 · 네이버 지도 쓰는 법을 바탕으로 답하고, 관계없는 질문은 정중히 거절. 답은 고른 언어(lang)로.
+- 자리(웹): 오른쪽 아래에 떠 있는 "💬 Ask" 단추 → 아래에서 올라오는 대화창. 앱도 비슷하게.
+- 실시간 버스 질문은 처음엔 안 함(여행지 자료만). 잘 되면 다음 단위에서 함수 호출로 우리 `/arrivals` 를 쓰게.
+- 구조: 키는 서버에만. 웹 · 앱 → 우리 서버 `POST /chat` → Gemini. 화면에서 Gemini 를 직접 부르지 않음(AGENTS.md).
+- 단위: ① 서버(`docs/api.md` 먼저 → `POST /chat` · `services/chat.py` · `deps.py` 로 주입해 pytest 가짜 Gemini · 키 없음/한도 넘음은 안내 문구) ② 웹(`api.chat` · `useChat` · 대화창 · 기다리는 중/오류 상태 · 문구는 en.json) ③ 앱(같은 화면).
+- 키 · 모델: `GEMINI_API_KEY`, `GEMINI_MODEL`(바뀔 수 있어 환경변수, 키를 넣은 뒤 쓸 수 있는 모델 확인). 새 패키지 없음(이미 있는 httpx 로 REST).
+- 지킬 것: 메시지 길이 · 보내는 대화 수 제한, 대화는 서버에 저장 안 함, 대화창에 "개인정보는 적지 마세요"(무료 등급은 Google 이 입력을 개선에 쓸 수 있음 — 약관 확인해서 적기). `api/.env` 는 .gitignore 에 있음(확인함).
+
+## 사용자가 할 일 (사람만 할 수 있는 것)
+- 챗봇 시작 전: `api/.env` 를 만들고 `GEMINI_API_KEY=키` 한 줄(대화창에 붙여 넣지 않기). `api/.env.example` 을 복사해서 시작하면 됨.
+- 챗봇 배포 때: Vercel **서버** 프로젝트 → Settings → Environment Variables 에 `GEMINI_API_KEY` → 다시 배포. 무료 등급으로 둘지(한도 · 데이터 사용) 결제를 연결할지 정하기.
+- 번역 5번(배포 확인) 때: `my-jeju` → `main` 합치기 허락(운영 배포는 main), 실제 iPhone(`MINI`)을 연결 · 잠금 해제해서 확인 도와주기.
+- 할 수 있으면: 기계 번역을 원어민에게 검수받기(특히 아랍어 · 힌디어 · 몽골어).
 
 ## 주의할 점
 - 아랍어는 오른쪽→왼쪽(RTL): 웹 `dir="rtl"` + 왼쪽/오른쪽 대신 시작/끝(logical) 속성, 앱 Directionality + `EdgeInsetsDirectional`. 지도 · 숫자 · 화살표 · 아래 탭 순서를 화면으로 확인.
