@@ -17,8 +17,8 @@ app/lib/screens/             화면 (Map · Places · Naver Map 탭, 상세, 택
 
 api/main.py
   └ routers/                 places · stops · system   ← 주소: 받아 넘기고 돌려주기만
-      └ services/            places · stops · arrivals · geo   ← 일
-          └ data/            places.json · stops.json  ← 미리 고쳐 둔 자료
+      └ services/            places · stops · arrivals · geo · i18n   ← 일
+          └ data/            places.json · stops.json · i18n/<lang>.json  ← 미리 고쳐 둔 자료 (번역은 언어마다 파일 하나)
   └ deps.py                  바깥 서버를 부르는 함수 주입 (테스트에서 가짜로)
   └ tools/build_stops.py     공공데이터 → data/stops.json
 ```

@@ -7,6 +7,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+from services import i18n
 from services.geo import distance_m
 
 DATA = Path(__file__).parent.parent / "data" / "stops.json"
@@ -51,8 +52,8 @@ def pair_ids(stop: dict) -> list[str]:
     ]
 
 
-def nearest(lat: float, lng: float) -> dict | None:
-    """가장 가까운 정류장과 거리(m)."""
+def nearest(lat: float, lng: float, lang: str | None = None) -> dict | None:
+    """가장 가까운 정류장과 거리(m). 이름은 번역해 둔 정류장이면 lang 언어로."""
     best, best_d = None, float("inf")
     for s in all_stops():
         d = distance_m(lat, lng, s["lat"], s["lng"])
@@ -63,7 +64,7 @@ def nearest(lat: float, lng: float) -> dict | None:
     return {
         "ids": pair_ids(best),
         "name_ko": best["ko"],
-        "name_en": best["en"],
+        "name_en": i18n.stop_name(best["ko"], best["en"], lang),
         "lat": best["lat"],
         "lng": best["lng"],
         "distance_m": round(best_d),

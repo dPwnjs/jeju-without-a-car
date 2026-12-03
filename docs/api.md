@@ -7,11 +7,24 @@
 |---|---|
 | `GET /health` | 서버가 켜져 있는지 `{"status":"ok"}` |
 | `GET /status` | 여행지 수, 정류장 수, 버스정보 서버 주소 |
-| `GET /places?area=jeju\|seogwipo&drama=true` | 여행지 목록 `{"items": [Place]}` (조건은 모두 선택) |
-| `GET /places/{id}` | 여행지 하나. 없으면 404 |
-| `GET /stops/nearest?lat=&lng=` | 가장 가까운 정류장 `NearStop`. 제주 밖이면 404 |
+| `GET /places?area=jeju\|seogwipo&drama=true&lang=` | 여행지 목록 `{"items": [Place]}` (조건은 모두 선택) |
+| `GET /places/{id}?lang=` | 여행지 하나. 없으면 404 |
+| `GET /stops/nearest?lat=&lng=&lang=` | 가장 가까운 정류장 `NearStop`. 제주 밖이면 404 |
 | `GET /arrivals?stations=id1,id2` | 정류장(최대 4곳)의 실시간 버스를 합쳐서 `Arrivals`. 버스정보 서버가 안 되면 503 |
 | `GET /arrivals/raw?station=id` | 버스정보 서버의 원본 응답 그대로 (항목 이름 확인용, 문서 화면에는 숨김) |
+
+## 언어 (`lang`)
+
+`en`(기본) · `ko` · `ja` · `zh-Hans` · `zh-Hant` · `ru` · `ar` · `id` · `hi` · `mn` 중 하나. 웹 `lib/i18n.ts` · 앱 `lib/i18n.dart` 의 목록과 같습니다.
+
+- **응답 모양은 그대로**이고, 아래 칸에 그 언어 글이 들어갑니다. 화면이 바뀌지 않아도 되게 칸 이름(`name_en` 등)은 그대로 둡니다.
+  - `Place`: `name_en` · `say` · `district` · `story` · `stop.name_en` · `stop.say` · `stop.note`
+  - `NearStop`: `name_en` (번역해 둔 정류장일 때만 — 여행지의 정류장들)
+- `name_ko` · `stop.name_ko` 는 언제나 한국어입니다(기사님께 보여 주거나 지도에서 찾을 때 씀).
+- `say`(읽는 법)는 일본어만 가타카나, 나머지 언어는 영어와 같은 로마자입니다.
+- 모르는 언어 값이나 번역이 없는 칸은 **영어**로 나갑니다(오류 아님). 그래서 번역을 조금씩 채워도 화면이 비지 않습니다.
+- `Arrivals.toward_en`(버스 가는 쪽)은 아직 번역하지 않습니다(공식 영어 이름).
+- 번역 자료: `api/data/i18n/<lang>.json` ([데이터 문서](data.md)).
 
 ## Place
 

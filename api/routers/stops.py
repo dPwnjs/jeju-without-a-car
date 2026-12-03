@@ -5,6 +5,7 @@ import re
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from deps import get_station_fetcher
+from routers.places import LANG
 from schemas import Arrivals, NearStop
 from services import arrivals, stops
 from services.geo import on_jeju
@@ -14,10 +15,10 @@ STATION_ID = re.compile(r"^\d{6,12}$")
 
 
 @router.get("/stops/nearest", response_model=NearStop)
-def nearest_stop(lat: float = Query(ge=-90, le=90), lng: float = Query(ge=-180, le=180)):
+def nearest_stop(lat: float = Query(ge=-90, le=90), lng: float = Query(ge=-180, le=180), lang: str = LANG):
     if not on_jeju(lat, lng):
         raise HTTPException(status_code=404, detail="제주가 아닌 곳입니다.")
-    return stops.nearest(lat, lng)
+    return stops.nearest(lat, lng, lang=lang)
 
 
 @router.get("/arrivals", response_model=Arrivals)

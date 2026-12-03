@@ -19,8 +19,10 @@
   - ✅ 웹: `lib/i18n.ts`(목록 · `matchLang` · `pickLang`) + `hooks/useLanguage.ts`(localStorage) + `components/LanguageBar.tsx`. 아직 고르기 · 기억만, 글자 번역 · `<html lang dir>` 은 다음.
   - ✅ 앱: `lib/i18n.dart` + `controllers/language_controller.dart`(LanguageStore 주입) + `language_store.dart`(shared_preferences) + `widgets/language_bar.dart`(HomeShell appBar). 아직 고르기 · 기억만.
 
+  - ✅ 서버: `/places` · `/places/{id}` · `/stops/nearest` 에 `?lang=`. `services/i18n.py` 가 `data/i18n/<lang>.json`(places: id 로, stops: 한국어 이름으로)을 영어 위에 덮음. 모르는 언어 · 빈 칸은 영어. 규칙은 docs/api.md "언어" · docs/data.md "번역" · AGENTS.md. 번역 파일은 아직 없음(4번에서).
+
 ## 다음 할 일 (한 단위씩: 테스트 → 커밋 → 푸시)
-1. 서버: `docs/api.md` 먼저 → `/places`(와 `/stops/nearest`)에 `lang` → 번역 자료 위치 정하기(따로 `data/i18n/<lang>.json` 이면 AGENTS.md 의 "places.json 만 고침" 규칙도 고침) → pytest
+1. ~~서버~~ 끝남
 2. 웹: 문구 사전(`lib/i18n` 에 더함) + 화면 문구 교체, `api.ts` 에 lang, `<html lang dir>`(언어 칸은 끝남)
 3. 앱: 웹과 같은 사전(Dart) + 같은 테스트, Directionality · locale(언어 칸은 끝남)
 4. 번역 채우기: 언어마다 한 단위(화면 문구 + 26곳)
@@ -30,6 +32,7 @@
 - 아랍어는 오른쪽→왼쪽(RTL): 웹 `dir="rtl"` + 왼쪽/오른쪽 대신 시작/끝(logical) 속성, 앱 Directionality + `EdgeInsetsDirectional`. 지도 · 숫자 · 화살표 · 아래 탭 순서를 화면으로 확인.
 - 한자는 언어마다 글꼴 모양이 달라 글자에 언어(locale)를 지정. Pretendard 에 없는 글자(아랍 · 데바나가리 · 키릴 등)는 시스템 글꼴로 넘어가는지 확인.
 - 안내 "Keep your phone in English": 네이버 지도 지원 언어(한 · 영 · 일 · 중으로 알고 있음 — 먼저 확인)가 아니면(러 · 아랍 · 인니 · 힌디 · 몽골) "영어로 두세요" 유지.
-- 번역은 기계 번역 → 원어민 검수 권장이라고 문서에 적기.
+- 번역은 기계 번역 → 원어민 검수 권장(docs/data.md 에 적음). 번역 파일을 넣으면 `test_real_translation_file_is_valid` 가 없는 id · 칸 이름 · 영어에 없는 note 를 잡음.
+- 언어를 더하면 web `i18n.ts` · app `i18n.dart` · api `services/i18n.py`(LANGS) 셋 다(pytest 가 웹과 맞춰 봄).
 - 그 밖: 답은 한국어. pbxproj 의 DEVELOPMENT_TEAM 은 그대로. 메모리 8GB라 에뮬레이터와 시뮬레이터 동시 실행 금지. Vercel 운영 배포는 `main` 에서.
 - 남은 ⏳: 실제 iPhone 실시간 버스 · 내 위치. (제안만 함: 네이버 지도를 Safari 거치지 않고 바로 열기)

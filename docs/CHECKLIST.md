@@ -10,6 +10,7 @@
 | 가까운 정류장 (서귀포 제주은행 80m), 제주 밖 404 | ✅ | pytest + uvicorn 실제 응답 |
 | 도착 정보 합치기 · 같은 버스 한 번 · 빠른 순 · 종점 영어 이름 | ✅ | pytest (가짜 응답) |
 | 버스정보 서버 고장 → 503 | ✅ | pytest |
+| 여러 언어 `?lang=` (`/places` · `/places/{id}` · `/stops/nearest`) | ✅ 틀만 | pytest(가짜 `ja` 번역): 번역 칸만 바뀌고 `name_ko` 는 한국어, 없는 칸 · 모르는 언어(`fr` · `JA` · 빈 값)는 영어, 번역 뒤에도 영어 원본 그대로, 필터 · 404 그대로, 웹 언어 목록과 같음. 로컬 uvicorn: 세 주소 모두 `lang` 을 받고 지금은 번역 파일이 없어 영어. ⏳ 실제 번역(`data/i18n/<lang>.json`)은 다음 단계에서 채움 |
 | 제주 버스정보시스템 실제 응답 | ✅ 고침 | 배포 후 503 `CERTIFICATE_VERIFY_FAILED` 였음 — bus.jeju.go.kr 가 https 로 넘기는데 중간 인증서(Sectigo DV R36)를 빠뜨림. `api/certs/` 에 그 한 장을 더해 검증은 켠 채 해결. 배포 서버 `/arrivals?stations=405000292,406000325` 200 (510번 3분 등), 웹 주소 Origin 으로 CORS 헤더 확인. 실제 응답 모양은 docs/api.md |
 | Vercel 배포 | ✅ | 서버 `jeju-without-a-car-ppc4.vercel.app` (`/status` places 26 · stops 4,079), 웹 `jeju-without-a-car.vercel.app` (Root `web`, `NEXT_PUBLIC_API_URL` · `ALLOWED_ORIGINS` 연결, CORS 헤더 확인) |
 

@@ -5,8 +5,8 @@
 
 구조 (자세한 설명은 docs/architecture.md)
   routers/   주소 — 요청을 받아 넘기고 결과를 돌려주기만 합니다
-  services/  일 — 여행지, 정류장 찾기, 실시간 버스
-  data/      미리 고쳐 둔 자료 (여행지 26곳, 정류장 4,079곳)
+  services/  일 — 여행지, 정류장 찾기, 실시간 버스, 여러 언어(i18n)
+  data/      미리 고쳐 둔 자료 (여행지 26곳, 정류장 4,079곳, 언어별 번역 i18n/)
 """
 
 from fastapi import FastAPI

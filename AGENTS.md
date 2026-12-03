@@ -4,13 +4,14 @@
 
 - `web/`(Next.js)와 `app/`(Flutter)는 화면만 담당합니다. 데이터는 **반드시 `api/`(FastAPI)의 주소를 불러서** 얻습니다.
 - 화면 코드에서 외부 API(제주 버스정보시스템 등)를 직접 부르지 않습니다.
+- 언어 목록은 웹 `web/src/lib/i18n.ts` · 앱 `app/lib/i18n.dart` · 서버 `api/services/i18n.py`(`LANGS`) 세 곳이 같아야 합니다. 언어를 더하면 셋 다 고칩니다(서버는 모르는 언어를 영어로 돌려주므로 빠뜨려도 오류가 나지 않아 눈치채기 어렵습니다).
 - 서버의 주소·응답 모양을 바꾸면 `docs/api.md` 를 먼저 고치고, `api/schemas.py` 와 `web/src/lib/types.ts`, `app/lib/models/place.dart` 를 함께 맞춥니다.
 
 ## 서버 (api)
 
 - 층을 지킵니다: `routers/`(주소 — 받아 넘기고 돌려주기만) → `services/`(일) → `data/`(미리 고친 자료).
 - 외부 서버를 부르는 함수는 `deps.py` 로 주입해서 테스트에서 가짜로 바꿀 수 있게 합니다.
-- 여행지를 더하거나 고칠 때는 `data/places.json` 만 고칩니다. 정류장 자료는 `tools/build_stops.py` 로만 만듭니다.
+- 여행지를 더하거나 고칠 때는 `data/places.json`(영어, 기준)을 고치고, 다른 언어 글은 `data/i18n/<lang>.json` 에만 적습니다(없는 칸은 영어로 나감). 정류장 자료는 `tools/build_stops.py` 로만 만듭니다.
 - 고친 뒤 `pytest` 가 모두 통과해야 합니다. 기능을 더하면 테스트도 더합니다.
 
 ## 화면 (web)
