@@ -3,10 +3,14 @@
 // 서버 api/services/i18n.py 의 LANGS 와도 같아야 합니다(AGENTS.md).
 import en from "./messages/en.json";
 import zhHans from "./messages/zh-Hans.json";
+import zhHant from "./messages/zh-Hant.json";
 import ja from "./messages/ja.json";
 import ru from "./messages/ru.json";
 import ar from "./messages/ar.json";
 import ko from "./messages/ko.json";
+import id from "./messages/id.json";
+import hi from "./messages/hi.json";
+import mn from "./messages/mn.json";
 
 /** 언어 이름은 그 언어 글자로 적습니다. 자기 언어를 못 읽는 영어 이름보다 찾기 쉬워서입니다. */
 export const LANGUAGES = [
@@ -74,7 +78,18 @@ export type Messages = Partial<Record<string, string>>;
 export type Vars = Record<string, string | number>;
 
 /** 언어별 사전. 언어 파일을 더하면 여기에 넣습니다(빠뜨리면 i18n.test.ts 가 실패). */
-export const MESSAGES: Partial<Record<Lang, Messages>> = { en, "zh-Hans": zhHans, ja, ru, ar, ko };
+export const MESSAGES: Partial<Record<Lang, Messages>> = {
+  en,
+  "zh-Hans": zhHans,
+  "zh-Hant": zhHant,
+  ja,
+  ru,
+  ar,
+  ko,
+  id,
+  hi,
+  mn,
+};
 
 export type PluralCategory = "zero" | "one" | "two" | "few" | "many" | "other";
 
@@ -90,6 +105,10 @@ export function pluralCategory(lang: Lang, n: number): PluralCategory {
     case "en":
     case "mn":
       return n === 1 ? "one" : "other";
+    case "id":
+    case "zh-Hans":
+    case "zh-Hant":
+      return "other";
     case "hi":
       return n === 0 || n === 1 ? "one" : "other";
     case "ru":
