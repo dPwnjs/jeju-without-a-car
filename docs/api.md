@@ -12,6 +12,7 @@
 | `GET /stops/nearest?lat=&lng=&lang=` | 가장 가까운 정류장 `NearStop`. 제주 밖이면 404 |
 | `GET /arrivals?stations=id1,id2` | 정류장(최대 4곳)의 실시간 버스를 합쳐서 `Arrivals`. 버스정보 서버가 안 되면 503 |
 | `GET /arrivals/raw?station=id` | 버스정보 서버의 원본 응답 그대로 (항목 이름 확인용, 문서 화면에는 숨김) |
+| `POST /chat` | 챗봇 대화 `{"message": "", "history": [], "lang": "en"}` → `{"response": ""}` |
 
 ## 언어 (`lang`)
 

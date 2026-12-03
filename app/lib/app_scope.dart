@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api/api_client.dart';
+import 'controllers/chat_controller.dart';
 import 'controllers/language_controller.dart';
 import 'controllers/location_controller.dart';
 import 'controllers/places_controller.dart';
@@ -33,7 +34,7 @@ class ShellController extends ChangeNotifier {
   }
 }
 
-/// 화면 어디서든 api · 여행지 · 내 위치 · 탭 컨트롤러를 꺼내 쓰게 해 주는 통로.
+/// 화면 어디서든 api · 여행지 · 내 위치 · 탭 컨트롤러 · 챗봇 컨트롤러를 꺼내 쓰게 해 주는 통로.
 /// (provider 같은 패키지 없이 Flutter 기본 InheritedWidget 만 씁니다.)
 class AppScope extends InheritedWidget {
   const AppScope({
@@ -43,6 +44,7 @@ class AppScope extends InheritedWidget {
     required this.location,
     required this.shell,
     required this.language,
+    required this.chat,
     required super.child,
   });
 
@@ -51,6 +53,7 @@ class AppScope extends InheritedWidget {
   final LocationController location;
   final ShellController shell;
   final LanguageController language;
+  final ChatController chat;
 
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();

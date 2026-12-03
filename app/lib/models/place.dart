@@ -127,3 +127,13 @@ class Arrivals {
         buses: [for (final b in j['buses'] as List) Bus.fromJson(b as Map<String, dynamic>)],
       );
 }
+
+/// 챗봇 메시지
+class ChatMessage {
+  final String role; // 'user' 또는 'model'
+  final String content;
+
+  const ChatMessage({required this.role, required this.content});
+
+  Map<String, dynamic> toJson() => {'role': role, 'content': content};
+}

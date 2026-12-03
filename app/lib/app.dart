@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'api/api_client.dart';
 import 'app_scope.dart';
 import 'brand.dart';
+import 'controllers/chat_controller.dart';
 import 'controllers/language_controller.dart';
 import 'controllers/location_controller.dart';
 import 'controllers/places_controller.dart';
@@ -40,6 +41,8 @@ class _JejuAppState extends State<JejuApp> {
   // 여행지 · 가까운 정류장은 서버에서 고른 언어로 받습니다(?lang=).
   late final PlacesController _places = PlacesController(widget.api, lang: () => _language.lang)..load();
   late final LocationController _location = LocationController(widget.api, widget.locator, lang: () => _language.lang);
+  // 챗봇 컨트롤러
+  late final ChatController _chat = ChatController(api: widget.api, lang: _language.lang);
   late Translator _tr = Translator(_language.lang, widget.messages ?? appMessages);
 
   @override
@@ -73,6 +76,7 @@ class _JejuAppState extends State<JejuApp> {
       location: _location,
       shell: _shell,
       language: _language,
+      chat: _chat,
       child: ListenableBuilder(
         listenable: _language,
         builder: (context, _) => MaterialApp(

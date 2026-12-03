@@ -21,6 +21,9 @@ class Palette extends ThemeExtension<Palette> {
     required this.landSeogwipo,
     required this.coast,
     required this.me,
+    required this.rose,
+    required this.ink,
+    required this.white,
   });
 
   final Color mist; // 페이지 바탕
@@ -37,6 +40,9 @@ class Palette extends ThemeExtension<Palette> {
   final Color landSeogwipo;
   final Color coast;
   final Color me; // 내 위치
+  final Color rose; // 오류·경고용
+  final Color ink; // 텍스트 기본 색
+  final Color white; // 흰색
 
   static const light = Palette(
     mist: Color(0xFFE9EFEE),
@@ -53,6 +59,9 @@ class Palette extends ThemeExtension<Palette> {
     landSeogwipo: Color(0xFFE7EBDA),
     coast: Color(0xFF8FA7A6),
     me: Color(0xFF1F6FEB),
+    rose: Color(0xFFEC4899),
+    ink: Color(0xFF18181B),
+    white: Colors.white,
   );
 
   static const dark = Palette(
@@ -70,6 +79,9 @@ class Palette extends ThemeExtension<Palette> {
     landSeogwipo: Color(0xFF2A302A),
     coast: Color(0xFF4F6766),
     me: Color(0xFF5B9BFF),
+    rose: Color(0xFFEC4899),
+    ink: Color(0xFFECEFEE),
+    white: Color(0xFF18181B),
   );
 
   @override

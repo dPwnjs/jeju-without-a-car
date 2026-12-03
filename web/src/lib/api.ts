@@ -16,10 +16,10 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string): Promise<T> {
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, { cache: "no-store" });
+    response = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init });
   } catch {
     throw new ApiError(0, "Can’t reach the server. Please try again in a moment.");
   }
@@ -33,4 +33,10 @@ export const api = {
     request<NearStop>(`/stops/nearest?lat=${lat.toFixed(5)}&lng=${lng.toFixed(5)}&lang=${encodeURIComponent(lang)}`),
   arrivals: (stationIds: string[]) =>
     request<Arrivals>(`/arrivals?stations=${stationIds.map(encodeURIComponent).join(",")}`),
+  chat: (message: string, history: { role: string; content: string }[], lang: Lang) =>
+    request<{ response: string }>("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message, history, lang }),
+    }).then((r) => r.response),
 };

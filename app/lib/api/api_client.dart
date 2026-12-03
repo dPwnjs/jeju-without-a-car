@@ -45,6 +45,17 @@ class ApiClient {
   Future<Arrivals> arrivals(List<String> stationIds) async =>
       Arrivals.fromJson(await _get('/arrivals', query: {'stations': stationIds.join(',')}) as Map<String, dynamic>);
 
+  /// 챗봇 대화. [message] 사용자 질문, [history] 이전 대화, [lang] 응답 언어.
+  Future<String> chat(String message, List<ChatMessage> history, {String lang = 'en'}) async {
+    final body = jsonEncode({
+      'message': message,
+      'history': [for (final m in history) m.toJson()],
+      'lang': lang,
+    });
+    final json = await _post('/chat', body: body) as Map<String, dynamic>;
+    return json['response'] as String;
+  }
+
   Future<dynamic> _get(String path, {Map<String, String>? query}) async {
     final uri = Uri.parse('$baseUrl$path').replace(queryParameters: (query == null || query.isEmpty) ? null : query);
     final http.Response response;
@@ -52,12 +63,28 @@ class ApiClient {
       response = await _client.get(uri, headers: {'Accept': 'application/json'}).timeout(const Duration(seconds: 20));
     } catch (_) {
       // 서버가 꺼져 있거나 주소가 틀린 경우. 앱이 죽지 않고 안내 문구를 보여 주게 합니다.
-      throw const ApiException('Can’t reach the server. Please try again in a moment.');
+      throw const ApiException('Can\'t reach the server. Please try again in a moment.');
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException('The server answered ${response.statusCode}.', statusCode: response.statusCode);
     }
     // 한국어 이름이 깨지지 않도록 바이트를 직접 UTF-8 로 풉니다.
+    return jsonDecode(utf8.decode(response.bodyBytes));
+  }
+
+  Future<dynamic> _post(String path, {required String body}) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final http.Response response;
+    try {
+      response = await _client
+          .post(uri, headers: {'Accept': 'application/json', 'Content-Type': 'application/json'}, body: body)
+          .timeout(const Duration(seconds: 30));
+    } catch (_) {
+      throw const ApiException('Can\'t reach the server. Please try again in a moment.');
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException('The server answered ${response.statusCode}.', statusCode: response.statusCode);
+    }
     return jsonDecode(utf8.decode(response.bodyBytes));
   }
 

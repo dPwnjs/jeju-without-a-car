@@ -54,7 +54,7 @@ void main() {
   test('서버가 꺼져 있으면 안내 문구가 든 ApiException (앱이 죽지 않음)', () async {
     await expectLater(
       deadServer().places(),
-      throwsA(isA<ApiException>().having((e) => e.message, 'message', contains('Can’t reach the server'))),
+      throwsA(isA<ApiException>().having((e) => e.message, 'message', contains('Can\'t reach the server'))),
     );
   });
 }

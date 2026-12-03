@@ -3,6 +3,7 @@
 // 자료는 hooks/ 를 통해서만 받습니다(화면에서 fetch 를 직접 부르지 않음).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import JejuMap, { type FocusRequest, type MapFocus } from "@/components/JejuMap";
+import { Chat } from "@/components/Chat";
 import { DriverScreen } from "@/components/DriverScreen";
 import { LanguageBar } from "@/components/LanguageBar";
 import { LiveBuses } from "@/components/LiveBuses";
@@ -244,6 +245,7 @@ export default function Home() {
       <footer className="mt-3 border-t border-line pt-7 pb-12 text-sm text-stone">{t("brand.credit")}</footer>
 
       {driver && <DriverScreen ko={driver.ko} en={driver.en} onClose={() => setDriver(null)} />}
+      <Chat />
       <div
         role="status"
         aria-live="polite"

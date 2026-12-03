@@ -5,12 +5,13 @@ import '../brand.dart';
 import '../i18n_scope.dart';
 import '../theme.dart';
 import '../widgets/language_bar.dart';
+import 'chat_screen.dart';
 import 'map_screen.dart';
 import 'places_screen.dart';
 import 'setup_screen.dart';
 
-/// 탭 3개를 담는 틀. 좁은 화면은 하단 탭, 넓은 화면(웹 · 태블릿)은 왼쪽 메뉴.
-/// web 은 한 페이지에 지도 · 여행지 · 네이버 지도 안내를 세로로 쌓았고, 앱은 그 세 구역을 탭으로 나눴습니다.
+/// 탭 4개를 담는 틀. 좁은 화면은 하단 탭, 넓은 화면(웹 · 태블릿)은 왼쪽 메뉴.
+/// web 은 한 페이지에 지도 · 여행지 · 네이버 지도 안내를 세로로 쌓았고, 앱은 그 네 구역을 탭으로 나눴습니다.
 class HomeShell extends StatelessWidget {
   const HomeShell({super.key});
 
@@ -19,6 +20,7 @@ class HomeShell extends StatelessWidget {
     (icon: Icons.map_outlined, selected: Icons.map, label: 'map.title'),
     (icon: Icons.place_outlined, selected: Icons.place, label: 'places.title'),
     (icon: Icons.directions_bus_outlined, selected: Icons.directions_bus, label: 'app.tab.naver'),
+    (icon: Icons.chat_outlined, selected: Icons.chat, label: 'chat.title'),
   ];
 
   @override
@@ -28,7 +30,7 @@ class HomeShell extends StatelessWidget {
       listenable: shell,
       builder: (context, _) {
         // IndexedStack: 탭을 바꿔도 각 화면이 상태(스크롤 위치, 지도 확대)를 유지합니다.
-        final body = IndexedStack(index: shell.tab, children: const [MapScreen(), PlacesScreen(), SetupScreen()]);
+        final body = IndexedStack(index: shell.tab, children: const [MapScreen(), PlacesScreen(), SetupScreen(), ChatScreen()]);
         final wide = MediaQuery.sizeOf(context).width >= 768;
         if (wide) {
           final c = context.palette;
