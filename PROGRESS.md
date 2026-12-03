@@ -30,7 +30,8 @@
 3. ~~앱~~ 끝남
 4. 번역 채우기 — 사용자가 "9개 한꺼번에"를 고름(2026-12-03): 언어마다 번역 에이전트 → 독립 검토 에이전트(워크플로), 결과는 scratchpad `tr/<lang>/web.json · api.json` 에 먼저 쓰고 `tr/check.py` 로 검사 → 프로젝트로 옮김(`web/src/lib/messages/<lang>.json` + `i18n.ts` 의 `MESSAGES` 등록 + 앱 `gen_messages` + `api/data/i18n/<lang>.json`) → vitest · pytest · flutter test → 화면 확인 → 언어마다 커밋. 정류장 번역은 26곳의 정류장만(나머지 가까운 정류장은 영어). say 는 일본어만 가타카나. 한국어는 name 을 name_ko 와 똑같이.
    - ✅ 1차(2026-12-03): zh-Hans · ja · ru · ar · ko — web(5개 파일) · i18n.ts · api i18n(5개) · 앱 messages.g.dart 재생성 · screens_test.dart ar/ko 테스트 수정 → 전체 테스트 86+37+39 통과 → 커밋 5612c21
-   - ✅ 2차(2026-12-03): id · hi · mn · zh-Hant — 같은 워크플로 → 전체 테스트 86+37+39 통과
+   - ✅ 2차(2026-12-03): id · hi · mn · zh-Hant — 전체 테스트 86+37+39 통과 → 커밋 5a6c8b2
+   - ✅ 웹 · API Vercel 배포 완료(2026-12-03).
 5. 배포 후 웹 · 실제 iPhone 확인, CHECKLIST 갱신
    - my-jeju → main 합치기 허락(운영 배포는 main)
    - 실제 iPhone(`MINI`) 연결 · 잠금 해제 확인
