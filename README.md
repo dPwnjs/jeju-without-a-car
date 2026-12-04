@@ -7,11 +7,13 @@
 
 1. [소개](#1-소개)
 2. [화면](#2-화면)
-3. [주소 (웹 · 서버 · 영상 · 포트폴리오)](#3-주소)
-4. [구조 그림](#4-구조-그림)
-5. [내가 바꾼 것](#5-내가-바꾼-것)
-6. [배운 점](#6-배운-점)
-7. [출처](#7-출처)
+3. [배포 주소 · QR 코드](#3-배포-주소--qr-코드)
+4. [제출물 (포트폴리오 · 소개 영상)](#4-제출물-포트폴리오--소개-영상)
+5. [구조 그림](#5-구조-그림)
+6. [내가 바꾼 것](#6-내가-바꾼-것)
+7. [배운 점](#7-배운-점)
+8. [다시 열었을 때 실행하기](#8-다시-열었을-때-실행하기)
+9. [출처](#9-출처)
 
 ## 1. 소개
 
@@ -35,18 +37,30 @@
 
 아랍어(오른쪽→왼쪽) 웹 화면: <img src="portfolio/screens/web_arabic.png" width="260">
 
-## 3. 주소
+## 3. 배포 주소 · QR 코드
 
 | 무엇 | 어디 |
 |---|---|
-| 웹 (Vercel) | <https://jeju-without-a-car.vercel.app> |
+| 웹 (Vercel, 프로젝트 Domains 주소) | <https://jeju-without-a-car.vercel.app> |
 | 서버 (Vercel, API 문서) | <https://jeju-without-a-car-ppc4.vercel.app/docs> |
-| 기능 소개 영상 | ⏳ 제작 중 (`portfolio/jeju_intro.mp4`) |
-| 포트폴리오 | ⏳ 제작 중 (`portfolio/jeju_portfolio.pdf` · `.pptx`) |
 | 코드 | <https://github.com/dPwnjs/jeju-without-a-car> |
 
+웹 주소의 QR 코드입니다. 휴대폰 카메라로 찍으면 웹이 열립니다.
 
-## 4. 구조 그림
+<img src="portfolio/qr_web.png" alt="웹으로 가는 QR 코드" width="180">
+
+QR 은 `qrencode -o portfolio/qr_web.png -s 8 -m 2 "https://jeju-without-a-car.vercel.app"` 으로 만들었습니다(macOS: `brew install qrencode`).
+
+## 4. 제출물 (포트폴리오 · 소개 영상)
+
+| 무엇 | 파일 | 상태 |
+|---|---|---|
+| 포트폴리오 PPT (발표용, 16:9) | `portfolio/jeju_portfolio.pptx` | ⏳ 제작 전 |
+| 포트폴리오 PDF (같은 내용) | `portfolio/jeju_portfolio.pdf` | ⏳ 제작 전 |
+| 기능 소개 영상 (1~3분, 화면 녹화) | `portfolio/jeju_intro.mp4` | ⏳ 제작 전 |
+
+
+## 5. 구조 그림
 
 ```
 [web  Next.js] ──┐                    ┌─ data/places.json · data/i18n/   여행지 26곳 + 9개 언어 번역
@@ -70,7 +84,7 @@
 | `docs/` | 문서 (아래 "문서" 표) |
 | `portfolio/` | 제출물 — 영상 · 포트폴리오 · 화면 캡처(`screens/`) |
 
-## 5. 내가 바꾼 것
+## 6. 내가 바꾼 것
 
 강사 샘플 [제주 한 바퀴](https://github.com/lsy3709/jeju-hanbakwi)(날씨 · 취향으로 일정을 짜 주는 AI 플래너)의 뼈대 — web · app · api 세 폴더, 서버를 거치는 구조, 층 나누기, 테스트 습관 — 를 가져와서 주제를 바꿨습니다.
 
@@ -84,7 +98,7 @@
 | 안드로이드 앱 | 안드로이드 + **iOS**(시뮬레이터, 실제 iPhone 설치) |
 | — | 네이버 지도 · 카카오맵으로 넘기기, 택시 기사님께 보여 주는 화면 |
 
-## 6. 배운 점
+## 7. 배운 점
 
 - **화면은 서버만 부른다**: 제주 버스 서버는 브라우저에서 직접 부르면 CORS · http 로 막혔습니다. 서버를 거치게 하니 키 숨기기 · 오류 문구 통일 · 테스트(가짜 서버)까지 한 번에 풀렸습니다.
 - **조용한 실패가 제일 무섭다**: 서버는 모르는 언어를 영어로 돌려주기 때문에, 번역 파일 4개가 커밋에서 빠진 것을 한참 뒤에야 찾았습니다. 앱도 언어를 바꾸다 실패하면 말없이 앞 언어로 남아 있어서 "다시 시도" 안내를 더했습니다. 실패는 눈에 보이게 만들어야 합니다.
@@ -93,7 +107,45 @@
 - **폰은 PC와 다르다**: iPhone 에서 debug 빌드는 아이콘으로 열리지 않아 release 빌드로 설치해야 했고, 아랍어는 여백 · 정렬을 시작/끝 기준으로 바꿔야 했습니다.
 - **작게 나눠 확인하고 기록한다**: 기능 하나씩 테스트(pytest 97 · vitest 56 · flutter test 119) → 화면 확인 → 커밋, 확인 못 한 것은 [체크리스트](docs/CHECKLIST.md)에 ⏳ 로 남겼습니다.
 
-## 7. 출처
+## 8. 다시 열었을 때 실행하기
+
+처음 세팅(아래 "처음 실행하기")이 끝나 있다면, 다음 순서로 다시 켭니다. 터미널 두 개를 씁니다.
+
+**터미널 1 — 서버 (api)**
+
+```bash
+cd /Users/Smauel/Desktop/work/jeju-without-a-car/api
+source .venv/bin/activate
+uvicorn main:app --reload
+```
+
+`http://localhost:8000/docs` 가 열리면 됩니다.
+
+**터미널 2 — 웹 (web)**
+
+```bash
+cd /Users/Smauel/Desktop/work/jeju-without-a-car/web
+npm run dev
+```
+
+브라우저에서 `http://localhost:3000` 을 엽니다. `web/.env.local` 이 없어도 서버 주소는 `localhost:8000` 으로 자동 잡힙니다.
+
+**앱 (선택) — Flutter**
+
+```bash
+cd /Users/Smauel/Desktop/work/jeju-without-a-car/app
+flutter run -d chrome --dart-define-from-file=env.json
+```
+
+`env.json` 이 서버 `localhost:8000` 을 가리킵니다. 서버를 켜지 않고 배포 서버로 보려면 `env.deployed.json` 을 씁니다.
+
+**막힐 때**
+- `.venv` 가 없다는 말이 나오면 "처음 실행하기 › 1. 서버" 를 먼저 하세요.
+- 3000 · 8000 포트가 이미 쓰이고 있다는 말이 나오면 이전에 켜 둔 서버를 끄고 다시 켭니다.
+- 번역이 영어로만 나오면 서버를 껐다 다시 켜세요(번역 파일은 서버가 처음 읽을 때 기억합니다).
+- 키(Gemini · Supabase)는 `api/.env` 에 있어야 챗봇이 동작합니다. 키 파일은 공개 저장소에 올라가지 않습니다.
+
+## 9. 출처
 
 - 제주특별자치도 버스정류소현황 · 버스정류장외국어번역정보 — 공공데이터포털(data.go.kr)
 - 제주 버스정보시스템 오픈 API — 실시간 도착
