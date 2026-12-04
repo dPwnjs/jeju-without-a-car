@@ -20,6 +20,13 @@ class FakeAuth:
             raise SupabaseError(429, "email_rate_limit")
         self.sent.append((email, redirect_to))
 
+    def verify_code(self, email, code):
+        if code == "999999":
+            raise SupabaseError(429, "too_many_tries")
+        if (email, code) != ("a@b.co", "123456"):
+            raise SupabaseError(400, "code_invalid")
+        return {"access_token": "a1", "refresh_token": "r1", "expires_in": 3600}
+
     def refresh(self, token):
         if token != "good-refresh":
             raise SupabaseError(401, "login_required")
@@ -91,3 +98,28 @@ def test_refresh(fake):
 def test_not_configured_is_503(fake, monkeypatch):
     monkeypatch.setattr(settings, "supabase_url", "")
     assert client.post("/auth/email", json={"email": "a@b.co", "redirect_to": WEB}).status_code == 503
+
+
+def test_app_sends_without_redirect(fake):
+    # 앱은 링크 대신 코드로 로그인하므로 redirect_to 를 빼고 보냄 → Supabase Site URL
+    assert client.post("/auth/email", json={"email": "a@b.co"}).status_code == 204
+    assert fake.sent == [("a@b.co", None)]
+
+
+def test_verify_code(fake):
+    r = client.post("/auth/verify", json={"email": "a@b.co", "code": "123456"})
+    assert r.status_code == 200 and r.json() == {"access_token": "a1", "refresh_token": "r1", "expires_in": 3600}
+    r = client.post("/auth/verify", json={"email": "a@b.co", "code": "000000"})
+    assert r.status_code == 400 and r.json() == {"detail": "code_invalid"}
+    r = client.post("/auth/verify", json={"email": "a@b.co", "code": "999999"})
+    assert r.status_code == 429 and r.json() == {"detail": "too_many_tries"}
+
+
+@pytest.mark.parametrize("code", ["12345", "abcdef", "12 3456", "", "12345678901"])
+def test_verify_code_shape_is_422(fake, code):
+    assert client.post("/auth/verify", json={"email": "a@b.co", "code": code}).status_code == 422
+
+
+def test_verify_not_configured_is_503(fake, monkeypatch):
+    monkeypatch.setattr(settings, "supabase_url", "")
+    assert client.post("/auth/verify", json={"email": "a@b.co", "code": "123456"}).status_code == 503

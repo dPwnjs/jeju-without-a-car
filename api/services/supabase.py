@@ -55,14 +55,27 @@ class SupabaseClient:
             raise SupabaseError(401, "login_required")
         return uid
 
-    def send_login_email(self, email: str, redirect_to: str) -> None:
-        r = _post("/auth/v1/otp", _public_headers(), {"email": email, "create_user": True}, {"redirect_to": redirect_to})
+    def send_login_email(self, email: str, redirect_to: str | None) -> None:
+        params = {"redirect_to": redirect_to} if redirect_to else None
+        r = _post("/auth/v1/otp", _public_headers(), {"email": email, "create_user": True}, params)
         if r.status_code == 429:
             raise SupabaseError(429, "email_rate_limit")
         if r.status_code >= 500:
             raise SupabaseError(502, "chat_failed")
         if r.status_code != 200:
             raise SupabaseError(400, "email_invalid")
+
+    def verify_code(self, email: str, code: str) -> dict:
+        """메일 속 코드 확인. 처음 가입한 사람(확인 메일)과 이미 있는 사람(로그인 메일) 모두 type=email 로 됩니다."""
+        r = _post("/auth/v1/verify", _public_headers(), {"type": "email", "email": email, "token": code})
+        if r.status_code == 429:
+            raise SupabaseError(429, "too_many_tries")
+        if r.status_code >= 500:
+            raise SupabaseError(502, "chat_failed")
+        if r.status_code != 200:
+            raise SupabaseError(400, "code_invalid")
+        d = r.json()
+        return {"access_token": d["access_token"], "refresh_token": d["refresh_token"], "expires_in": d.get("expires_in", 3600)}
 
     def refresh(self, refresh_token: str) -> dict:
         r = _post("/auth/v1/token", _public_headers(), {"refresh_token": refresh_token}, {"grant_type": "refresh_token"})

@@ -15,7 +15,7 @@
 | `POST /chat` | 챗봇 대화(로그인 필요). 아래 [챗봇](#챗봇-post-chat) |
 | `GET /chat/quota` | 남은 무료 질문 수(로그인 필요) |
 | `POST /chat/key-check` | 본인 Gemini 키가 되는지 확인(로그인 필요) |
-| `POST /auth/email` · `POST /auth/refresh` | 이메일 로그인 링크 보내기 · 로그인 연장(Supabase 를 서버가 대신 부름) |
+| `POST /auth/email` · `POST /auth/verify` · `POST /auth/refresh` | 이메일 로그인 링크 보내기 · 메일 속 코드로 로그인(앱) · 로그인 연장(Supabase 를 서버가 대신 부름) |
 
 ## 언어 (`lang`)
 
@@ -117,7 +117,10 @@
 ### 로그인 (`/auth/*`)
 화면 코드에서 외부 API 를 부르지 않는다는 규칙(AGENTS.md) 때문에, Supabase 로그인도 서버를 거칩니다.
 - `POST /auth/email` `{ "email": "a@b.c", "redirect_to": "https://…" }` → 204. Supabase 가 로그인 링크 메일을 보냅니다. `redirect_to` 는 Supabase 에 등록한 주소만 됩니다. 메일 한도를 넘으면 429 `email_rate_limit`(기본 메일 서버는 시간당 2통).
+  - 앱은 `redirect_to` 를 빼고 보냅니다. 그러면 링크는 Supabase 의 Site URL(배포 웹)로 갑니다. 앱은 링크 대신 아래 코드로 로그인합니다.
 - 링크를 누르면 `redirect_to#access_token=…&refresh_token=…&expires_in=3600` 으로 돌아옵니다. 화면이 이 값을 그 기기에 저장합니다.
+- 메일에는 링크와 함께 **6자리 코드**도 들어 있습니다(Supabase 메일 양식 `{{ .Token }}`, 코드 길이 설정 6). 앱은 링크로 돌아올 수 없어서 이 코드를 씁니다.
+- `POST /auth/verify` `{ "email": "a@b.c", "code": "123456" }` → `{ "access_token", "refresh_token", "expires_in" }`. 틀리거나 만료된 코드(1시간)는 400 `code_invalid`, 너무 자주 시도하면 429 `too_many_tries`.
 - `POST /auth/refresh` `{ "refresh_token": "…" }` → `{ "access_token", "refresh_token", "expires_in" }`. 틀리면 401 `login_required`.
 
 ## 제주 버스정보시스템 원본 응답 ✅

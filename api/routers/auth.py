@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 
 from config import settings
 from deps import get_supabase
-from schemas_chat import LoginEmail, RefreshRequest, Session
+from schemas_chat import LoginEmail, RefreshRequest, Session, VerifyCode
 from services.supabase import SupabaseError
 
 router = APIRouter(prefix="/auth", tags=["로그인"])
@@ -30,13 +30,23 @@ def _ready():
 @router.post("/email", status_code=204)
 def login_email(req: LoginEmail, sb=Depends(get_supabase)):
     _ready()
-    if not redirect_allowed(req.redirect_to):
+    if req.redirect_to is not None and not redirect_allowed(req.redirect_to):
         raise HTTPException(status_code=400, detail="redirect_not_allowed")
     try:
         sb.send_login_email(req.email.strip(), req.redirect_to)
     except SupabaseError as e:
         raise HTTPException(status_code=e.status, detail=e.code) from None
     return Response(status_code=204)
+
+
+@router.post("/verify", response_model=Session)
+def verify(req: VerifyCode, sb=Depends(get_supabase)):
+    """앱용: 메일 속 코드로 로그인. 앱은 링크로 돌아올 수 없어서(딥링크 없음) 코드를 씁니다."""
+    _ready()
+    try:
+        return sb.verify_code(req.email.strip(), req.code)
+    except SupabaseError as e:
+        raise HTTPException(status_code=e.status, detail=e.code) from None
 
 
 @router.post("/refresh", response_model=Session)

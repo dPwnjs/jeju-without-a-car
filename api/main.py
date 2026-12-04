@@ -29,4 +29,4 @@ app.include_router(system.router)  # /health, /status
 app.include_router(places.router)  # /places
 app.include_router(stops.router)   # /stops/nearest, /arrivals
 app.include_router(chat.router)    # /chat, /chat/quota, /chat/key-check
-app.include_router(auth.router)    # /auth/email, /auth/refresh
+app.include_router(auth.router)    # /auth/email, /auth/verify, /auth/refresh
