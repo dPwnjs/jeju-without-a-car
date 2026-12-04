@@ -1,0 +1,215 @@
+{
+  "places": {
+    "dongmun-market": {
+      "name": "Pasar Dongmun",
+      "district": "Kota Jeju",
+      "story": "Salah satu pasar tertua di Jeju: jeruk, hallabong, ikan kering, dan jajanan kaki lima. Pada malam hari, pasar malam buka di dalamnya."
+    },
+    "jeju-mokgwana": {
+      "name": "Jeju Mokgwana",
+      "district": "Kota Jeju",
+      "story": "Pusat pemerintahan Jeju pada masa Dinasti Joseon, dibangun ulang di lokasi aslinya. Dalam When Life Gives You Tangerines, di sinilah Ae-sun mengikuti lomba menulis dan membuat puisi tentang ibunya."
+    },
+    "yongduam-rock": {
+      "name": "Batu Yongduam",
+      "district": "Kota Jeju",
+      "story": "Batu lava berbentuk kepala naga yang muncul dari laut. Menurut legenda, seekor naga mencuri permata dari Hallasan untuk terbang ke langit, lalu panah dewa gunung mengubahnya menjadi batu tepat di sini."
+    },
+    "samseonghyeol": {
+      "name": "Samseonghyeol",
+      "district": "Kota Jeju",
+      "story": "Tiga lubang kecil di tanah tempat, menurut mitos pendirian Jeju, tiga leluhur pertama pulau ini muncul dari bumi. Setiap keluarga bermarga Go, Yang, atau Bu di Jeju berasal dari sini."
+    },
+    "dodu-rainbow-road": {
+      "name": "Jalan Pesisir Pelangi Dodu",
+      "district": "Dekat bandara",
+      "story": "Tanggul laut yang dicat garis-garis pelangi, beberapa menit dari bandara. Pesawat terbang rendah di atas kepala saat akan mendarat, jadi tempat ini populer untuk berfoto."
+    },
+    "iho-tewoo-beach": {
+      "name": "Pantai Iho Tewoo",
+      "district": "Dekat bandara",
+      "story": "Pantai terdekat dari bandara, terkenal dengan dua mercusuar berbentuk kuda Jeju. Tewoo adalah rakit kayu gelondong yang dulu dipakai nelayan Jeju."
+    },
+    "aewol-handam-trail": {
+      "name": "Jalur Pesisir Handam Aewol",
+      "district": "Aewol",
+      "story": "Jalan setapak pendek di sepanjang batu lava hitam dan air jernih, dengan deretan kafe tepi laut. Paling indah menjelang matahari terbenam, saat pantai barat bersinar."
+    },
+    "hyeopjae-beach": {
+      "name": "Pantai Hyeopjae",
+      "district": "Hallim",
+      "story": "Pasir putih dan air dangkal berwarna toska, dengan pulau kecil Biyangdo tak jauh dari pantai. Taman Hallim ada tepat di sebelahnya."
+    },
+    "hamdeok-beach": {
+      "name": "Pantai Hamdeok",
+      "district": "Jocheon",
+      "story": "Pantai paling populer di Jeju, dengan pasir putih dan air biru cerah. Naiki bukit berumput Seoubong di ujung timur untuk memandang kembali ke seluruh teluk."
+    },
+    "gimnyeong-beach": {
+      "name": "Pantai Gimnyeong",
+      "district": "Gujwa",
+      "story": "Pantai yang luas dan tenang, dengan pasir pucat dan batu hitam. Adegan pantai di episode pertama When Life Gives You Tangerines difilmkan di sini."
+    },
+    "woljeong-beach": {
+      "name": "Pantai Woljeong-ri",
+      "district": "Gujwa",
+      "story": "Deretan kafe warna-warni yang menghadap air berwarna zamrud. Tempat ini muncul di Our Blues dan When Life Gives You Tangerines."
+    },
+    "haenyeo-museum": {
+      "name": "Museum Haenyeo",
+      "district": "Gujwa",
+      "story": "Kisah haenyeo Jeju, para perempuan penyelam pencari hasil laut tanpa tabung oksigen. Budaya mereka masuk daftar Warisan Budaya Takbenda UNESCO, dan ibu Ae-sun dalam When Life Gives You Tangerines adalah salah satunya."
+    },
+    "udo-island": {
+      "name": "Pulau Udo",
+      "district": "Feri dari Seongsan",
+      "story": "Pulau kecil berbentuk sapi yang sedang berbaring, cukup naik feri sebentar dari Pelabuhan Seongsan. Sewa sepeda atau skuter listrik, dan cobalah es krim kacangnya.",
+      "note": "Lalu naik feri dari Pelabuhan Seongsan ke Udo."
+    },
+    "saryeoni-forest": {
+      "name": "Jalur Hutan Saryeoni",
+      "district": "Pedalaman",
+      "story": "Jalan setapak panjang dan datar melewati hutan cedar yang tinggi di lereng Hallasan. Sejuk dan teduh bahkan di musim panas."
+    },
+    "seongsan-ilchulbong": {
+      "name": "Seongsan Ilchulbong",
+      "district": "Seongsan",
+      "story": "Kawah yang muncul dari laut akibat letusan bawah laut, kini menjadi Situs Warisan Alam Dunia UNESCO. Pendakian ke bibir kawah sekitar 30 menit, dan matahari terbit dari puncaknya sangat terkenal."
+    },
+    "seopjikoji": {
+      "name": "Seopjikoji",
+      "district": "Seongsan",
+      "story": "Tanjung berumput dengan mercusuar, batu vulkanik merah, dan pemandangan jelas ke Seongsan Ilchulbong di seberang laut."
+    },
+    "seongeup-folk-village": {
+      "name": "Desa Rakyat Seongeup",
+      "district": "Pyoseon",
+      "story": "Desa sungguhan dengan rumah beratap jerami dan tembok batu yang masih dihuni. Carilah dol hareubang, \"kakek batu\" khas Jeju, di gerbang-gerbang lama."
+    },
+    "soesokkak": {
+      "name": "Soesokkak",
+      "district": "Kota Seogwipo",
+      "story": "Tempat aliran air tawar bertemu laut di antara tebing lava hitam. Dalam dialek Jeju, namanya kira-kira berarti \"ujung kolam sapi\". Anda bisa naik rakit tradisional tewoo."
+    },
+    "jeongbang-falls": {
+      "name": "Air Terjun Jeongbang",
+      "district": "Kota Seogwipo",
+      "story": "Salah satu dari sedikit air terjun di Asia yang jatuh langsung ke laut. Menurut legenda, utusan kaisar pertama Tiongkok yang mencari ramuan keabadian singgah di sini dan mengukir namanya di tebing."
+    },
+    "olle-market": {
+      "name": "Pasar Olle Seogwipo",
+      "district": "Kota Seogwipo",
+      "story": "Pasar beratap utama di Seogwipo. Aplikasi penerjemah sering salah menerjemahkan nama makanan di sini, jadi tanyakan omegi-tteok, kue beras kenyal dari jewawut Jeju."
+    },
+    "lee-jungseop-street": {
+      "name": "Jalan Lee Jung-seop",
+      "district": "Kota Seogwipo",
+      "story": "Pelukis Lee Jung-seop tinggal di sini sebagai pengungsi perang pada 1951, bersama keluarganya di satu kamar sempit. Rumahnya dilestarikan, dan museumnya ada di ujung atas jalan."
+    },
+    "cheonjiyeon-falls": {
+      "name": "Air Terjun Cheonjiyeon",
+      "district": "Kota Seogwipo",
+      "story": "Jalan kaki singkat dan datar menyusuri ngarai menuju air terjun setinggi 22 meter. Buka hingga malam dan diterangi lampu saat gelap."
+    },
+    "oedolgae-rock": {
+      "name": "Batu Oedolgae",
+      "district": "Kota Seogwipo",
+      "story": "Batu karang yang menjulang sendirian di laut, tak jauh dari tebing. Menurut warga setempat, batu ini dulunya seorang nenek yang menunggu suaminya, seorang nelayan, sampai ia berubah menjadi batu."
+    },
+    "jusangjeolli-cliffs": {
+      "name": "Tebing Jusangjeolli",
+      "district": "Jungmun",
+      "story": "Ratusan tiang batu segi enam di sepanjang pantai, terbentuk saat lava bertemu laut dan mendingin dengan cepat. Ombak menghantam langsung ke tiang-tiang itu."
+    },
+    "camellia-hill": {
+      "name": "Camellia Hill",
+      "district": "Andeok",
+      "story": "Taman kamelia yang sangat luas, mekar sepanjang musim dingin, lalu digantikan bunga hortensia pada awal musim panas."
+    },
+    "osulloc-tea-museum": {
+      "name": "Museum Teh O’sulloc",
+      "district": "Andeok",
+      "story": "Kebun teh hijau yang bergelombang dengan museum teh dan kafe. Berjalanlah di antara barisan tanaman teh, lalu cobalah es krim teh hijaunya."
+    }
+  },
+  "stops": {
+    "중앙로(동문시장)": {
+      "name": "Jungang-ro (Pasar Dongmun)"
+    },
+    "관덕정": {
+      "name": "Gwandeokjeong"
+    },
+    "제주사대부설중학교": {
+      "name": "SMP Universitas Nasional Jeju"
+    },
+    "보성시장": {
+      "name": "Pasar Boseong"
+    },
+    "도두봉 동쪽": {
+      "name": "Dodubong Timur"
+    },
+    "이호테우해수욕장": {
+      "name": "Pantai Iho Teu"
+    },
+    "한담동": {
+      "name": "Handam-dong"
+    },
+    "협재해수욕장": {
+      "name": "Pantai Hyeopjae"
+    },
+    "함덕환승정류장(함덕해수욕장)": {
+      "name": "Halte Transit Hamdeok (Pantai Hamdeok)"
+    },
+    "김녕해수욕장": {
+      "name": "Pantai Gimnyeong"
+    },
+    "월정해수욕장 입구": {
+      "name": "Pintu Masuk Pantai Woljeong"
+    },
+    "해녀박물관": {
+      "name": "Museum Haenyeo"
+    },
+    "성산항": {
+      "name": "Pelabuhan Seongsan"
+    },
+    "사려니숲길": {
+      "name": "Hutan Saryeoni"
+    },
+    "성산일출봉입구": {
+      "name": "Pintu Masuk Seongsan Ilchulbong"
+    },
+    "섭지코지": {
+      "name": "Seopjikoji"
+    },
+    "성읍서문거리": {
+      "name": "Seongeup Seomunggeori"
+    },
+    "쇠소깍 입구": {
+      "name": "Pintu Masuk Soesokkak"
+    },
+    "서복전시관": {
+      "name": "Balai Pameran Seobok"
+    },
+    "매일올레시장 7번입구": {
+      "name": "Pasar Maeil Olle Pintu Masuk 7"
+    },
+    "제주은행": {
+      "name": "Jeju Bank"
+    },
+    "천지연폭포(종점)": {
+      "name": "Air Terjun Cheon-ji-yeon (Halte Terakhir)"
+    },
+    "외돌개": {
+      "name": "Oedolgae"
+    },
+    "제주국제컨벤션센터 중문대포해안주상절리대": {
+      "name": "Jeju International Convention Center, Jusangjeolli"
+    },
+    "동백동산": {
+      "name": "Dongbaek Dongsan"
+    },
+    "오설록": {
+      "name": "OSulloc"
+    }
+  }
+}
