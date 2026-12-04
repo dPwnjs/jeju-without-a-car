@@ -58,7 +58,8 @@
 - ⏳ 사용자 확인: 본인 메일로 로그인 메일이 오는지(기본 메일 서버 제한), 맞는 본인 키 넣기.
 - ✅ 3번(2026-12-04): 앱은 딥링크 대신 **메일 속 6자리 코드**(사용자 선택). 서버 `POST /auth/verify`(7cba3ab, 배포됨) · Supabase 코드 길이 6. 앱 `auth.dart` · `chat.dart` · `AuthController`(+`SecretStore`, `flutter_secure_storage` 설치 승인) · `ChatLogin` · `ChatKeyForm` · 새 문구 `app.chat.*` 9개 × 10개 언어(번역 → 독립 검토 워크플로). 검토 워크플로가 찾은 "키 칸 취소 안 됨"을 웹 · 앱 모두 고침. flutter test 118 · 웹으로 빌드해 실제 코드 로그인 → 답 확인.
 - ⏳ **메일에 코드가 아직 안 보임**: 무료 등급 + 기본 메일 서버는 메일 양식을 못 바꿈(`entitlement_required`). 사용자가 SMTP 를 연결하면 → 내가 관리 API 로 magic link · confirmation 양식에 `{{ .Token }}` 넣기(문구는 이번 세션에서 만든 것: "Or enter this code in the app: …").
-- ⏳ 실제 iPhone · 시뮬레이터에서 앱 챗봇 확인(키체인 저장 포함).
+- ✅ iOS 시뮬레이터 확인(2026-12-04): 로그인 · 무료 3번 · 키 칸 · 다시 켜도 로그인 유지. ⏳ 실제 iPhone 은 SMTP 연결 뒤.
+- 눈에 띈 것(안 고침): 아래 탭 "제주에 대해 물어보세요" 이름이 두 줄로 넘침(한국어).
 - 알게 된 것: `mn` · `zh-Hant` 에는 다른 `app.*` 문구가 없음(영어로 나옴) — 이번에 손대지 않음.
 사용자가 고른 것: 로그인 = Supabase Auth **이메일 링크 먼저, Google 은 뒤에 더함** · 무료 = **계정마다 평생 3번** · 본인 키 = **그 기기에만 저장**(브라우저 localStorage / 폰), 질문 때만 헤더로 서버에 보내고 서버는 저장 · 기록 안 함.
 단위(하나씩 테스트 → 확인 → 커밋 · 푸시):
