@@ -60,3 +60,10 @@ bool looksLikeCode(String code) {
   final c = normalizeCode(code);
   return c.length >= 6 && c.length <= 10;
 }
+
+/// 계정 삭제 실패 → 보여 줄 문구. 서버에 못 닿음 / 로그인 만료 / 그 밖. web lib/auth.ts 의 deleteErrorKey 와 같은 규칙.
+String deleteErrorKey(int status) {
+  if (status == 0) return 'chat.error.offline';
+  if (status == 401) return 'chat.error.login';
+  return 'chat.account.failed';
+}

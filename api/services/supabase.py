@@ -88,6 +88,16 @@ class SupabaseClient:
         d = r.json()
         return {"access_token": d["access_token"], "refresh_token": d["refresh_token"], "expires_in": d.get("expires_in", 3600)}
 
+    def delete_user(self, user_id: str) -> None:
+        """회원 삭제(관리자 API, 비밀 키). chat_usage 는 auth.users 를 참조해 on delete cascade 로 같이 지워집니다."""
+        try:
+            r = httpx.delete(f"{settings.supabase_url}/auth/v1/admin/users/{user_id}", headers=_secret_headers(), timeout=TIMEOUT)
+        except httpx.HTTPError:
+            raise SupabaseError(502, "chat_failed") from None
+        # 404: 이미 지워짐 — 바라는 결과와 같으니 성공으로 봅니다(두 번 눌러도 오류가 나지 않게).
+        if r.status_code not in (200, 204, 404):
+            raise SupabaseError(502, "chat_failed")
+
     # ── 무료 횟수 ──
     def _rpc(self, name: str, body: dict):
         r = _post(f"/rest/v1/rpc/{name}", _secret_headers(), body)

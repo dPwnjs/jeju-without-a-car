@@ -62,6 +62,8 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: email.trim(), redirect_to: redirectTo, consent }),
     }),
+  /** 계정 삭제(되돌릴 수 없음). 서버가 Supabase 회원과 무료 횟수 기록을 지우고 204. */
+  deleteAccount: (token: string) => request<void>("/auth/me", { method: "DELETE", headers: authHeaders(token) }),
   refresh: (refreshToken: string) =>
     request<{ access_token: string; refresh_token: string; expires_in: number }>("/auth/refresh", {
       method: "POST",

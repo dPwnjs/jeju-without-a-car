@@ -16,6 +16,7 @@
 | `GET /chat/quota` | 남은 무료 질문 수(로그인 필요) |
 | `POST /chat/key-check` | 본인 Gemini 키가 되는지 확인(로그인 필요) |
 | `POST /auth/email` · `POST /auth/verify` · `POST /auth/refresh` | 이메일 로그인 링크 보내기(개인정보 동의 필수) · 메일 속 코드로 로그인(앱) · 로그인 연장(Supabase 를 서버가 대신 부름) |
+| `DELETE /auth/me` | 계정 삭제(로그인 필요). 되돌릴 수 없음 |
 
 ## 언어 (`lang`)
 
@@ -125,6 +126,8 @@
 - 메일에는 링크와 함께 **6자리 코드**도 들어 있습니다(Supabase 메일 양식 `{{ .Token }}`, 코드 길이 설정 6). 앱은 링크로 돌아올 수 없어서 이 코드를 씁니다.
 - `POST /auth/verify` `{ "email": "a@b.c", "code": "123456" }` → `{ "access_token", "refresh_token", "expires_in" }`. 틀리거나 만료된 코드(1시간)는 400 `code_invalid`, 너무 자주 시도하면 429 `too_many_tries`.
 - `POST /auth/refresh` `{ "refresh_token": "…" }` → `{ "access_token", "refresh_token", "expires_in" }`. 틀리면 401 `login_required`.
+- `DELETE /auth/me` (`Authorization: Bearer <access_token>` 필수) → 204. 계정 삭제: Supabase 회원(이메일 · 동의 기록)을 지우고, 무료 질문 횟수 기록(`chat_usage`)도 함께 지워집니다(`on delete cascade`). 되돌릴 수 없습니다. 개인정보 처리방침의 "계정 삭제"이자 앱 스토어(계정을 만드는 앱은 앱 안에서 삭제 가능해야 함) 조건입니다. 토큰이 틀리면 401 `login_required`, 로그인 설정이 없으면 503 `chat_unavailable`.
+  - 같은 이메일로 다시 가입하면 무료 3번이 다시 생깁니다(알고 둠: 메일 한도 · 하루 한도가 남용을 막음).
 
 ## 제주 버스정보시스템 원본 응답 ✅
 

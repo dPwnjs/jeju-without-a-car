@@ -81,6 +81,7 @@ class FakeServer {
   int refreshes = 0;
   // 지금 살아 있는 접근 토큰들(로그인 · 연장 때 생김)
   final tokens = <String>{'saved-access'};
+  var deleted = 0; // 계정 삭제 횟수
 
   Object? _chat(http.Request req) {
     final body = req.body.isEmpty ? <String, dynamic>{} : jsonDecode(req.body) as Map<String, dynamic>;
@@ -101,6 +102,12 @@ class FakeServer {
         refreshes++;
         tokens.add('access-r$refreshes');
         return {'access_token': 'access-r$refreshes', 'refresh_token': 'refresh-1', 'expires_in': 3600};
+      case '/auth/me':
+        if (req.method != 'DELETE') return null;
+        if (!authed) return const _Err(401, 'login_required');
+        deleted++;
+        tokens.remove(token);
+        return const _NoContent();
       case '/chat/quota':
         return authed ? {'free_left': freeLeft, 'free_total': 3} : const _Err(401, 'login_required');
       case '/chat/key-check':

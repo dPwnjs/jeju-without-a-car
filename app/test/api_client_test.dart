@@ -104,4 +104,16 @@ void main() {
     await expectLater(api.keyCheck('saved-access', 'AIzaWRONG-key-0123456789abcdef'),
         throwsA(isA<ApiException>().having((e) => e.detail, 'detail', 'own_key_invalid')));
   });
+
+  test('계정 삭제: DELETE /auth/me 에 로그인 토큰(204), 틀린 토큰은 401, 못 닿으면 0', () async {
+    final server = FakeServer();
+    final api = server.client();
+    await api.deleteAccount('saved-access');
+    expect((server.requests.single.method, server.requests.single.url.path), ('DELETE', '/auth/me'));
+    expect(server.requests.single.headers['Authorization'], 'Bearer saved-access');
+    expect(server.deleted, 1);
+    await expectLater(api.deleteAccount('saved-access'),
+        throwsA(isA<ApiException>().having((e) => (e.status, e.detail), 'gone', (401, 'login_required'))));
+    await expectLater(deadServer().deleteAccount('x'), throwsA(isA<ApiException>().having((e) => e.status, 'status', 0)));
+  });
 }

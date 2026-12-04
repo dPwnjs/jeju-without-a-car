@@ -1,5 +1,6 @@
 """로그인 주소 테스트. Supabase 는 가짜로 바꿉니다(진짜 메일을 보내지 않음)."""
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -28,6 +29,16 @@ class FakeAuth:
         if (email, code) != ("a@b.co", "123456"):
             raise SupabaseError(400, "code_invalid")
         return {"access_token": "a1", "refresh_token": "r1", "expires_in": 3600}
+
+    def user_id(self, token):
+        if token != "good-access":
+            raise SupabaseError(401, "login_required")
+        return "u1"
+
+    def delete_user(self, uid):
+        if self.limit:
+            raise SupabaseError(502, "chat_failed")
+        self.deleted = getattr(self, "deleted", []) + [uid]
 
     def refresh(self, token):
         if token != "good-refresh":
@@ -176,3 +187,64 @@ def test_privacy_version_matches_web_and_app():
     app = (root / "app" / "lib" / "privacy.dart").read_text(encoding="utf-8")
     assert re.search(r'PRIVACY_VERSION = "([^"]+)"', web).group(1) == V
     assert re.search(r"privacyVersion = '([^']+)'", app).group(1) == V
+
+
+# ── 계정 삭제 ──
+def test_delete_me_deletes_logged_in_user(fake):
+    r = client.delete("/auth/me", headers={"Authorization": "Bearer good-access"})
+    assert r.status_code == 204
+    assert fake.deleted == ["u1"]
+
+
+@pytest.mark.parametrize("auth", [None, "good-access", "Bearer wrong"])
+def test_delete_me_needs_login(fake, auth):
+    headers = {"Authorization": auth} if auth else {}
+    r = client.delete("/auth/me", headers=headers)
+    assert r.status_code == 401
+    assert r.json()["detail"] == "login_required"
+    assert not getattr(fake, "deleted", [])
+
+
+def test_delete_me_supabase_failure_is_502(fake):
+    fake.limit = True
+    r = client.delete("/auth/me", headers={"Authorization": "Bearer good-access"})
+    assert r.status_code == 502
+    assert r.json()["detail"] == "chat_failed"
+
+
+def test_delete_me_not_configured_is_503(fake, monkeypatch):
+    monkeypatch.setattr(settings, "supabase_url", "")
+    r = client.delete("/auth/me", headers={"Authorization": "Bearer good-access"})
+    assert r.status_code == 503
+
+
+@pytest.mark.parametrize("status,ok", [(200, True), (204, True), (404, True), (401, False), (500, False)])
+def test_real_delete_user_uses_admin_api_with_secret_key(monkeypatch, status, ok):
+    monkeypatch.setattr(settings, "supabase_url", "https://x.supabase.co")
+    monkeypatch.setattr(settings, "supabase_secret_key", "sb_secret_x")
+    seen = {}
+
+    def fake_delete(url, headers, timeout):
+        seen.update(url=url, headers=headers)
+        return httpx.Response(status)
+
+    monkeypatch.setattr(httpx, "delete", fake_delete)
+    from services.supabase import SupabaseClient
+
+    if ok:
+        SupabaseClient().delete_user("u1")
+    else:
+        with pytest.raises(SupabaseError):
+            SupabaseClient().delete_user("u1")
+    assert seen["url"] == "https://x.supabase.co/auth/v1/admin/users/u1"
+    assert seen["headers"]["apikey"] == "sb_secret_x"
+
+
+def test_cors_allows_delete_from_our_web():
+    # 화면은 다른 주소(웹)에서 부르므로 브라우저가 먼저 OPTIONS 로 묻습니다. DELETE 가 빠지면 화면에는 "연결 안 됨"으로만 보임.
+    r = client.options(
+        "/auth/me",
+        headers={"Origin": "http://localhost:3000", "Access-Control-Request-Method": "DELETE", "Access-Control-Request-Headers": "authorization"},
+    )
+    assert r.status_code == 200
+    assert "DELETE" in r.headers["access-control-allow-methods"]

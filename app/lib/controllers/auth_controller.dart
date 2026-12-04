@@ -77,6 +77,16 @@ class AuthController extends ChangeNotifier with SafeNotifier {
     await _setSession(null);
   }
 
+  /// 계정 삭제 → 성공하면 이 폰의 로그인과 본인 키도 지웁니다(서버 계정이 없어졌으니).
+  /// 실패는 ApiException 그대로 던집니다(화면이 [deleteErrorKey] 로 문구를 고름). 로그인이 없으면 401 과 같게.
+  Future<void> deleteAccount() async {
+    final token = await getToken();
+    if (token == null) throw const ApiException('login required', statusCode: 401, detail: 'login_required');
+    await _api.deleteAccount(token);
+    await _setSession(null);
+    await clearKey();
+  }
+
   /// 질문 직전에 부름: 곧 만료면 먼저 연장합니다. 로그인이 없거나 연장이 거절되면 null(다시 로그인).
   Future<String?> getToken() {
     final s = _session;

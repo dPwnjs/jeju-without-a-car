@@ -118,6 +118,14 @@ export async function getToken(): Promise<string | null> {
   return refreshing;
 }
 
+/** 계정 삭제 → 성공하면 이 기기의 로그인도 지웁니다. 실패는 ApiError 그대로 던져 화면이 문구를 고르게 합니다. */
+export async function deleteAccount(): Promise<void> {
+  const token = await getToken();
+  if (!token) throw new ApiError(401, "login required", "login_required");
+  await api.deleteAccount(token);
+  signOut();
+}
+
 export function useAuth() {
   const snap = useSyncExternalStore(subscribe, read, () => NONE);
   /** 로그인 링크 메일 보내기. 링크는 지금 보고 있는 이 주소로 돌아옵니다(서버가 우리 웹 주소인지 검사). */
@@ -125,5 +133,5 @@ export function useAuth() {
     (email: string, consent: string) => api.loginEmail(email, window.location.origin + window.location.pathname, consent),
     [],
   );
-  return { session: snap.session, arrival: snap.arrival, sendEmail, signOut, getToken };
+  return { session: snap.session, arrival: snap.arrival, sendEmail, signOut, getToken, deleteAccount };
 }

@@ -21,7 +21,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
     allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",  # 개발 중에는 localhost 의 어떤 포트든
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "DELETE"],  # DELETE: 계정 삭제(/auth/me)
     allow_headers=["*"],
 )
 

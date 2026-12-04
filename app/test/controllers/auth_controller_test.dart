@@ -89,4 +89,20 @@ void main() {
     expect(await pending, isNull);
     expect(a.signedIn, isFalse);
   });
+
+  test('계정 삭제: 성공하면 이 기기의 로그인 · 본인 키도 지움, 실패하면 그대로', () async {
+    final server = FakeServer(status: {'/auth/me': 502}, detail: {'/auth/me': 'chat_failed'});
+    final store = SecretStore.memory({sessionStoreKey: saved(now + 3600000), ownKeyStoreKey: 'k'});
+    final a = AuthController(server.client(), store, now: clock);
+    await a.load();
+    await expectLater(a.deleteAccount(), throwsA(isA<ApiException>().having((e) => e.status, 'status', 502)));
+    expect((a.signedIn, a.ownKey), (true, 'k'));
+
+    server.status = {};
+    await a.deleteAccount();
+    expect((a.signedIn, a.ownKey, server.deleted), (false, null, 1));
+    expect((await store.read(sessionStoreKey), await store.read(ownKeyStoreKey)), (null, null));
+    // 로그인이 없으면 401 과 같게(화면은 "다시 로그인")
+    await expectLater(a.deleteAccount(), throwsA(isA<ApiException>().having((e) => e.status, 'status', 401)));
+  });
 }

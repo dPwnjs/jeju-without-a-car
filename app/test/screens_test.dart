@@ -324,6 +324,32 @@ void main() {
     expect(find.text('Sign in to ask'), findsOneWidget);
   });
 
+  testWidgets('Chat 탭: 계정 삭제 — 확인 창, 취소하면 그대로, 실패 안내, 삭제하면 로그인 칸 + 알림', (tester) async {
+    final server = FakeServer(status: {'/auth/me': 502}, detail: {'/auth/me': 'chat_failed'});
+    await boot(tester, server.client());
+    await signInWithCode(tester, server);
+
+    await tester.tap(find.text('Delete account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete your account? Your email and free-question record will be erased. This can’t be undone.'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect((server.deleted, find.text('Free questions left: 3').evaluate().length), (0, 1));
+
+    await tester.tap(find.text('Delete account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('delete-account-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('Couldn’t delete your account. Please try again.'), findsOneWidget);
+
+    server.status = {};
+    await tester.tap(find.byKey(const Key('delete-account-confirm')));
+    await tester.pumpAndSettle();
+    expect(server.deleted, 1);
+    expect(find.text('Your account has been deleted.'), findsOneWidget);
+    expect(find.text('Sign in to ask'), findsOneWidget);
+  });
+
   testWidgets('Chat 탭: 무료를 다 쓰면 키 칸(취소 없음), 틀린 키는 안내, 맞는 키면 막혔던 질문을 그 키로', (tester) async {
     final server = FakeServer()..freeLeft = 0;
     await boot(tester, server.client());

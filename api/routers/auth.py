@@ -2,10 +2,11 @@
 
 import re
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Response
 
 from config import PRIVACY_VERSION, settings
 from deps import get_supabase
+from routers.chat import _user
 from schemas_chat import LoginEmail, RefreshRequest, Session, VerifyCode
 from services.supabase import SupabaseError
 
@@ -59,3 +60,14 @@ def refresh(req: RefreshRequest, sb=Depends(get_supabase)):
         return sb.refresh(req.refresh_token)
     except SupabaseError as e:
         raise HTTPException(status_code=e.status, detail=e.code) from None
+
+
+@router.delete("/me", status_code=204)
+def delete_me(authorization: str | None = Header(None), sb=Depends(get_supabase)):
+    """계정 삭제. 처리방침의 약속이자 스토어 조건(앱 안에서 계정을 지울 수 있어야 함). 무료 횟수 기록은 DB 가 함께 지움(cascade)."""
+    uid = _user(authorization, sb)
+    try:
+        sb.delete_user(uid)
+    except SupabaseError as e:
+        raise HTTPException(status_code=e.status, detail=e.code) from None
+    return Response(status_code=204)

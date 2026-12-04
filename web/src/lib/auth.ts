@@ -44,3 +44,10 @@ export function looksLikeKey(key: string): boolean {
   const k = key.trim();
   return k.length >= 20 && k.length <= 200 && /^[\x21-\x7e]+$/.test(k);
 }
+
+/** 계정 삭제 실패 → 보여 줄 문구. 서버에 못 닿음 / 로그인 만료(다시 로그인해야 지울 수 있음) / 그 밖. 앱 auth.dart 와 같은 규칙. */
+export function deleteErrorKey(status: number): "chat.error.offline" | "chat.error.login" | "chat.account.failed" {
+  if (status === 0) return "chat.error.offline";
+  if (status === 401) return "chat.error.login";
+  return "chat.account.failed";
+}

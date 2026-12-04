@@ -46,4 +46,11 @@ void main() {
     expect(looksLikeCode('12345678901'), isFalse);
     expect(looksLikeCode('abcdef'), isFalse);
   });
+
+  test('계정 삭제 실패 문구: 못 닿음 · 로그인 만료 · 그 밖', () {
+    expect(deleteErrorKey(0), 'chat.error.offline');
+    expect(deleteErrorKey(401), 'chat.error.login');
+    expect(deleteErrorKey(502), 'chat.account.failed');
+    expect(deleteErrorKey(503), 'chat.account.failed');
+  });
 }

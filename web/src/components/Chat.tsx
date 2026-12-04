@@ -3,6 +3,7 @@
 // 왼쪽 · 오른쪽 대신 시작 · 끝(end-, rounded-ee-) 속성을 써서 아랍어에서 저절로 뒤집힙니다.
 // 로그인 안 됨 → 로그인 칸, 무료 3번을 다 씀 · 키가 거절됨 → 본인 키 칸, 그 밖에는 질문 칸을 보여 줍니다.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ChatDeleteAccount } from "@/components/ChatDeleteAccount";
 import { ChatKeyForm } from "@/components/ChatKeyForm";
 import { ChatLogin } from "@/components/ChatLogin";
 import { useAuth } from "@/hooks/useAuth";
@@ -13,7 +14,7 @@ import { EXAMPLE_KEYS, MAX_MESSAGE, SHOW_COUNT_FROM, canSend } from "@/lib/chat"
 
 export function Chat() {
   const { t, lang } = useT();
-  const { session, arrival, sendEmail, signOut, getToken } = useAuth();
+  const { session, arrival, sendEmail, signOut, getToken, deleteAccount } = useAuth();
   const { ownKey, save: saveKey, clear: clearKey } = useOwnKey();
   // 로그인이 만료돼 로그인 칸으로 돌아갔는지(그 칸에 이유를 보여 줌)
   const [loginExpired, setLoginExpired] = useState(false);
@@ -27,6 +28,9 @@ export function Chat() {
   const open = openChoice ?? arrival !== null;
   const setOpen = setOpenChoice;
   const [keyFormOpen, setKeyFormOpen] = useState(false);
+  // 계정 삭제: 확인 칸이 열렸는지 · 방금 지웠는지(로그인 칸에 알림)
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [accountDeleted, setAccountDeleted] = useState(false);
   const [input, setInput] = useState("");
   const signedIn = session !== null;
   const endRef = useRef<HTMLDivElement>(null);
@@ -48,7 +52,7 @@ export function Chat() {
   // 무료를 다 썼거나 키가 거절됐으면(본인 키 없음) 질문 칸 대신 키 칸.
   const usedUp = !ownKey && state.freeLeft === 0;
   const showKeyForm = signedIn && (keyFormOpen || usedUp || (!ownKey && state.errorAction === "key"));
-  const loginNotice = arrival === "expired" ? "chat.login.expired" : loginExpired ? "chat.error.login" : null;
+  const loginNotice = accountDeleted ? "chat.account.deleted" : arrival === "expired" ? "chat.login.expired" : loginExpired ? "chat.error.login" : null;
 
   const submit = (text: string) => {
     if (send(text)) setInput("");
@@ -116,18 +120,49 @@ export function Chat() {
                   onClick={() => {
                     setLoginExpired(false);
                     setKeyFormOpen(false);
+                    setConfirmDelete(false);
+                    setAccountDeleted(false);
                     signOut();
                   }}
                   className="underline hover:no-underline"
                 >
                   {t("chat.signOut")}
                 </button>
+                {!confirmDelete && (
+                  <button type="button" onClick={() => setConfirmDelete(true)} className="underline hover:no-underline">
+                    {t("chat.account.delete")}
+                  </button>
+                )}
               </span>
             </div>
           )}
 
           <div className="min-h-[220px] flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
-            {!signedIn && <ChatLogin sendEmail={sendEmail} notice={loginNotice} />}
+            {!signedIn && (
+              <ChatLogin
+                sendEmail={(email, consent) => {
+                  // 다시 가입하려는 것이니 "삭제했어요" 알림은 지난 일
+                  setAccountDeleted(false);
+                  return sendEmail(email, consent);
+                }}
+                notice={loginNotice}
+              />
+            )}
+
+            {signedIn && confirmDelete && (
+              <ChatDeleteAccount
+                deleteAccount={deleteAccount}
+                onCancel={() => setConfirmDelete(false)}
+                onDeleted={() => {
+                  // 서버의 계정이 사라졌으니 이 기기에 둔 본인 키도 함께 지웁니다.
+                  clearKey();
+                  setKeyFormOpen(false);
+                  setLoginExpired(false);
+                  setConfirmDelete(false);
+                  setAccountDeleted(true);
+                }}
+              />
+            )}
 
             {signedIn && !showKeyForm && state.messages.length === 0 && (
               <div className="space-y-3">

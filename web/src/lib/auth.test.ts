@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REFRESH_EARLY_MS, isSession, looksLikeEmail, looksLikeKey, needsRefresh, parseAuthHash } from "./auth";
+import { REFRESH_EARLY_MS, deleteErrorKey, isSession, looksLikeEmail, looksLikeKey, needsRefresh, parseAuthHash } from "./auth";
 
 // 앱의 test/auth_test.dart 와 같은 경우입니다.
 describe("auth", () => {
@@ -37,5 +37,11 @@ describe("auth", () => {
     expect(looksLikeKey("AQ.Ab8" + "x".repeat(40))).toBe(true);
     expect(looksLikeKey("AIza" + "x".repeat(35))).toBe(true);
     for (const bad of ["short", "AIza with spaces inside the key!!", "키".repeat(30)]) expect(looksLikeKey(bad)).toBe(false);
+  });
+  it("계정 삭제 실패 문구: 못 닿음 · 로그인 만료 · 그 밖", () => {
+    expect(deleteErrorKey(0)).toBe("chat.error.offline");
+    expect(deleteErrorKey(401)).toBe("chat.error.login");
+    expect(deleteErrorKey(502)).toBe("chat.account.failed");
+    expect(deleteErrorKey(503)).toBe("chat.account.failed");
   });
 });

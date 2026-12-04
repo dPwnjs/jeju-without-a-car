@@ -87,6 +87,21 @@ class ApiClient {
   Future<Map<String, dynamic>> refresh(String refreshToken) async =>
       await _post('/auth/refresh', body: jsonEncode({'refresh_token': refreshToken})) as Map<String, dynamic>;
 
+  /// 계정 삭제(되돌릴 수 없음) → 204. 토큰이 틀리면 401 login_required.
+  Future<void> deleteAccount(String token) async {
+    final http.Response response;
+    try {
+      response = await _client
+          .delete(Uri.parse('$baseUrl/auth/me'), headers: {'Accept': 'application/json', ..._auth(token, null)})
+          .timeout(const Duration(seconds: 30));
+    } catch (_) {
+      throw const ApiException('Can\'t reach the server. Please try again in a moment.');
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException('The server answered ${response.statusCode}.', statusCode: response.statusCode, detail: _detail(response));
+    }
+  }
+
   Map<String, String> _auth(String token, String? ownKey) =>
       {'Authorization': 'Bearer $token', if (ownKey != null) 'X-Gemini-Key': ownKey};
 

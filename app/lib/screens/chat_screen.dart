@@ -10,6 +10,7 @@ import '../models/place.dart';
 import '../theme.dart';
 import '../widgets/chat_key_form.dart';
 import '../widgets/chat_login.dart';
+import '../widgets/delete_account_dialog.dart';
 import '../widgets/state_views.dart';
 
 /// 챗봇 탭(web components/Chat.tsx 와 같은 기능 · 문구).
@@ -26,6 +27,8 @@ class _ChatScreenState extends State<ChatScreen> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   var _keyFormOpen = false;
+  // 방금 계정을 지웠는지(로그인 칸에 알림)
+  var _accountDeleted = false;
   AuthController? _auth;
   var _wasSignedIn = false;
   var _lastCount = -1;
@@ -44,7 +47,10 @@ class _ChatScreenState extends State<ChatScreen> {
   /// 로그인한 순간(앱을 켤 때 저장된 로그인 포함) 남은 무료 횟수를 받아 옵니다.
   void _onAuth() {
     final signedIn = _auth!.signedIn;
-    if (signedIn && !_wasSignedIn) AppScope.of(context).chat.loadQuota();
+    if (signedIn && !_wasSignedIn) {
+      AppScope.of(context).chat.loadQuota();
+      _accountDeleted = false; // 다시 로그인했으면 "삭제했어요" 알림은 지난 일
+    }
     _wasSignedIn = signedIn;
   }
 
@@ -108,9 +114,21 @@ class _ChatScreenState extends State<ChatScreen> {
                   onUseKey: () => setState(() => _keyFormOpen = true),
                   onRemoveKey: auth.clearKey,
                   onSignOut: () {
-                    setState(() => _keyFormOpen = false);
+                    setState(() {
+                      _keyFormOpen = false;
+                      _accountDeleted = false;
+                    });
                     chat.resetAccount();
                     auth.signOut();
+                  },
+                  onDeleteAccount: () async {
+                    if (!await confirmDeleteAccount(context, auth.deleteAccount)) return;
+                    if (!mounted) return;
+                    setState(() {
+                      _keyFormOpen = false;
+                      _accountDeleted = true;
+                    });
+                    chat.resetAccount();
                   },
                 ),
                 Expanded(
@@ -123,7 +141,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       else if (!signedIn)
                         ChatLogin(
                           auth: auth,
-                          notice: chat.loginExpired ? 'chat.error.login' : null,
+                          notice: _accountDeleted ? 'chat.account.deleted' : chat.loginExpired ? 'chat.error.login' : null,
                           onSignedIn: chat.resetAccount,
                         ),
                       if (signedIn && !showKeyForm && chat.messages.isEmpty) ...[
@@ -231,6 +249,7 @@ class _AccountBar extends StatelessWidget {
     required this.onUseKey,
     required this.onRemoveKey,
     required this.onSignOut,
+    required this.onDeleteAccount,
   });
   final bool ownKey;
   final int? freeLeft;
@@ -238,6 +257,7 @@ class _AccountBar extends StatelessWidget {
   final VoidCallback onUseKey;
   final VoidCallback onRemoveKey;
   final VoidCallback onSignOut;
+  final VoidCallback onDeleteAccount;
 
   @override
   Widget build(BuildContext context) {
@@ -261,6 +281,7 @@ class _AccountBar extends StatelessWidget {
             children: [
               if (ownKey) link('chat.key.remove', onRemoveKey) else if (showUseKey) link('chat.key.use', onUseKey),
               link('chat.signOut', onSignOut),
+              link('chat.account.delete', onDeleteAccount),
             ],
           ),
         ],
