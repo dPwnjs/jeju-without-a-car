@@ -25,10 +25,29 @@ export function historyForRequest(messages: ChatMessage[]): ChatMessage[] {
   return messages.slice(-MAX_HISTORY);
 }
 
-/** 서버 상태 번호 → 오류 문구 키. 0 은 서버에 닿지 못함. */
-export function chatErrorKey(status: number): MessageKey {
+/** 서버가 돌려준 상태 번호 · detail(docs/api.md 챗봇 표) → 오류 문구 키. 0 은 서버에 닿지 못함. */
+export function chatErrorKey(status: number, detail?: string | null): MessageKey {
   if (status === 0) return "chat.error.offline";
+  switch (detail) {
+    case "login_required":
+      return "chat.error.login";
+    case "free_used_up":
+      return "chat.key.title";
+    case "own_key_invalid":
+      return "chat.key.invalid";
+    case "too_fast":
+      return "chat.error.tooFast";
+    case "daily_limit":
+      return "chat.error.dailyLimit";
+  }
   if (status === 503) return "chat.error.unavailable";
   if (status === 429) return "chat.error.busy";
   return "chat.error.failed";
+}
+
+/** 이 오류 뒤에 화면이 할 일: 다시 로그인 · 본인 키 넣기 · 그냥 다시 시도. */
+export function chatErrorAction(detail?: string | null): "login" | "key" | "retry" {
+  if (detail === "login_required") return "login";
+  if (detail === "free_used_up" || detail === "own_key_invalid") return "key";
+  return "retry";
 }

@@ -1,16 +1,34 @@
 "use client";
 // 챗봇: 오른쪽 아래(아랍어는 왼쪽 아래) 떠 있는 단추 → 폰에서는 아래에서 올라오는 창, 넓은 화면에서는 작은 창.
 // 왼쪽 · 오른쪽 대신 시작 · 끝(end-, rounded-ee-) 속성을 써서 아랍어에서 저절로 뒤집힙니다.
-import { useEffect, useRef, useState } from "react";
+// 로그인 안 됨 → 로그인 칸, 무료 3번을 다 씀 · 키가 거절됨 → 본인 키 칸, 그 밖에는 질문 칸을 보여 줍니다.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChatKeyForm } from "@/components/ChatKeyForm";
+import { ChatLogin } from "@/components/ChatLogin";
+import { useAuth } from "@/hooks/useAuth";
 import { useChat } from "@/hooks/useChat";
 import { useT } from "@/hooks/useLanguage";
+import { useOwnKey } from "@/hooks/useOwnKey";
 import { EXAMPLE_KEYS, MAX_MESSAGE, SHOW_COUNT_FROM, canSend } from "@/lib/chat";
 
 export function Chat() {
   const { t, lang } = useT();
-  const { state, send, retry } = useChat(lang);
-  const [open, setOpen] = useState(false);
+  const { session, arrival, sendEmail, signOut, getToken } = useAuth();
+  const { ownKey, save: saveKey, clear: clearKey } = useOwnKey();
+  // 로그인이 만료돼 로그인 칸으로 돌아갔는지(그 칸에 이유를 보여 줌)
+  const [loginExpired, setLoginExpired] = useState(false);
+  const onLoginExpired = useCallback(() => {
+    setLoginExpired(true);
+    signOut();
+  }, [signOut]);
+  const { state, send, retry, loadQuota } = useChat(lang, { getToken, ownKey, onLoginExpired, onBadKey: clearKey });
+  // 사람이 열고 닫은 것이 우선. 아직 손대지 않았으면, 로그인 링크를 누르고 막 돌아온 경우에만 열어 둡니다.
+  const [openChoice, setOpenChoice] = useState<boolean | null>(null);
+  const open = openChoice ?? arrival !== null;
+  const setOpen = setOpenChoice;
+  const [keyFormOpen, setKeyFormOpen] = useState(false);
   const [input, setInput] = useState("");
+  const signedIn = session !== null;
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -21,6 +39,16 @@ export function Chat() {
   useEffect(() => {
     if (open) inputRef.current?.focus();
   }, [open]);
+
+  // 창을 열 때 · 로그인한 직후 남은 무료 횟수를 서버에서 받아 옵니다.
+  useEffect(() => {
+    if (open && signedIn) void loadQuota();
+  }, [open, signedIn, loadQuota]);
+
+  // 무료를 다 썼거나 키가 거절됐으면(본인 키 없음) 질문 칸 대신 키 칸.
+  const usedUp = !ownKey && state.freeLeft === 0;
+  const showKeyForm = signedIn && (keyFormOpen || usedUp || (!ownKey && state.errorAction === "key"));
+  const loginNotice = arrival === "expired" ? "chat.login.expired" : loginExpired ? "chat.error.login" : null;
 
   const submit = (text: string) => {
     if (send(text)) setInput("");
@@ -66,8 +94,42 @@ export function Chat() {
             </button>
           </div>
 
+          {signedIn && (
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line px-4 py-2 text-xs text-stone">
+              <span>
+                {ownKey ? t("chat.ownKeyOn") : typeof state.freeLeft === "number" ? t("chat.freeLeft", { n: state.freeLeft }) : "\u00a0"}
+              </span>
+              <span className="flex gap-3">
+                {ownKey ? (
+                  <button type="button" onClick={clearKey} className="underline hover:no-underline">
+                    {t("chat.key.remove")}
+                  </button>
+                ) : (
+                  !showKeyForm && (
+                    <button type="button" onClick={() => setKeyFormOpen(true)} className="underline hover:no-underline">
+                      {t("chat.key.use")}
+                    </button>
+                  )
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginExpired(false);
+                    setKeyFormOpen(false);
+                    signOut();
+                  }}
+                  className="underline hover:no-underline"
+                >
+                  {t("chat.signOut")}
+                </button>
+              </span>
+            </div>
+          )}
+
           <div className="min-h-[220px] flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
-            {state.messages.length === 0 && (
+            {!signedIn && <ChatLogin sendEmail={sendEmail} notice={loginNotice} />}
+
+            {signedIn && !showKeyForm && state.messages.length === 0 && (
               <div className="space-y-3">
                 <p className="text-sm text-stone">{t("chat.empty")}</p>
                 <ul className="space-y-2">
@@ -108,10 +170,11 @@ export function Chat() {
               </div>
             )}
 
-            {state.errorKey && (
+            {/* 로그인 · 키 오류는 아래 로그인 칸 · 키 칸이 안내하므로 여기서는 "다시 시도"할 오류만 */}
+            {signedIn && state.errorKey && state.errorAction === "retry" && (
               <div className="flex items-center justify-between gap-3 rounded-xl border border-tangerine bg-paper px-3 py-2 text-sm text-basalt" role="alert">
                 <span>{t(state.errorKey)}</span>
-                <button type="button" onClick={retry} className="shrink-0 font-semibold underline hover:no-underline">
+                <button type="button" onClick={() => retry()} className="shrink-0 font-semibold underline hover:no-underline">
                   {t("state.tryAgain")}
                 </button>
               </div>
@@ -119,47 +182,65 @@ export function Chat() {
             <div ref={endRef} />
           </div>
 
-          <p className="border-t border-line px-4 py-2 text-center text-[11px] text-stone">{t("chat.privacy")}</p>
+          {showKeyForm && (
+            <ChatKeyForm
+              getToken={getToken}
+              usedUp={usedUp}
+              initialError={state.errorKey === "chat.key.invalid" ? "chat.key.invalid" : null}
+              onLoginExpired={onLoginExpired}
+              onCancel={usedUp ? null : () => setKeyFormOpen(false)}
+              onSaved={(k) => {
+                saveKey(k);
+                setKeyFormOpen(false);
+                // 키 때문에 막혔던 질문은 새 키로 바로 다시 보냄
+                if (state.errorAction === "key") retry(k);
+              }}
+            />
+          )}
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              submit(input);
-            }}
-            className="border-t border-line p-3"
-          >
-            <div className="flex items-end gap-2">
-              <textarea
-                ref={inputRef}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  // Enter 는 보내기, Shift+Enter 는 줄 바꿈(일본어 · 중국어 입력기에서 글자를 고르는 Enter 는 빼고)
-                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    submit(input);
-                  }
-                }}
-                placeholder={t("chat.placeholder")}
-                aria-label={t("chat.placeholder")}
-                maxLength={MAX_MESSAGE + 50}
-                rows={1}
-                dir="auto"
-                className="max-h-28 min-h-[40px] flex-1 resize-none rounded-lg border border-line bg-mist px-3 py-2 text-sm text-basalt focus:outline-none focus:ring-2 focus:ring-tangerine"
-                autoComplete="off"
-              />
-              <button
-                type="submit"
-                disabled={!canSend(input, state.busy)}
-                className="rounded-lg bg-tangerine px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {t("chat.send")}
-              </button>
-            </div>
-            {input.trim().length >= SHOW_COUNT_FROM && (
-              <p className={`mt-1 text-end text-xs ${left < 0 ? "text-tangerine font-semibold" : "text-stone"}`}>{t("chat.charsLeft", { n: left })}</p>
-            )}
-          </form>
+          {signedIn && !showKeyForm && <p className="border-t border-line px-4 py-2 text-center text-[11px] text-stone">{t("chat.privacy")}</p>}
+
+          {signedIn && !showKeyForm && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                submit(input);
+              }}
+              className="border-t border-line p-3"
+            >
+              <div className="flex items-end gap-2">
+                <textarea
+                  ref={inputRef}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    // Enter 는 보내기, Shift+Enter 는 줄 바꿈(일본어 · 중국어 입력기에서 글자를 고르는 Enter 는 빼고)
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      submit(input);
+                    }
+                  }}
+                  placeholder={t("chat.placeholder")}
+                  aria-label={t("chat.placeholder")}
+                  maxLength={MAX_MESSAGE + 50}
+                  rows={1}
+                  dir="auto"
+                  className="max-h-28 min-h-[40px] flex-1 resize-none rounded-lg border border-line bg-mist px-3 py-2 text-sm text-basalt focus:outline-none focus:ring-2 focus:ring-tangerine"
+                  autoComplete="off"
+                />
+                <button
+                  type="submit"
+                  disabled={!canSend(input, state.busy)}
+                  className="rounded-lg bg-tangerine px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {t("chat.send")}
+                </button>
+              </div>
+              {input.trim().length >= SHOW_COUNT_FROM && (
+                <p className={`mt-1 text-end text-xs ${left < 0 ? "text-tangerine font-semibold" : "text-stone"}`}>{t("chat.charsLeft", { n: left })}</p>
+              )}
+            </form>
+          )}
         </div>
       )}
     </>

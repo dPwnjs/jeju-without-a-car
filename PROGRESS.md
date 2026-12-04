@@ -49,7 +49,13 @@
 
 ## 지금 할 일 — 챗봇 2차 (계획 확정 2026-12-04)
 현재 상태: `main` 에 사용자 커밋 85a53aa(챗봇 기본형: `POST /chat` · web `Chat.tsx`/`useChat` · 앱 `chat_screen`)가 있고 **푸시 안 됨**.
-✅ 0번 끝(2026-12-04): Gemini 를 httpx REST 로(`deps.get_gemini_call`), 실패는 503/429/502 + 정해진 detail, 기본 모델 `gemini-3.5-flash-lite`(2.5 flash 404 · 3.5 flash 무료 429), 실측 1.7~5.9초 · 입력 약 2,200토큰. 잘못 커밋된 파일 뺌. ✅ 1번 끝(2026-12-04): 웹 `lib/chat.ts`(+test) · `useChat`(대화 하나, 실패해도 유지, 다시 시도) · `Chat.tsx`(아래 시트, 예시 3, 글자 수, 오류 문구 4종, 시작/끝 속성, 토큰 색) · 10개 언어 문구. 앱은 문구 키만 맞춤(`chat.error`→`chat.error.failed`). 다음은 2번(로그인 · 무료 3번 · 본인 키) — 사용자에게 Supabase 설정 먼저 부탁.
+✅ 0번 끝(2026-12-04): Gemini 를 httpx REST 로(`deps.get_gemini_call`), 실패는 503/429/502 + 정해진 detail, 기본 모델 `gemini-3.5-flash-lite`(2.5 flash 404 · 3.5 flash 무료 429), 실측 1.7~5.9초 · 입력 약 2,200토큰. 잘못 커밋된 파일 뺌. ✅ 1번 끝(2026-12-04): 웹 `lib/chat.ts`(+test) · `useChat`(대화 하나, 실패해도 유지, 다시 시도) · `Chat.tsx`(아래 시트, 예시 3, 글자 수, 오류 문구 4종, 시작/끝 속성, 토큰 색) · 10개 언어 문구. 앱은 문구 키만 맞춤(`chat.error`→`chat.error.failed`). 다음은 2번(로그인 · 무료 3번 · 본인 키).
+- ✅ Supabase 준비(2026-12-04, CLI 3.5 설치 · 사용자 login): 무료 2개 한도라 `jeju_test_porject`(뭄바이)를 **멈춤**(사용자 선택, 90일 안에 다시 켜야 자료 유지) → 새 프로젝트 `jeju-without-a-car`(ref `bhboyaxmiyhwjlzghubb`, 서울). `api/.env` 에 `SUPABASE_URL` · `SUPABASE_PUBLISHABLE_KEY`(sb_publishable, 웹 · 앱 공개용) · `SUPABASE_SECRET_KEY`(sb_secret, 서버만) · `SUPABASE_DB_PASSWORD`. 이메일 로그인 켬, site_url 웹 주소, 돌아올 주소 웹 · localhost:3000 · 3012. 관리 API 토큰은 키체인 "Supabase CLI"(go-keyring-base64).
+- ⚠️ 기본 메일 서버는 **로그인 메일 시간당 2통**(rate_limit_email_sent=2) — 시험용으로만. 실제 서비스 전에 SMTP(예: Resend) 연결 필요(사용자 결정).
+- ✅ 2번 서버(137b829): `supabase/migrations/..._chat_usage.sql`(begin_chat 줄 잠금) · `/auth/email` · `/auth/refresh` · `/chat/quota` · `/chat/key-check`. Vercel 서버 프로젝트에 SUPABASE_* 3개 넣음(2026-12-04).
+- ✅ 2번 웹(2026-12-04): `lib/auth.ts`(+test) · `hooks/useAuth`(로그인 토큰은 localStorage `chat.session`, # 읽고 지움, 만료 1분 전 연장) · `hooks/useOwnKey`(`chat.ownKey`) · `ChatLogin` · `ChatKeyForm` · 문구 28개 × 10개 언어. 브라우저로 로그인 → 3번 → 키 칸까지 확인.
+- ⏳ 사용자 확인: 본인 메일로 로그인 메일이 오는지(기본 메일 서버 제한), 맞는 본인 키 넣기.
+- 다음: 3번(앱에 같은 기능 — 로그인 링크를 앱으로 돌려받을 딥링크 필요).
 사용자가 고른 것: 로그인 = Supabase Auth **이메일 링크 먼저, Google 은 뒤에 더함** · 무료 = **계정마다 평생 3번** · 본인 키 = **그 기기에만 저장**(브라우저 localStorage / 폰), 질문 때만 헤더로 서버에 보내고 서버는 저장 · 기록 안 함.
 단위(하나씩 테스트 → 확인 → 커밋 · 푸시):
 0. 정리: Gemini 호출을 httpx REST 로(새 패키지 없음, deps.py 주입 유지), 오류 원문(`str(e)`)을 사용자에게 보이지 않게 정해진 안내로, 실수로 커밋된 `translation_result.json`(두 곳) · `web/AGENTS.md` 빼기. docs/api.md 먼저.
