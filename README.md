@@ -57,7 +57,7 @@ QR 은 `qrencode -o portfolio/qr_web.png -s 8 -m 2 "https://jeju-without-a-car.v
 |---|---|---|
 | 포트폴리오 PPT (발표용, 16:9, 12장) | [portfolio/jeju_portfolio.pptx](portfolio/jeju_portfolio.pptx) | ✅ |
 | 포트폴리오 PDF (같은 내용) | [portfolio/jeju_portfolio.pdf](portfolio/jeju_portfolio.pdf) | ✅ |
-| 기능 소개 영상 (1분 21초, iOS 시뮬레이터 녹화 · 배포 서버) — 지도 → 함덕해수욕장 → 실시간 버스 → 기사님께 보여 주기 → 여행지 → 한국어 · 아랍어(RTL) → 챗봇 동의 | [portfolio/jeju_intro.mp4](portfolio/jeju_intro.mp4) | ✅ |
+| 소개 영상 (2분 55초, 한국어 내레이션 · 자막) — 왜 만들었나(제주 외국인 관광객 숫자 · 국적 · 여행 방식, 출처 표시) → 문제 → 사용 방법 7단계(iOS 시뮬레이터 · 배포 서버) → 기대 효과 | [portfolio/jeju_intro.mp4](portfolio/jeju_intro.mp4) | ✅ |
 
 
 ## 5. 구조 그림
@@ -154,6 +154,12 @@ flutter run -d chrome --dart-define-from-file=env.json
 - Google Gemini API — 챗봇, Supabase — 로그인 · DB, Vercel — 배포
 - 강사 샘플 [lsy3709/jeju-hanbakwi](https://github.com/lsy3709/jeju-hanbakwi) — 구조 · 문서 형식
 - 여행지 소개 글 · 번역은 AI(Claude)로 만들고 검토했습니다. 원어민 검수 전입니다.
+- 소개 영상의 숫자(기사 원문에서 확인):
+  - 2025년 제주 외국인 관광객 224만 2,187명(+17.7%), 국적별 중국 70.2% · 대만 10.4% · 일본 3.7% · 미국 2.5% · 홍콩 2.2% · 싱가포르 2.1% — 제주도관광협회 집계, [헤럴드경제 2026.2.2](https://biz.heraldcorp.com/article/10667544) · [머니투데이 2026.1.31](https://www.mt.co.kr/society/2026/01/31/2026013121534332900)
+  - 외국인 개별여행객 90.1%, 택시 · 버스 이용률 30% 넘음 — 제주관광공사 「2024 제주도 방문관광객 실태조사」, [한국경제 2025.3.31](https://www.hankyung.com/article/2025033103377) · [세계일보 2025.4.1](https://www.segye.com/newsView/20250401511536)
+  - 버스를 탄 외국인 하루 평균 1,135명(2024년 8~10월 버스 QR 결제) — 제주도 분석, [세계일보 2024.12.5](https://www.segye.com/newsView/20241205514494)
+  - 구글 지도의 한국 내 길 안내 제한 — [뉴시스 2025.3.14](https://www.newsis.com/view/NISX20250314_0003099281), 네이버 지도 영어 · 중국어 · 일본어만 지원(방한 외국인 56.2% 사용) — 한국관광공사 자료, [아주경제 2024.10.9](https://www.ajunews.com/view/20241009094643618)
+  - 내레이션은 macOS 기본 음성(Reed)으로 만들었습니다.
 
 ## 문서
 

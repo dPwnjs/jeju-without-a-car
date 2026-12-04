@@ -67,7 +67,7 @@
 - ✅ 개인정보 처리방침 `/privacy`(한 · 영) · 수집 · 이용 동의(2026-12-04): 로그인 창 필수 체크, 서버가 `consent` 가 `PRIVACY_VERSION` 과 다르면 400 `consent_required`, 동의 버전 · 시각을 Supabase user_metadata 에(새 가입 때만 저장됨). 버전은 api `config.py` · web `lib/privacy.ts` · app `lib/privacy.dart` 세 곳(pytest 가 맞춰 봄).
 - ✅ ③ 계정 삭제 `DELETE /auth/me`(2026-12-04): 서버(관리자 API, cascade) · 웹 확인 칸 · 앱 확인 창. CORS 에 DELETE 더함. ⏳ 앱 시뮬레이터 화면.
 - ✅ ④ `docs/store.md`(요금 · 조건은 2026-12-04 공식 안내로 확인) · 안드로이드 release 서명(key.properties, 없으면 debug) · 처리방침 `#delete`. ✅ ⑤ README 링크.
-- ✅ 포트폴리오 PPT · PDF(632a9eb, 만든 스크립트는 scratchpad 라 다음 세션엔 없음). ✅ 소개 영상 `portfolio/jeju_intro.mp4`(1분 21초, 시뮬레이터 녹화 · 멈춘 구간 잘라냄). 다음: Discord 글 · Drive 글(사용자가 올림). ⏳ 앱에서 계정 삭제 창 확인(로그인 필요), 업로드 키(사용자), AI 답 신고 기능 필요 여부.
+- ✅ 포트폴리오 PPT · PDF(632a9eb, 만든 스크립트는 scratchpad 라 다음 세션엔 없음). ✅ 소개 영상 `portfolio/jeju_intro.mp4`(2분 55초, 남성 내레이션 Reed · 자막 · 근거 숫자 카드 · 사용 방법 7단계 · 기대 효과, 이름 안 넣음. 만든 스크립트는 scratchpad/vid 라 다음 세션엔 없음). 다음: Discord 글 · Drive 글(사용자가 올림). ⏳ 앱에서 계정 삭제 창 확인(로그인 필요), 업로드 키(사용자), AI 답 신고 기능 필요 여부.
 사용자가 고른 것: 로그인 = Supabase Auth **이메일 링크 먼저, Google 은 뒤에 더함** · 무료 = **계정마다 평생 3번** · 본인 키 = **그 기기에만 저장**(브라우저 localStorage / 폰), 질문 때만 헤더로 서버에 보내고 서버는 저장 · 기록 안 함.
 단위(하나씩 테스트 → 확인 → 커밋 · 푸시):
 0. 정리: Gemini 호출을 httpx REST 로(새 패키지 없음, deps.py 주입 유지), 오류 원문(`str(e)`)을 사용자에게 보이지 않게 정해진 안내로, 실수로 커밋된 `translation_result.json`(두 곳) · `web/AGENTS.md` 빼기. docs/api.md 먼저.
