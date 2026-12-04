@@ -1,0 +1,98 @@
+"""Supabase 를 서버가 대신 부르는 곳: 로그인(이메일 링크 · 연장 · 토큰 확인)과 챗봇 무료 횟수.
+
+- 화면은 외부 API 를 직접 부르지 않는다는 규칙(AGENTS.md) 때문에 로그인도 여기를 거칩니다.
+- 무료 횟수 표는 비밀 키(service_role)로만 고칠 수 있습니다(supabase/migrations/…_chat_usage.sql).
+- 실패는 SupabaseError(상태 번호, 정해진 코드)로만 바꿔 던집니다. Supabase 의 오류 원문은 화면에 보내지 않습니다.
+"""
+
+import httpx
+
+from config import settings
+
+TIMEOUT = 10
+
+
+class SupabaseError(Exception):
+    def __init__(self, status: int, code: str):
+        super().__init__(code)
+        self.status = status
+        self.code = code
+
+
+def _public_headers() -> dict:
+    return {"apikey": settings.supabase_publishable_key, "Content-Type": "application/json"}
+
+
+def _secret_headers() -> dict:
+    return {"apikey": settings.supabase_secret_key, "Content-Type": "application/json"}
+
+
+def _post(path: str, headers: dict, body: dict, params: dict | None = None) -> httpx.Response:
+    try:
+        return httpx.post(f"{settings.supabase_url}{path}", headers=headers, json=body, params=params, timeout=TIMEOUT)
+    except httpx.HTTPError:
+        raise SupabaseError(502, "chat_failed") from None
+
+
+class SupabaseClient:
+    """deps.get_supabase 로 주입합니다. 테스트에서는 같은 메서드를 가진 가짜로 바꿉니다."""
+
+    # ── 로그인 ──
+    def user_id(self, access_token: str) -> str:
+        """토큰이 살아 있으면 사용자 id. 아니면 401 login_required."""
+        try:
+            r = httpx.get(
+                f"{settings.supabase_url}/auth/v1/user",
+                headers={**_public_headers(), "Authorization": f"Bearer {access_token}"},
+                timeout=TIMEOUT,
+            )
+        except httpx.HTTPError:
+            raise SupabaseError(502, "chat_failed") from None
+        if r.status_code != 200:
+            raise SupabaseError(401, "login_required")
+        uid = r.json().get("id")
+        if not uid:
+            raise SupabaseError(401, "login_required")
+        return uid
+
+    def send_login_email(self, email: str, redirect_to: str) -> None:
+        r = _post("/auth/v1/otp", _public_headers(), {"email": email, "create_user": True}, {"redirect_to": redirect_to})
+        if r.status_code == 429:
+            raise SupabaseError(429, "email_rate_limit")
+        if r.status_code >= 500:
+            raise SupabaseError(502, "chat_failed")
+        if r.status_code != 200:
+            raise SupabaseError(400, "email_invalid")
+
+    def refresh(self, refresh_token: str) -> dict:
+        r = _post("/auth/v1/token", _public_headers(), {"refresh_token": refresh_token}, {"grant_type": "refresh_token"})
+        if r.status_code != 200:
+            raise SupabaseError(401, "login_required")
+        d = r.json()
+        return {"access_token": d["access_token"], "refresh_token": d["refresh_token"], "expires_in": d.get("expires_in", 3600)}
+
+    # ── 무료 횟수 ──
+    def _rpc(self, name: str, body: dict):
+        r = _post(f"/rest/v1/rpc/{name}", _secret_headers(), body)
+        if r.status_code not in (200, 204):
+            raise SupabaseError(502, "chat_failed")
+        return r.json() if r.content else None
+
+    def begin_chat(self, user_id: str, own_key: bool) -> dict:
+        """{"status": "ok"|"too_fast"|"used_up"|"daily_limit", "free_left": n}. ok 이면 무료 횟수가 이미 하나 올라가 있음."""
+        return self._rpc(
+            "begin_chat",
+            {
+                "p_user": user_id,
+                "p_own_key": own_key,
+                "p_free": settings.chat_free,
+                "p_daily": settings.chat_daily_limit,
+                "p_gap_seconds": settings.chat_gap_seconds,
+            },
+        )
+
+    def refund_chat(self, user_id: str) -> None:
+        self._rpc("refund_chat", {"p_user": user_id})
+
+    def free_used(self, user_id: str) -> int:
+        return int(self._rpc("free_used", {"p_user": user_id}) or 0)

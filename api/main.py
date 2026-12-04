@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import settings
-from routers import places, stops, system, chat
+from routers import auth, chat, places, stops, system
 
 app = FastAPI(title="Jeju Without a Car API", version="1.0.0")
 
@@ -28,4 +28,5 @@ app.add_middleware(
 app.include_router(system.router)  # /health, /status
 app.include_router(places.router)  # /places
 app.include_router(stops.router)   # /stops/nearest, /arrivals
-app.include_router(chat.router)    # /chat
+app.include_router(chat.router)    # /chat, /chat/quota, /chat/key-check
+app.include_router(auth.router)    # /auth/email, /auth/refresh

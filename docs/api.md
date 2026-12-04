@@ -12,7 +12,10 @@
 | `GET /stops/nearest?lat=&lng=&lang=` | 가장 가까운 정류장 `NearStop`. 제주 밖이면 404 |
 | `GET /arrivals?stations=id1,id2` | 정류장(최대 4곳)의 실시간 버스를 합쳐서 `Arrivals`. 버스정보 서버가 안 되면 503 |
 | `GET /arrivals/raw?station=id` | 버스정보 서버의 원본 응답 그대로 (항목 이름 확인용, 문서 화면에는 숨김) |
-| `POST /chat` | 챗봇 대화 `ChatRequest` → `{"response": ""}`. 아래 [챗봇](#챗봇-post-chat) |
+| `POST /chat` | 챗봇 대화(로그인 필요). 아래 [챗봇](#챗봇-post-chat) |
+| `GET /chat/quota` | 남은 무료 질문 수(로그인 필요) |
+| `POST /chat/key-check` | 본인 Gemini 키가 되는지 확인(로그인 필요) |
+| `POST /auth/email` · `POST /auth/refresh` | 이메일 로그인 링크 보내기 · 로그인 연장(Supabase 를 서버가 대신 부름) |
 
 ## 언어 (`lang`)
 
@@ -74,16 +77,48 @@
   "history": [ { "role": "user", "content": "Hi" }, { "role": "model", "content": "Hello!" } ] }
 ```
 
-- `message`: 1~500자. `history`: 앞 대화 최대 10개, `role` 은 `user` · `model`, 한 개 2000자까지. 넘으면 422.
-- `lang` 은 위 [언어](#언어-lang) 목록. 모르는 값은 영어로 답합니다.
-- 서버가 Gemini(`generateContent` REST)를 부릅니다. 키는 서버 환경변수 `GEMINI_API_KEY`, 모델은 `GEMINI_MODEL`(기본 `gemini-3.5-flash-lite` — 2.5 flash 는 새 사용자에게 닫힘, 3.5 flash 는 무료 한도 없음. 2026-12-04 확인). 대화는 서버에 저장하지 않습니다.
-- 성공 200 `{"response": "…"}`. 실패는 상태 번호와 정해진 `detail` 만 돌려주고, Gemini 의 오류 원문은 화면에 보내지 않습니다(키 · 내부 정보가 섞일 수 있어서). 화면은 번호를 보고 그 언어 문구를 띄웁니다.
+머리글(header)
+- `Authorization: Bearer <access_token>` — **필수**. Supabase 로그인 토큰. 서버가 Supabase 에 물어 누구인지 확인합니다.
+- `X-Gemini-Key: <키>` — 선택. 사용자 본인 Gemini 키. 있으면 무료 횟수를 쓰지 않고 이 키로 부릅니다. 서버는 **저장 · 기록하지 않고** 그 요청에만 씁니다(키는 그 기기에만 저장).
 
-| 상태 | `detail` | 뜻 |
-|---|---|---|
-| 503 | `chat_unavailable` | 서버에 키가 없음 |
-| 429 | `chat_busy` | Gemini 사용 한도를 넘음. 잠시 뒤 다시 |
-| 502 | `chat_failed` | Gemini 가 오류 · 빈 답 · 시간 초과 |
+규칙
+- `message`: 1~500자. `history`: 앞 대화 최대 10개, `role` 은 `user` · `model`, 한 개 2000자까지. 넘으면 422(로그인 · 횟수보다 먼저 막음).
+- `lang` 은 위 [언어](#언어-lang) 목록. 모르는 값은 영어로 답합니다.
+- **무료 질문은 계정마다 평생 3번**(서버 키 사용). 실패한 질문은 세지 않습니다(돌려 줌).
+- 한 사람은 **3초에 1번**까지(본인 키도). 서버 키 전체는 **하루 `CHAT_DAILY_LIMIT`번**(기본 200, 한국 시간이 아닌 UTC 날짜).
+- 횟수는 Supabase 표 `chat_usage` · `chat_daily` 에 서버만(비밀 키) 씁니다. 화면에서는 읽지도 고치지도 못합니다(RLS, 함수 실행 권한 없음). → `supabase/migrations/`
+- 서버가 Gemini(`generateContent` REST)를 부릅니다. 서버 키는 환경변수 `GEMINI_API_KEY`, 모델은 `GEMINI_MODEL`(기본 `gemini-3.5-flash-lite` — 2.5 flash 는 새 사용자에게 닫힘, 3.5 flash 는 무료 한도 없음. 2026-12-04 확인). 대화는 서버에 저장하지 않습니다.
+
+성공 200
+```json
+{ "response": "…", "free_left": 2 }
+```
+`free_left` 는 남은 무료 질문 수. 본인 키로 물었으면 `null`.
+
+실패는 상태 번호와 정해진 `detail` 만 돌려주고, Gemini 의 오류 원문은 보내지 않습니다(키 · 내부 정보가 섞일 수 있어서). 화면은 `detail` 을 보고 그 언어 문구를 띄웁니다.
+
+| 상태 | `detail` | 뜻 | 화면 |
+|---|---|---|---|
+| 401 | `login_required` | 토큰이 없거나 만료 | 로그인 창 |
+| 403 | `free_used_up` | 무료 3번을 다 씀, 본인 키 없음 | 본인 키 칸 |
+| 400 | `own_key_invalid` | 본인 키가 틀림 | 키 다시 넣기 |
+| 429 | `too_fast` | 3초 안에 또 보냄 | 잠시 뒤 |
+| 429 | `daily_limit` | 서버 키의 오늘 한도를 다 씀 | 내일 또는 본인 키 |
+| 429 | `chat_busy` | Gemini 사용 한도를 넘음(서버 키 또는 본인 키) | 잠시 뒤 |
+| 503 | `chat_unavailable` | 서버에 Gemini 키 · Supabase 설정이 없음 | |
+| 502 | `chat_failed` | Gemini 가 오류 · 빈 답 · 시간 초과 | 다시 시도 |
+
+### `GET /chat/quota`
+`Authorization` 필수 → `{ "free_left": 3, "free_total": 3 }`
+
+### `POST /chat/key-check`
+`Authorization` · `X-Gemini-Key` 필수 → 200 `{ "ok": true }`, 틀린 키는 400 `own_key_invalid`. Gemini 의 모델 목록을 한 번 불러 봅니다(질문 횟수 · 비용 없음).
+
+### 로그인 (`/auth/*`)
+화면 코드에서 외부 API 를 부르지 않는다는 규칙(AGENTS.md) 때문에, Supabase 로그인도 서버를 거칩니다.
+- `POST /auth/email` `{ "email": "a@b.c", "redirect_to": "https://…" }` → 204. Supabase 가 로그인 링크 메일을 보냅니다. `redirect_to` 는 Supabase 에 등록한 주소만 됩니다. 메일 한도를 넘으면 429 `email_rate_limit`(기본 메일 서버는 시간당 2통).
+- 링크를 누르면 `redirect_to#access_token=…&refresh_token=…&expires_in=3600` 으로 돌아옵니다. 화면이 이 값을 그 기기에 저장합니다.
+- `POST /auth/refresh` `{ "refresh_token": "…" }` → `{ "access_token", "refresh_token", "expires_in" }`. 틀리면 401 `login_required`.
 
 ## 제주 버스정보시스템 원본 응답 ✅
 

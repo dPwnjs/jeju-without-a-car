@@ -45,10 +45,11 @@ Places:
 class ChatError(Exception):
     """화면에 보낼 상태 번호와 정해진 코드. 오류 원문은 담지 않습니다."""
 
-    def __init__(self, status: int, code: str):
+    def __init__(self, status: int, code: str, upstream: int | None = None):
         super().__init__(code)
         self.status = status
         self.code = code
+        self.upstream = upstream  # Gemini 가 돌려준 상태 번호(본인 키가 틀렸는지 가릴 때 씀)
 
 
 # (api_key, model, payload) → Gemini 응답 JSON. 테스트에서는 가짜로 바꿉니다.
@@ -67,10 +68,37 @@ def call_gemini(api_key: str, model: str, payload: dict) -> dict:
     except httpx.HTTPError:
         raise ChatError(502, "chat_failed") from None
     if r.status_code == 429:
+        raise ChatError(429, "chat_busy", upstream=429)
+    if r.status_code != 200:
+        raise ChatError(502, "chat_failed", upstream=r.status_code)
+    return r.json()
+
+
+# 본인 키가 틀렸거나 막혔을 때 Gemini 가 돌려주는 상태 번호
+BAD_KEY_STATUSES = (400, 401, 403)
+
+
+def check_key(api_key: str) -> None:
+    """키로 모델 목록을 한 번 불러 봅니다(질문이 아니라 비용 없음). 틀리면 ChatError(400, own_key_invalid)."""
+    try:
+        r = httpx.get(GEMINI_URL.split("/models/")[0] + "/models", headers={"x-goog-api-key": api_key}, params={"pageSize": 1}, timeout=15)
+    except httpx.HTTPError:
+        raise ChatError(502, "chat_failed") from None
+    if r.status_code in BAD_KEY_STATUSES:
+        raise ChatError(400, "own_key_invalid")
+    if r.status_code == 429:
         raise ChatError(429, "chat_busy")
     if r.status_code != 200:
         raise ChatError(502, "chat_failed")
-    return r.json()
+
+
+def looks_like_key(key: str) -> bool:
+    """모양만 봅니다(진짜인지는 check_key). 머리글에 이상한 값이 실려 오는 것을 막으려는 것."""
+    return 20 <= len(key) <= 200 and key.isascii() and not any(c.isspace() for c in key)
+
+
+def server_key() -> str:
+    return os.getenv("GEMINI_API_KEY", "").strip()
 
 
 def places_text() -> str:
@@ -112,9 +140,16 @@ def reply_text(data: dict) -> str:
     return text
 
 
-def answer(message: str, history: list[dict], lang: str, call: GeminiCall) -> str:
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+def answer(message: str, history: list[dict], lang: str, call: GeminiCall, own_key: str | None = None) -> str:
+    """own_key 가 있으면 사용자 본인 키로, 없으면 서버 키로 부릅니다."""
+    api_key = own_key or server_key()
     if not api_key:
         raise ChatError(503, "chat_unavailable")
     model = os.getenv("GEMINI_MODEL", "").strip() or DEFAULT_MODEL
-    return reply_text(call(api_key, model, build_payload(message, history, lang, model)))
+    try:
+        data = call(api_key, model, build_payload(message, history, lang, model))
+    except ChatError as e:
+        if own_key and e.upstream in BAD_KEY_STATUSES:
+            raise ChatError(400, "own_key_invalid") from None
+        raise
+    return reply_text(data)

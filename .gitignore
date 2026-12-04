@@ -22,3 +22,6 @@ tmp_video/
 
 # next dev 가 저절로 만드는 파일(커밋하지 않음)
 web/AGENTS.md
+# Supabase CLI 가 만드는 임시 폴더
+supabase/.temp/
+api/supabase/

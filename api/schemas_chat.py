@@ -19,3 +19,25 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     response: str = Field(..., description="챗봇 답변")
+    free_left: int | None = Field(None, description="남은 무료 질문 수. 본인 키로 물었으면 null")
+
+
+class Quota(BaseModel):
+    free_left: int
+    free_total: int
+
+
+class LoginEmail(BaseModel):
+    # 이메일 모양은 Supabase 가 다시 확인합니다. 여기서는 길이만(긴 값으로 메일 서버를 괴롭히지 않게).
+    email: str = Field(..., min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    redirect_to: str = Field(..., max_length=500)
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str = Field(..., min_length=1, max_length=500)
+
+
+class Session(BaseModel):
+    access_token: str
+    refresh_token: str
+    expires_in: int
