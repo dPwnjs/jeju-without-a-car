@@ -140,5 +140,15 @@
   "chat.key.invalid": "このキーは使えませんでした。確認してもう一度お試しください。",
   "chat.error.tooFast": "質問のペースが速すぎます。数秒待ってからもう一度お試しください。",
   "chat.error.dailyLimit": "今日の共有無料枠は使い切りました。明日もう一度お試しいただくか、自分のキーを追加してください。",
-  "chat.error.login": "ログインの有効期限が切れました。もう一度ログインしてください。"
+  "chat.error.login": "ログインの有効期限が切れました。もう一度ログインしてください。",
+
+  "app.chat.login.why": "1アカウントにつき3回まで無料で質問できます。メールアドレスでログインしてください。6桁のコードをお送りするので、パスワードは不要です。",
+  "app.chat.login.send": "コードを送信",
+  "app.chat.login.sent": "{email} に6桁のコードを送りました。下に入力してください。コードの有効期限は1時間です。",
+  "app.chat.code.label": "6桁のコード",
+  "app.chat.code.verify": "ログイン",
+  "app.chat.code.checking": "確認中…",
+  "app.chat.code.invalid": "コードが正しくないか、有効期限が切れています。確認するか、新しいコードを送信してください。",
+  "app.chat.code.tooMany": "試行回数が多すぎます。しばらく待ってからもう一度お試しください。",
+  "app.chat.code.resend": "新しいコードを送信"
 }

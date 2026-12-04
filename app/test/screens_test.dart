@@ -237,4 +237,160 @@ void main() {
     expect(find.textContaining('pok'), findsNothing);
     expect(find.textContaining('suh'), findsNothing);
   });
+
+  // ── 챗봇(web components/Chat.tsx 와 같은 흐름, 앱은 링크 대신 메일 속 6자리 코드) ──
+  Finder chatTab() => find.descendant(of: find.byType(NavigationBar), matching: find.text('Ask about Jeju'));
+
+  Future<void> signInWithCode(WidgetTester tester, FakeServer server) async {
+    await tester.tap(chatTab());
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in to ask'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('chat-login-email')), 'bad');
+    await tester.pump(); // 글자에 따라 단추가 켜지도록 다시 그림
+    await tester.tap(find.text('Send code'));
+    await tester.pumpAndSettle();
+    expect(find.text('That email address doesn’t look right.'), findsOneWidget);
+    expect(server.emails, isEmpty);
+    await tester.enterText(find.byKey(const ValueKey('chat-login-email')), 'a@b.co');
+    await tester.pump(); // 글자에 따라 단추가 켜지도록 다시 그림
+    await tester.tap(find.text('Send code'));
+    await tester.pumpAndSettle();
+    expect(server.emails, ['a@b.co']);
+    expect(find.textContaining('We sent a 6-digit code to a@b.co'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('chat-login-code')), '000000');
+    await tester.pump(); // 글자에 따라 단추가 켜지도록 다시 그림
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('That code is wrong or has expired. Check it, or send a new code.'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('chat-login-code')), FakeServer.goodCode);
+    await tester.pump(); // 글자에 따라 단추가 켜지도록 다시 그림
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Chat 탭: 이메일 → 메일 속 코드로 로그인 → 남은 무료 3번 · 예시 질문 → 답 · 로그아웃', (tester) async {
+    final server = FakeServer();
+    await boot(tester, server.client());
+    await signInWithCode(tester, server);
+    expect(find.text('Free questions left: 3'), findsOneWidget);
+    expect(find.text('Which places can I reach by bus from Jeju City?'), findsOneWidget);
+
+    await tester.tap(find.text('Where do I get off for Seongsan Ilchulbong?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Answer to: Where do I get off for Seongsan Ilchulbong? [en]'), findsOneWidget);
+    expect(find.text('Free questions left: 2'), findsOneWidget);
+    expect(find.text('Which places can I reach by bus from Jeju City?'), findsNothing); // 예시는 대화 전에만
+
+    await tester.enterText(find.byKey(const ValueKey('chat-input')), 'And then?');
+
+    await tester.pump(); // 글자에 따라 단추가 켜지도록 다시 그림
+    await tester.tap(find.text('Send'));
+    await tester.pumpAndSettle();
+    expect(find.text('Answer to: And then? [en]'), findsOneWidget);
+
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in to ask'), findsOneWidget);
+  });
+
+  testWidgets('Chat 탭: 무료를 다 쓰면 키 칸(취소 없음), 틀린 키는 안내, 맞는 키면 막혔던 질문을 그 키로', (tester) async {
+    final server = FakeServer()..freeLeft = 0;
+    await boot(tester, server.client());
+    await signInWithCode(tester, server);
+    expect(find.text('You’ve used your 3 free questions'), findsOneWidget);
+    expect(find.text('Cancel'), findsNothing);
+    expect(find.byKey(const ValueKey('chat-input')), findsNothing);
+
+    await tester.enterText(find.byKey(const ValueKey('chat-own-key')), 'AIzaWRONG-key-0123456789abcdef');
+
+    await tester.pump(); // 글자에 따라 단추가 켜지도록 다시 그림
+    await tester.tap(find.text('Check and save'));
+    await tester.pumpAndSettle();
+    expect(find.text('That key didn’t work. Check it and try again.'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const ValueKey('chat-own-key')), FakeServer.goodKey);
+
+    await tester.pump(); // 글자에 따라 단추가 켜지도록 다시 그림
+    await tester.tap(find.text('Check and save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Using your own Gemini key'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('chat-input')), 'q');
+    await tester.pump(); // 글자에 따라 단추가 켜지도록 다시 그림
+    await tester.tap(find.text('Send'));
+    await tester.pumpAndSettle();
+    expect(find.text('Answer (own key) to: q [en]'), findsOneWidget);
+    // 본인 키는 헤더로만(본문에 없음)
+    final chatReq = server.requests.lastWhere((r) => r.url.path == '/chat');
+    expect(chatReq.headers['X-Gemini-Key'], FakeServer.goodKey);
+    expect(chatReq.body, isNot(contains(FakeServer.goodKey)));
+  });
+
+  testWidgets('Chat 탭: 서버가 바쁘면 다시 시도, 대화는 남음', (tester) async {
+    final server = FakeServer();
+    await boot(tester, server.client());
+    await signInWithCode(tester, server);
+    server.status = {'/chat': 502};
+    server.detail = {'/chat': 'chat_failed'};
+    await tester.enterText(find.byKey(const ValueKey('chat-input')), 'q1');
+    await tester.pump(); // 글자에 따라 단추가 켜지도록 다시 그림
+    await tester.tap(find.text('Send'));
+    await tester.pumpAndSettle();
+    expect(find.text('q1'), findsOneWidget);
+    expect(find.text('Couldn’t get an answer. Please try again.'), findsOneWidget);
+    server.status = {};
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('q1'), findsOneWidget); // 같은 질문이 두 번 생기지 않음
+    expect(find.text('Answer to: q1 [en]'), findsOneWidget);
+  });
+
+  testWidgets('Chat 탭 아랍어: 내 질문은 끝(왼쪽), 답은 시작(오른쪽), 문구는 아랍어', (tester) async {
+    final server = FakeServer();
+    await boot(tester, server.client(), deviceLangs: const ['ar']);
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.byIcon(Icons.chat_outlined)));
+    await tester.pumpAndSettle();
+    expect(find.text('أرسل الرمز'), findsOneWidget); // Send code
+    await tester.enterText(find.byKey(const ValueKey('chat-login-email')), 'a@b.co');
+    await tester.pump(); // 글자에 따라 단추가 켜지도록 다시 그림
+    await tester.tap(find.text('أرسل الرمز'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('chat-login-code')), FakeServer.goodCode);
+    await tester.pump(); // 글자에 따라 단추가 켜지도록 다시 그림
+    await tester.tap(find.text('تسجيل الدخول'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('chat-input')), 'q');
+    await tester.pump(); // 글자에 따라 단추가 켜지도록 다시 그림
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    final mine = tester.getCenter(find.text('q'));
+    final answer = tester.getCenter(find.text('Answer to: q [ar]'));
+    expect(mine.dx, lessThan(answer.dx));
+  });
+
+  testWidgets('Chat 탭: 저장한 키가 거절되면 키 칸, 무료가 남았으면 취소로 질문 칸에 돌아감', (tester) async {
+    final server = FakeServer();
+    await boot(tester, server.client());
+    await signInWithCode(tester, server);
+    // 키 넣기 → 저장(서버 확인 통과) → 그 키가 나중에 막힌 상황을 흉내
+    await tester.tap(find.text('Use my own key'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('chat-own-key')), FakeServer.goodKey);
+    await tester.pump();
+    await tester.tap(find.text('Check and save'));
+    await tester.pumpAndSettle();
+    server.status = {'/chat': 400};
+    server.detail = {'/chat': 'own_key_invalid'};
+    await tester.enterText(find.byKey(const ValueKey('chat-input')), 'q');
+    await tester.pump();
+    await tester.tap(find.text('Send'));
+    await tester.pumpAndSettle();
+    expect(find.text('That key didn’t work. Check it and try again.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('chat-input')), findsNothing);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('chat-own-key')), findsNothing);
+    expect(find.byKey(const ValueKey('chat-input')), findsOneWidget);
+    expect(find.text('Free questions left: 3'), findsOneWidget);
+  });
 }

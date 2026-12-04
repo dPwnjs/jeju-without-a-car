@@ -90,5 +90,8 @@ export function useChat(lang: Lang, auth: ChatAuth) {
     void ask(last.content, state.messages.slice(0, -1), keyNow ?? ownKey);
   }, [ask, state.errorKey, state.messages, ownKey]);
 
-  return { state, send, retry, loadQuota };
+  /** 키 칸에서 취소: 키 오류를 지워 질문 칸으로 돌아감(무료가 남았으면 그대로 물을 수 있게). */
+  const dismissError = useCallback(() => setState((s) => ({ ...s, errorKey: null, errorAction: null })), []);
+
+  return { state, send, retry, loadQuota, dismissError };
 }

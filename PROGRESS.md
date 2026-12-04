@@ -56,7 +56,10 @@
 - ✅ 2번 웹(2026-12-04): `lib/auth.ts`(+test) · `hooks/useAuth`(로그인 토큰은 localStorage `chat.session`, # 읽고 지움, 만료 1분 전 연장) · `hooks/useOwnKey`(`chat.ownKey`) · `ChatLogin` · `ChatKeyForm` · 문구 28개 × 10개 언어. 브라우저로 로그인 → 3번 → 키 칸까지 확인.
 - ✅ 배포(1fe4b53): 서버 · 웹 모두 실측 통과.
 - ⏳ 사용자 확인: 본인 메일로 로그인 메일이 오는지(기본 메일 서버 제한), 맞는 본인 키 넣기.
-- 다음: 3번(앱에 같은 기능 — 로그인 링크를 앱으로 돌려받을 딥링크 필요).
+- ✅ 3번(2026-12-04): 앱은 딥링크 대신 **메일 속 6자리 코드**(사용자 선택). 서버 `POST /auth/verify`(7cba3ab, 배포됨) · Supabase 코드 길이 6. 앱 `auth.dart` · `chat.dart` · `AuthController`(+`SecretStore`, `flutter_secure_storage` 설치 승인) · `ChatLogin` · `ChatKeyForm` · 새 문구 `app.chat.*` 9개 × 10개 언어(번역 → 독립 검토 워크플로). 검토 워크플로가 찾은 "키 칸 취소 안 됨"을 웹 · 앱 모두 고침. flutter test 118 · 웹으로 빌드해 실제 코드 로그인 → 답 확인.
+- ⏳ **메일에 코드가 아직 안 보임**: 무료 등급 + 기본 메일 서버는 메일 양식을 못 바꿈(`entitlement_required`). 사용자가 SMTP 를 연결하면 → 내가 관리 API 로 magic link · confirmation 양식에 `{{ .Token }}` 넣기(문구는 이번 세션에서 만든 것: "Or enter this code in the app: …").
+- ⏳ 실제 iPhone · 시뮬레이터에서 앱 챗봇 확인(키체인 저장 포함).
+- 알게 된 것: `mn` · `zh-Hant` 에는 다른 `app.*` 문구가 없음(영어로 나옴) — 이번에 손대지 않음.
 사용자가 고른 것: 로그인 = Supabase Auth **이메일 링크 먼저, Google 은 뒤에 더함** · 무료 = **계정마다 평생 3번** · 본인 키 = **그 기기에만 저장**(브라우저 localStorage / 폰), 질문 때만 헤더로 서버에 보내고 서버는 저장 · 기록 안 함.
 단위(하나씩 테스트 → 확인 → 커밋 · 푸시):
 0. 정리: Gemini 호출을 httpx REST 로(새 패키지 없음, deps.py 주입 유지), 오류 원문(`str(e)`)을 사용자에게 보이지 않게 정해진 안내로, 실수로 커밋된 `translation_result.json`(두 곳) · `web/AGENTS.md` 빼기. docs/api.md 먼저.
@@ -65,6 +68,7 @@
 3. 앱에 같은 기능(문구 · 계산 · 테스트 같게), 실제 iPhone 확인.
 
 ## 사용자가 할 일 (사람만 할 수 있는 것)
+- **SMTP 연결**(앱 로그인에 필요): 메일 서비스(예: Gmail 앱 비밀번호, 또는 도메인이 있으면 Resend)를 만들고 Supabase 대시보드 → Authentication → SMTP Settings 에 넣기. 비밀번호 · 키는 사용자가 직접 입력.
 - ~~챗봇 시작 전: `api/.env` 에 키~~ 됨(2026-12-03): 키가 `api/.env.example`(올라가는 파일)에 들어 있던 것을 커밋 전에 찾아 `api/.env`(무시되는 파일)로 옮김. 키는 한 번도 커밋 · 푸시되지 않음.
 - 챗봇 배포 때: Vercel **서버** 프로젝트 → Settings → Environment Variables 에 `GEMINI_API_KEY` → 다시 배포. 무료 등급으로 둘지(한도 · 데이터 사용) 결제를 연결할지 정하기.
 - 번역 5번(배포 확인) 때: `my-jeju` → `main` 합치기 허락(운영 배포는 main), 실제 iPhone(`MINI`)을 연결 · 잠금 해제해서 확인 도와주기.

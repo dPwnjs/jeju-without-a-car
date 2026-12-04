@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api/api_client.dart';
+import 'controllers/auth_controller.dart';
 import 'controllers/chat_controller.dart';
 import 'controllers/language_controller.dart';
 import 'controllers/location_controller.dart';
@@ -44,6 +45,7 @@ class AppScope extends InheritedWidget {
     required this.location,
     required this.shell,
     required this.language,
+    required this.auth,
     required this.chat,
     required super.child,
   });
@@ -53,6 +55,7 @@ class AppScope extends InheritedWidget {
   final LocationController location;
   final ShellController shell;
   final LanguageController language;
+  final AuthController auth;
   final ChatController chat;
 
   static AppScope of(BuildContext context) {

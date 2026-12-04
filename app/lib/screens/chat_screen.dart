@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app_scope.dart';
+import '../chat.dart';
+import '../controllers/auth_controller.dart';
 import '../controllers/chat_controller.dart';
-import '../models/place.dart';
 import '../i18n_scope.dart';
-import '../i18n.dart';
+import '../models/place.dart';
 import '../theme.dart';
+import '../widgets/chat_key_form.dart';
+import '../widgets/chat_login.dart';
+import '../widgets/state_views.dart';
 
-/// 챗봇 대화창 화면. (web components/Chat.tsx 와 같은 기능)
+/// 챗봇 탭(web components/Chat.tsx 와 같은 기능 · 문구).
+/// 로그인 안 됨 → 로그인 칸, 무료 3번을 다 씀 · 키가 거절됨 → 본인 키 칸, 그 밖에는 질문 칸.
+/// 키 칸 · 로그인 칸은 스크롤 안에 둡니다(키보드가 올라와도 칸이 넘치지 않게).
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
 
@@ -16,252 +23,332 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
-  final _inputController = TextEditingController();
-  final _scrollController = ScrollController();
-  final _focusNode = FocusNode();
+  final _input = TextEditingController();
+  final _scroll = ScrollController();
+  var _keyFormOpen = false;
+  AuthController? _auth;
+  var _wasSignedIn = false;
+  var _lastCount = -1;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final auth = AppScope.of(context).auth;
+    if (_auth != auth) {
+      _auth?.removeListener(_onAuth);
+      _auth = auth..addListener(_onAuth);
+      _onAuth();
+    }
+  }
+
+  /// 로그인한 순간(앱을 켤 때 저장된 로그인 포함) 남은 무료 횟수를 받아 옵니다.
+  void _onAuth() {
+    final signedIn = _auth!.signedIn;
+    if (signedIn && !_wasSignedIn) AppScope.of(context).chat.loadQuota();
+    _wasSignedIn = signedIn;
+  }
 
   @override
   void dispose() {
-    _inputController.dispose();
-    _scrollController.dispose();
-    _focusNode.dispose();
+    _auth?.removeListener(_onAuth);
+    _input.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
-  void _scrollToBottom() {
+  void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-        );
+      if (_scroll.hasClients) {
+        _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 200), curve: Curves.easeOut);
       }
     });
   }
 
+  void _submit(ChatController chat, String text) {
+    if (chat.send(text)) _input.clear();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final t = context.tr;
-    final c = context.palette;
-    final ctrl = AppScope.of(context).chat;
-
+    final scope = AppScope.of(context);
+    final auth = scope.auth;
+    final chat = scope.chat;
     return ListenableBuilder(
-      listenable: ctrl,
+      listenable: Listenable.merge([auth, chat, _input]),
       builder: (context, _) {
-        final messages = ctrl.messages;
-        final isLoading = ctrl.status == ChatStatus.loading;
-        final error = ctrl.errorMessage;
+        final t = context.tr;
+        final c = context.palette;
+        final signedIn = auth.signedIn;
+        final ownKey = auth.ownKey;
+        final usedUp = ownKey == null && chat.freeLeft == 0;
+        final showKeyForm = signedIn && (_keyFormOpen || usedUp || (ownKey == null && chat.errorAction == ChatErrorAction.key));
+        // 새 말이 붙거나 기다림 · 오류가 바뀔 때만 아래로(입력칸 글자마다 움직이지 않게)
+        final count = chat.messages.length * 4 + (chat.busy ? 1 : 0) + (chat.errorKey != null ? 2 : 0);
+        if (count != _lastCount) {
+          _lastCount = count;
+          _scrollToEnd();
+        }
+        final left = maxMessage - _input.text.trim().length;
 
-        _scrollToBottom();
-
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(t.t('chat.title')),
-            backgroundColor: c.paper,
-            elevation: 0,
-            leading: IconButton(
-              icon: const Icon(Icons.close),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ),
-          backgroundColor: c.paper,
-          body: Column(
-            children: [
-              // 메시지 영역
-              Expanded(
-                child: messages.isEmpty && !isLoading
-                    ? Center(
-                        child: Text(
-                          t.t('chat.empty'),
-                          style: TextStyle(color: c.stone),
-                        ),
-                      )
-                    : ListView.builder(
-                        controller: _scrollController,
-                        padding: const EdgeInsets.all(16),
-                        itemCount: messages.length + (isLoading ? 1 : 0),
-                        itemBuilder: (context, index) {
-                          if (index == messages.length && isLoading) {
-                            return _ThinkingBubble(t: t, c: c);
-                          }
-                          final msg = messages[index];
-                          return _MessageBubble(message: msg, isUser: msg.role == 'user', t: t, c: c);
-                        },
-                      ),
-              ),
-
-              // 개인정보 안내
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Text(
-                  t.t('chat.privacy'),
-                  style: TextStyle(fontSize: 11, color: c.stone),
-                  textAlign: TextAlign.center,
+        return SafeArea(
+          top: false,
+          child: CenteredBody(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  color: c.sign,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Text(t.t('chat.title'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.signInk)),
                 ),
-              ),
-
-              // 오류 표시
-              if (error != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          t.t('chat.error.failed'),
-                          style: TextStyle(color: c.rose, fontSize: 13),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          ctrl.clearError();
-                        },
-                        child: Text(t.t('state.tryAgain')),
-                      ),
-                    ],
-                  ),
+                if (signedIn) _AccountBar(
+                  ownKey: ownKey != null,
+                  freeLeft: chat.freeLeft,
+                  showUseKey: ownKey == null && !showKeyForm,
+                  onUseKey: () => setState(() => _keyFormOpen = true),
+                  onRemoveKey: auth.clearKey,
+                  onSignOut: () {
+                    setState(() => _keyFormOpen = false);
+                    chat.resetAccount();
+                    auth.signOut();
+                  },
                 ),
-
-              // 입력 영역
-              SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  child: Row(
+                Expanded(
+                  child: ListView(
+                    controller: _scroll,
+                    padding: const EdgeInsets.all(16),
                     children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _inputController,
-                          focusNode: _focusNode,
-                          decoration: InputDecoration(
-                            hintText: t.t('chat.placeholder'),
-                            hintStyle: TextStyle(color: c.stone, fontSize: 14),
-                            filled: true,
-                            fillColor: c.white,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(color: c.line),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(color: c.line),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(color: c.tangerine, width: 2),
+                      if (!auth.loaded)
+                        const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+                      else if (!signedIn)
+                        ChatLogin(
+                          auth: auth,
+                          notice: chat.loginExpired ? 'chat.error.login' : null,
+                          onSignedIn: chat.resetAccount,
+                        ),
+                      if (signedIn && !showKeyForm && chat.messages.isEmpty) ...[
+                        Text(t.t('chat.empty'), style: TextStyle(fontSize: 14, color: c.stone, height: 1.4)),
+                        const SizedBox(height: 10),
+                        for (final k in exampleKeys)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: OutlinedButton(
+                              onPressed: chat.busy ? null : () => _submit(chat, t.t(k)),
+                              style: OutlinedButton.styleFrom(alignment: AlignmentDirectional.centerStart),
+                              child: Text(t.t(k), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
                             ),
                           ),
-                          style: const TextStyle(fontSize: 14),
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: (_) => _sendMessage(ctrl),
-                          enabled: !isLoading,
+                      ],
+                      for (final m in chat.messages) _Bubble(message: m),
+                      if (chat.busy) _Thinking(text: t.t('chat.thinking')),
+                      // 로그인 · 키 오류는 로그인 칸 · 키 칸이 안내하므로 여기서는 "다시 시도"할 오류만
+                      if (signedIn && chat.errorKey != null && chat.errorAction == ChatErrorAction.retry)
+                        _RetryRow(text: t.t(chat.errorKey!), action: t.t('state.tryAgain'), onRetry: () => chat.retry()),
+                      if (showKeyForm) ...[
+                        const SizedBox(height: 8),
+                        ChatKeyForm(
+                          api: scope.api,
+                          auth: auth,
+                          usedUp: usedUp,
+                          initialError: chat.errorKey == 'chat.key.invalid' ? 'chat.key.invalid' : null,
+                          onLoginExpired: chat.expireLogin,
+                          onCancel: usedUp
+                              ? null
+                              : () {
+                                  setState(() => _keyFormOpen = false);
+                                  // 거절된 키 때문에 열린 칸이면 그 오류도 지워야 닫힘
+                                  chat.dismissKeyError();
+                                },
+                          onSaved: (k) {
+                            final retryNow = chat.errorAction == ChatErrorAction.key;
+                            auth.saveKey(k);
+                            setState(() => _keyFormOpen = false);
+                            // 키 때문에 막혔던 질문은 새 키로 바로 다시 보냄
+                            if (retryNow) chat.retry(k);
+                          },
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton.filled(
-                        onPressed: isLoading || _inputController.text.trim().isEmpty ? null : () => _sendMessage(ctrl),
-                        icon: const Icon(Icons.send, size: 20),
-                        style: IconButton.styleFrom(
-                          backgroundColor: c.tangerine,
-                          foregroundColor: c.white,
-                          padding: const EdgeInsets.all(12),
-                          disabledBackgroundColor: c.line,
-                          disabledForegroundColor: c.stone,
-                        ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
-              ),
-            ],
+                if (signedIn && !showKeyForm) ...[
+                  Container(
+                    decoration: BoxDecoration(border: Border(top: BorderSide(color: c.line))),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    child: Text(t.t('chat.privacy'), textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: c.stone)),
+                  ),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 12, 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            key: const ValueKey('chat-input'),
+                            controller: _input,
+                            minLines: 1,
+                            maxLines: 4,
+                            textInputAction: TextInputAction.send,
+                            inputFormatters: [LengthLimitingTextInputFormatter(maxMessage + 50)],
+                            onSubmitted: (v) => _submit(chat, v),
+                            decoration: chatInputDecoration(c, hint: t.t('chat.placeholder')),
+                            style: const TextStyle(fontSize: 14),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton(
+                          onPressed: canSend(_input.text, chat.busy) ? () => _submit(chat, _input.text) : null,
+                          child: Text(t.t('chat.send')),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_input.text.trim().length >= showCountFrom)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 16, bottom: 8),
+                      child: Text(
+                        t.t('chat.charsLeft', {'n': left}),
+                        textAlign: TextAlign.end,
+                        style: TextStyle(fontSize: 12, color: left < 0 ? c.tangerine : c.stone, fontWeight: left < 0 ? FontWeight.w700 : null),
+                      ),
+                    ),
+                ],
+              ],
+            ),
           ),
         );
       },
     );
   }
-
-  void _sendMessage(ChatController ctrl) {
-    final text = _inputController.text.trim();
-    if (text.isEmpty) return;
-    _inputController.clear();
-    ctrl.send(text);
-  }
 }
 
-class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({required this.message, required this.isUser, required this.t, required this.c});
-  final ChatMessage message;
-  final bool isUser;
-  final Translator t;
-  final Palette c;
+/// 로그인 뒤 맨 위 줄: 남은 무료 횟수(또는 본인 키 사용 중) · 키 넣기/지우기 · 로그아웃.
+class _AccountBar extends StatelessWidget {
+  const _AccountBar({
+    required this.ownKey,
+    required this.freeLeft,
+    required this.showUseKey,
+    required this.onUseKey,
+    required this.onRemoveKey,
+    required this.onSignOut,
+  });
+  final bool ownKey;
+  final int? freeLeft;
+  final bool showUseKey;
+  final VoidCallback onUseKey;
+  final VoidCallback onRemoveKey;
+  final VoidCallback onSignOut;
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tr;
+    final c = context.palette;
+    final small = TextStyle(fontSize: 13, color: c.stone);
+    Widget link(String key, VoidCallback onTap) => TextButton(
+          onPressed: onTap,
+          style: TextButton.styleFrom(foregroundColor: c.basalt, minimumSize: const Size(44, 36), padding: const EdgeInsets.symmetric(horizontal: 8)),
+          child: Text(t.t(key), style: const TextStyle(fontSize: 13, decoration: TextDecoration.underline)),
+        );
+    return Container(
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 2, 8, 2),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(ownKey ? t.t('chat.ownKeyOn') : freeLeft == null ? '' : t.t('chat.freeLeft', {'n': freeLeft!}), style: small),
+          Wrap(
+            children: [
+              if (ownKey) link('chat.key.remove', onRemoveKey) else if (showUseKey) link('chat.key.use', onUseKey),
+              link('chat.signOut', onSignOut),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.message});
+  final ChatMessage message;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.palette;
+    final isUser = message.role == 'user';
+    // 시작 · 끝(Directional): 아랍어에서는 내 질문이 왼쪽, 답이 오른쪽으로 저절로 뒤집힘(web 과 같음)
     return Align(
-      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      alignment: isUser ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
         constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.8),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           color: isUser ? c.tangerine : c.sea.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(24),
-            topRight: const Radius.circular(24),
-            bottomLeft: Radius.circular(isUser ? 24 : 8),
-            bottomRight: Radius.circular(isUser ? 8 : 24),
+          borderRadius: BorderRadiusDirectional.only(
+            topStart: const Radius.circular(18),
+            topEnd: const Radius.circular(18),
+            bottomStart: Radius.circular(isUser ? 18 : 6),
+            bottomEnd: Radius.circular(isUser ? 6 : 18),
           ),
         ),
-        child: Text(
+        // 서버 글 · 내가 쓴 글은 글자에 따라 방향을 정함(아랍어 화면의 영어 답 등)
+        child: SelectableText(
           message.content,
-          style: TextStyle(
-            color: isUser ? c.white : c.ink,
-            fontSize: 14,
-            height: 1.4,
-          ),
           textDirection: autoDirection(message.content),
+          style: TextStyle(color: isUser ? Colors.white : c.basalt, fontSize: 14, height: 1.4),
         ),
       ),
     );
   }
 }
 
-class _ThinkingBubble extends StatelessWidget {
-  const _ThinkingBubble({required this.t, required this.c});
-  final Translator t;
-  final Palette c;
+class _Thinking extends StatelessWidget {
+  const _Thinking({required this.text});
+  final String text;
 
   @override
   Widget build(BuildContext context) {
+    final c = context.palette;
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: AlignmentDirectional.centerStart,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        decoration: BoxDecoration(
-          color: c.sea.withValues(alpha: 0.1),
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(24),
-            topRight: Radius.circular(24),
-            bottomLeft: Radius.circular(8),
-            bottomRight: Radius.circular(24),
-          ),
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(color: c.sea.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(18)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              t.t('chat.thinking'),
-              style: TextStyle(color: c.ink, fontSize: 14),
-            ),
+            Text(text, style: TextStyle(color: c.basalt, fontSize: 14)),
             const SizedBox(width: 8),
-            SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation(c.tangerine)),
-            ),
+            SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: c.tangerine)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RetryRow extends StatelessWidget {
+  const _RetryRow({required this.text, required this.action, required this.onRetry});
+  final String text;
+  final String action;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.palette;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        margin: const EdgeInsets.only(top: 6),
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 4, 4),
+        decoration: BoxDecoration(border: Border.all(color: c.tangerine), borderRadius: BorderRadius.circular(12), color: c.paper),
+        child: Row(
+          children: [
+            Expanded(child: Text(text, style: TextStyle(fontSize: 14, color: c.basalt))),
+            TextButton(onPressed: onRetry, child: Text(action, style: const TextStyle(fontWeight: FontWeight.w700))),
           ],
         ),
       ),

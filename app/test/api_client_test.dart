@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_without_a_car/api/api_client.dart';
+import 'package:jeju_without_a_car/models/place.dart';
 
 import 'support.dart';
 
@@ -56,5 +59,45 @@ void main() {
       deadServer().places(),
       throwsA(isA<ApiException>().having((e) => e.message, 'message', contains('Can\'t reach the server'))),
     );
+  });
+
+  test('챗봇: 로그인 토큰 · 본인 키를 헤더로, 답과 남은 무료 횟수', () async {
+    final server = FakeServer();
+    final api = server.client();
+    final r = await api.chat('hi', const [ChatMessage(role: 'user', content: 'a')], lang: 'ja', token: 'saved-access');
+    expect((r.response, r.freeLeft), ('Answer to: hi [ja]', 2));
+    final req = server.requests.single;
+    expect(req.headers['Authorization'], 'Bearer saved-access');
+    expect(req.headers.containsKey('X-Gemini-Key'), isFalse);
+    final own = await api.chat('hi', const [], token: 'saved-access', ownKey: FakeServer.goodKey);
+    expect(own.freeLeft, isNull);
+    expect(server.requests.last.headers['X-Gemini-Key'], FakeServer.goodKey);
+  });
+
+  test('오류의 detail 을 꺼냄(정해진 이름만), 서버에 못 닿으면 status 0', () async {
+    final api = FakeServer().client();
+    await expectLater(
+      api.chat('hi', const [], token: 'old'),
+      throwsA(isA<ApiException>().having((e) => (e.status, e.detail), 'status, detail', (401, 'login_required'))),
+    );
+    // 어떤 오류 번호든 {"detail": "이름"} 이면 꺼냄
+    final server = FakeServer(status: {'/chat/quota': 422});
+    await expectLater(server.client().quota('x'), throwsA(isA<ApiException>().having((e) => e.detail, 'detail', 'no')));
+    await expectLater(deadServer().quota('x'), throwsA(isA<ApiException>().having((e) => (e.status, e.detail), 'offline', (0, null))));
+  });
+
+  test('로그인: 메일은 redirect_to 없이(204), 코드로 토큰, 연장 · 남은 횟수 · 키 확인', () async {
+    final server = FakeServer();
+    final api = server.client();
+    await api.loginEmail('a@b.co');
+    expect(jsonDecode(server.requests.single.body), {'email': 'a@b.co'});
+    expect((await api.verifyCode('a@b.co', FakeServer.goodCode))['access_token'], 'access-1');
+    await expectLater(api.verifyCode('a@b.co', '000000'),
+        throwsA(isA<ApiException>().having((e) => (e.status, e.detail), 'bad code', (400, 'code_invalid'))));
+    expect((await api.refresh('saved-refresh'))['access_token'], 'access-r1');
+    expect(await api.quota('saved-access'), 3);
+    await api.keyCheck('saved-access', FakeServer.goodKey);
+    await expectLater(api.keyCheck('saved-access', 'AIzaWRONG-key-0123456789abcdef'),
+        throwsA(isA<ApiException>().having((e) => e.detail, 'detail', 'own_key_invalid')));
   });
 }

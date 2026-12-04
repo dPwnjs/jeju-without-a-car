@@ -115,5 +115,15 @@
   "chat.key.invalid": "這個金鑰無法使用，請檢查後再試一次。",
   "chat.error.tooFast": "提問速度太快了，請等幾秒後再試。",
   "chat.error.dailyLimit": "今天共用的免費提問已用完。請明天再試，或加入你自己的金鑰。",
-  "chat.error.login": "登入已過期，請重新登入。"
+  "chat.error.login": "登入已過期，請重新登入。",
+
+  "app.chat.login.why": "每個帳號可免費提問 3 次。用電子郵件登入：我們會寄一組 6 位數驗證碼給你，不需要密碼。",
+  "app.chat.login.send": "寄送驗證碼",
+  "app.chat.login.sent": "6 位數驗證碼已寄到 {email}。請在下方輸入，驗證碼將在 1 小時後失效。",
+  "app.chat.code.label": "6 位數驗證碼",
+  "app.chat.code.verify": "登入",
+  "app.chat.code.checking": "檢查中…",
+  "app.chat.code.invalid": "驗證碼錯誤或已過期。請檢查後再試一次，或重新寄送驗證碼。",
+  "app.chat.code.tooMany": "嘗試次數過多，請稍候再試。",
+  "app.chat.code.resend": "重新寄送驗證碼"
 }

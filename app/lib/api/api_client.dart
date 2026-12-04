@@ -10,12 +10,18 @@ import '../config.dart';
 import '../models/place.dart';
 
 /// 서버가 오류를 돌려줬을 때(또는 서버에 닿지 못했을 때) 던지는 오류.
-/// message 는 개발용 영어이고, 화면 문구는 statusCode 로 고른 언어에서 고릅니다.
+/// message 는 개발용 영어이고, 화면 문구는 statusCode · detail 로 고른 언어에서 고릅니다.
 class ApiException implements Exception {
   final String message;
   final int? statusCode; // 서버에 닿지 못했으면 null
 
-  const ApiException(this.message, {this.statusCode});
+  /// 서버가 준 정해진 오류 이름(docs/api.md 챗봇 표의 `detail`, 예: login_required). 없으면 null.
+  final String? detail;
+
+  const ApiException(this.message, {this.statusCode, this.detail});
+
+  /// web 의 ApiError.status 와 같게: 서버에 닿지 못했으면 0.
+  int get status => statusCode ?? 0;
 
   @override
   String toString() => message;
@@ -45,46 +51,85 @@ class ApiClient {
   Future<Arrivals> arrivals(List<String> stationIds) async =>
       Arrivals.fromJson(await _get('/arrivals', query: {'stations': stationIds.join(',')}) as Map<String, dynamic>);
 
-  /// 챗봇 대화. [message] 사용자 질문, [history] 이전 대화, [lang] 응답 언어.
-  Future<String> chat(String message, List<ChatMessage> history, {String lang = 'en'}) async {
+  /// 챗봇 대화(로그인 필요). [ownKey] 가 있으면 본인 Gemini 키로 묻고 무료 횟수를 쓰지 않습니다.
+  /// 키는 이 요청의 헤더로만 보내고 서버는 저장하지 않습니다(docs/api.md 챗봇).
+  Future<ChatReply> chat(String message, List<ChatMessage> history,
+      {String lang = 'en', required String token, String? ownKey}) async {
     final body = jsonEncode({
       'message': message,
       'history': [for (final m in history) m.toJson()],
       'lang': lang,
     });
-    final json = await _post('/chat', body: body) as Map<String, dynamic>;
-    return json['response'] as String;
+    final json = await _post('/chat', body: body, headers: _auth(token, ownKey)) as Map<String, dynamic>;
+    return ChatReply(response: json['response'] as String, freeLeft: (json['free_left'] as num?)?.toInt());
   }
 
-  Future<dynamic> _get(String path, {Map<String, String>? query}) async {
+  /// 남은 무료 질문 수.
+  Future<int> quota(String token) async =>
+      ((await _get('/chat/quota', headers: _auth(token, null)) as Map<String, dynamic>)['free_left'] as num).toInt();
+
+  /// 본인 키가 되는지 확인(질문 횟수 · 비용 없음). 틀린 키는 400 own_key_invalid.
+  Future<void> keyCheck(String token, String ownKey) async {
+    await _post('/chat/key-check', body: '{}', headers: _auth(token, ownKey));
+  }
+
+  /// 로그인 메일 보내기. 앱은 redirect_to 를 빼고 보내고, 메일 속 6자리 코드로 로그인합니다.
+  Future<void> loginEmail(String email) async {
+    await _post('/auth/email', body: jsonEncode({'email': email}));
+  }
+
+  /// 메일 속 코드로 로그인 → `{access_token, refresh_token, expires_in}`.
+  Future<Map<String, dynamic>> verifyCode(String email, String code) async =>
+      await _post('/auth/verify', body: jsonEncode({'email': email, 'code': code})) as Map<String, dynamic>;
+
+  /// 로그인 연장 → 같은 모양. 갱신 토큰이 틀리면 401 login_required.
+  Future<Map<String, dynamic>> refresh(String refreshToken) async =>
+      await _post('/auth/refresh', body: jsonEncode({'refresh_token': refreshToken})) as Map<String, dynamic>;
+
+  Map<String, String> _auth(String token, String? ownKey) =>
+      {'Authorization': 'Bearer $token', if (ownKey != null) 'X-Gemini-Key': ownKey};
+
+  /// 오류 응답의 `{"detail": "이름"}` 을 꺼냅니다. 422 처럼 detail 이 목록이면 null.
+  static String? _detail(http.Response r) {
+    try {
+      final d = (jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>)['detail'];
+      return d is String ? d : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<dynamic> _get(String path, {Map<String, String>? query, Map<String, String>? headers}) async {
     final uri = Uri.parse('$baseUrl$path').replace(queryParameters: (query == null || query.isEmpty) ? null : query);
     final http.Response response;
     try {
-      response = await _client.get(uri, headers: {'Accept': 'application/json'}).timeout(const Duration(seconds: 20));
+      response = await _client.get(uri, headers: {'Accept': 'application/json', ...?headers}).timeout(const Duration(seconds: 20));
     } catch (_) {
       // 서버가 꺼져 있거나 주소가 틀린 경우. 앱이 죽지 않고 안내 문구를 보여 주게 합니다.
       throw const ApiException('Can\'t reach the server. Please try again in a moment.');
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw ApiException('The server answered ${response.statusCode}.', statusCode: response.statusCode);
+      throw ApiException('The server answered ${response.statusCode}.', statusCode: response.statusCode, detail: _detail(response));
     }
     // 한국어 이름이 깨지지 않도록 바이트를 직접 UTF-8 로 풉니다.
     return jsonDecode(utf8.decode(response.bodyBytes));
   }
 
-  Future<dynamic> _post(String path, {required String body}) async {
+  Future<dynamic> _post(String path, {required String body, Map<String, String>? headers}) async {
     final uri = Uri.parse('$baseUrl$path');
     final http.Response response;
     try {
       response = await _client
-          .post(uri, headers: {'Accept': 'application/json', 'Content-Type': 'application/json'}, body: body)
+          .post(uri, headers: {'Accept': 'application/json', 'Content-Type': 'application/json', ...?headers}, body: body)
           .timeout(const Duration(seconds: 30));
     } catch (_) {
       throw const ApiException('Can\'t reach the server. Please try again in a moment.');
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw ApiException('The server answered ${response.statusCode}.', statusCode: response.statusCode);
+      throw ApiException('The server answered ${response.statusCode}.', statusCode: response.statusCode, detail: _detail(response));
     }
+    // 204(로그인 메일)처럼 내용이 없는 답
+    if (response.bodyBytes.isEmpty) return null;
     return jsonDecode(utf8.decode(response.bodyBytes));
   }
 

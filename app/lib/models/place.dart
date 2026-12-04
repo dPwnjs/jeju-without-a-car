@@ -137,3 +137,10 @@ class ChatMessage {
 
   Map<String, dynamic> toJson() => {'role': role, 'content': content};
 }
+
+/// 챗봇 답(docs/api.md 챗봇). freeLeft: 남은 무료 질문 수, 본인 키로 물었으면 null.
+class ChatReply {
+  const ChatReply({required this.response, this.freeLeft});
+  final String response;
+  final int? freeLeft;
+}

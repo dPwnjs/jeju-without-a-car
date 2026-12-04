@@ -21,7 +21,7 @@ export function Chat() {
     setLoginExpired(true);
     signOut();
   }, [signOut]);
-  const { state, send, retry, loadQuota } = useChat(lang, { getToken, ownKey, onLoginExpired, onBadKey: clearKey });
+  const { state, send, retry, loadQuota, dismissError } = useChat(lang, { getToken, ownKey, onLoginExpired, onBadKey: clearKey });
   // 사람이 열고 닫은 것이 우선. 아직 손대지 않았으면, 로그인 링크를 누르고 막 돌아온 경우에만 열어 둡니다.
   const [openChoice, setOpenChoice] = useState<boolean | null>(null);
   const open = openChoice ?? arrival !== null;
@@ -188,7 +188,15 @@ export function Chat() {
               usedUp={usedUp}
               initialError={state.errorKey === "chat.key.invalid" ? "chat.key.invalid" : null}
               onLoginExpired={onLoginExpired}
-              onCancel={usedUp ? null : () => setKeyFormOpen(false)}
+              onCancel={
+                usedUp
+                  ? null
+                  : () => {
+                      setKeyFormOpen(false);
+                      // 거절된 키 때문에 열린 칸이면 그 오류도 지워야 닫힘
+                      dismissError();
+                    }
+              }
               onSaved={(k) => {
                 saveKey(k);
                 setKeyFormOpen(false);

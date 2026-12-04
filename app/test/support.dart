@@ -62,20 +62,72 @@ Map<String, dynamic> arrivalsJson({List<Map<String, dynamic>>? buses}) => {
 
 /// 주소(path)별로 정해 둔 답을 돌려주는 가짜 서버. 부른 주소를 [calls] 에 남깁니다.
 class FakeServer {
-  FakeServer({this.places, this.placesByLang = const {}, this.nearest, this.arrivals, this.status = const {}});
+  FakeServer({this.places, this.placesByLang = const {}, this.nearest, this.arrivals, this.status = const {}, this.detail = const {}});
   List<Map<String, dynamic>>? places;
   Map<String, List<Map<String, dynamic>>> placesByLang; // ?lang= 별로 다른 여행지 글(번역)을 줄 때
   Map<String, dynamic>? nearest;
   Map<String, dynamic>? arrivals;
   Map<String, int> status; // path → 강제로 돌려줄 오류 번호
+  Map<String, String> detail; // path → 강제 오류와 함께 줄 detail(docs/api.md 챗봇 표)
   final calls = <Uri>[];
+  final requests = <http.Request>[]; // 헤더 · 본문까지 볼 때
+
+  // ── 챗봇 · 로그인(docs/api.md) ──
+  static const goodCode = '123456';
+  static const goodKey = 'AIzaGOOD-key-0123456789abcdef';
+  int freeLeft = 3;
+  final emails = <String>[];
+  int refreshes = 0;
+  // 지금 살아 있는 접근 토큰들(로그인 · 연장 때 생김)
+  final tokens = <String>{'saved-access'};
+
+  Object? _chat(http.Request req) {
+    final body = req.body.isEmpty ? <String, dynamic>{} : jsonDecode(req.body) as Map<String, dynamic>;
+    final token = (req.headers['Authorization'] ?? '').replaceFirst('Bearer ', '');
+    final key = req.headers['X-Gemini-Key'];
+    final authed = tokens.contains(token);
+    switch (req.url.path) {
+      case '/auth/email':
+        emails.add(body['email'] as String);
+        return const _NoContent();
+      case '/auth/verify':
+        if (body['code'] != goodCode) return const _Err(400, 'code_invalid');
+        tokens.add('access-1');
+        return {'access_token': 'access-1', 'refresh_token': 'refresh-1', 'expires_in': 3600};
+      case '/auth/refresh':
+        if (body['refresh_token'] != 'saved-refresh' && body['refresh_token'] != 'refresh-1') return const _Err(401, 'login_required');
+        refreshes++;
+        tokens.add('access-r$refreshes');
+        return {'access_token': 'access-r$refreshes', 'refresh_token': 'refresh-1', 'expires_in': 3600};
+      case '/chat/quota':
+        return authed ? {'free_left': freeLeft, 'free_total': 3} : const _Err(401, 'login_required');
+      case '/chat/key-check':
+        if (!authed) return const _Err(401, 'login_required');
+        return key == goodKey ? {'ok': true} : const _Err(400, 'own_key_invalid');
+      case '/chat':
+        if (!authed) return const _Err(401, 'login_required');
+        if (key != null) {
+          if (key != goodKey) return const _Err(400, 'own_key_invalid');
+          return {'response': 'Answer (own key) to: ${body['message']} [${body['lang']}]', 'free_left': null};
+        }
+        if (freeLeft <= 0) return const _Err(403, 'free_used_up');
+        freeLeft--;
+        return {'response': 'Answer to: ${body['message']} [${body['lang']}]', 'free_left': freeLeft};
+    }
+    return null;
+  }
 
   ApiClient client() => ApiClient(baseUrl: 'http://test', client: MockClient(_handle));
 
   Future<http.Response> _handle(http.Request req) async {
     calls.add(req.url);
+    requests.add(req);
     final forced = status[req.url.path];
-    if (forced != null) return http.Response('{"detail":"no"}', forced);
+    if (forced != null) return http.Response(jsonEncode({'detail': detail[req.url.path] ?? 'no'}), forced);
+    final chat = _chat(req);
+    if (chat is _NoContent) return http.Response('', 204);
+    if (chat is _Err) return http.Response(jsonEncode({'detail': chat.detail}), chat.status);
+    if (chat != null) return http.Response.bytes(utf8.encode(jsonEncode(chat)), 200, headers: {'content-type': 'application/json'});
     final body = switch (req.url.path) {
       '/places' => {'items': placesByLang[req.url.queryParameters['lang']] ?? places ?? threePlaces()},
       '/stops/nearest' => nearest ?? nearStopJson(),
@@ -89,3 +141,13 @@ class FakeServer {
 
 /// 서버가 꺼져 있는 상황.
 ApiClient deadServer() => ApiClient(baseUrl: 'http://test', client: MockClient((_) async => throw Exception('connection refused')));
+
+class _NoContent {
+  const _NoContent();
+}
+
+class _Err {
+  const _Err(this.status, this.detail);
+  final int status;
+  final String detail;
+}

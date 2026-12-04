@@ -140,5 +140,15 @@
   "chat.key.invalid": "Kunci itu tidak berfungsi. Periksa lalu coba lagi.",
   "chat.error.tooFast": "Anda bertanya terlalu cepat. Tunggu beberapa detik lalu coba lagi.",
   "chat.error.dailyLimit": "Pertanyaan gratis bersama untuk hari ini sudah habis. Coba lagi besok atau tambahkan kunci Anda sendiri.",
-  "chat.error.login": "Sesi masuk Anda sudah berakhir. Silakan masuk lagi."
+  "chat.error.login": "Sesi masuk Anda sudah berakhir. Silakan masuk lagi.",
+
+  "app.chat.login.why": "Setiap akun mendapat 3 pertanyaan gratis. Masuk dengan email Anda: kami akan mengirim kode 6 digit, tanpa kata sandi.",
+  "app.chat.login.send": "Kirim kode",
+  "app.chat.login.sent": "Kami telah mengirim kode 6 digit ke {email}. Masukkan kode di bawah ini. Kode berlaku selama 1 jam.",
+  "app.chat.code.label": "Kode 6 digit",
+  "app.chat.code.verify": "Masuk",
+  "app.chat.code.checking": "Memeriksa…",
+  "app.chat.code.invalid": "Kode itu salah atau sudah kedaluwarsa. Periksa lagi, atau kirim kode baru.",
+  "app.chat.code.tooMany": "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.",
+  "app.chat.code.resend": "Kirim kode baru"
 }

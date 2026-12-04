@@ -140,5 +140,15 @@
   "chat.key.invalid": "이 키로는 연결되지 않았어요. 키를 확인하고 다시 시도해 주세요.",
   "chat.error.tooFast": "질문이 너무 빨라요. 몇 초 뒤에 다시 시도해 주세요.",
   "chat.error.dailyLimit": "오늘 함께 쓰는 무료 질문이 모두 소진됐어요. 내일 다시 시도하거나 내 키를 넣어 주세요.",
-  "chat.error.login": "로그인이 만료됐어요. 다시 로그인해 주세요."
+  "chat.error.login": "로그인이 만료됐어요. 다시 로그인해 주세요.",
+
+  "app.chat.login.why": "계정마다 무료 질문 3번을 드려요. 이메일로 로그인하세요. 6자리 코드를 보내 드리니 비밀번호는 필요 없어요.",
+  "app.chat.login.send": "코드 받기",
+  "app.chat.login.sent": "{email}(으)로 6자리 코드를 보냈어요. 아래에 입력해 주세요. 코드는 1시간 뒤에 만료돼요.",
+  "app.chat.code.label": "6자리 코드",
+  "app.chat.code.verify": "로그인",
+  "app.chat.code.checking": "확인하는 중…",
+  "app.chat.code.invalid": "코드가 틀렸거나 만료됐어요. 코드를 확인하거나 새 코드를 받아 주세요.",
+  "app.chat.code.tooMany": "시도 횟수가 너무 많아요. 잠시 뒤에 다시 시도해 주세요.",
+  "app.chat.code.resend": "새 코드 받기"
 }

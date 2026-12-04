@@ -140,5 +140,15 @@
   "chat.key.invalid": "该密钥无效，请检查后重试。",
   "chat.error.tooFast": "提问太快了，请等几秒后重试。",
   "chat.error.dailyLimit": "今天的共享免费提问已用完。请明天再试，或添加你自己的密钥。",
-  "chat.error.login": "登录已过期，请重新登录。"
+  "chat.error.login": "登录已过期，请重新登录。",
+
+  "app.chat.login.why": "每个账号可免费提问3次。用邮箱登录即可：我们会发送6位验证码，无需密码。",
+  "app.chat.login.send": "发送验证码",
+  "app.chat.login.sent": "6位验证码已发送至{email}。请在下方输入，验证码1小时内有效。",
+  "app.chat.code.label": "6位验证码",
+  "app.chat.code.verify": "登录",
+  "app.chat.code.checking": "验证中…",
+  "app.chat.code.invalid": "验证码错误或已过期。请检查，或重新发送验证码。",
+  "app.chat.code.tooMany": "尝试次数过多，请稍等片刻后重试。",
+  "app.chat.code.resend": "重新发送验证码"
 }

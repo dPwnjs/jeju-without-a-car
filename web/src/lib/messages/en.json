@@ -157,5 +157,15 @@
   "chat.key.invalid": "That key didn’t work. Check it and try again.",
   "chat.error.tooFast": "You’re asking too fast. Wait a few seconds and try again.",
   "chat.error.dailyLimit": "Today’s shared free questions are used up. Try again tomorrow or add your own key.",
-  "chat.error.login": "Your sign-in expired. Please sign in again."
+  "chat.error.login": "Your sign-in expired. Please sign in again.",
+
+  "app.chat.login.why": "Each account gets 3 free questions. Sign in with your email: we’ll send you a 6-digit code, no password needed.",
+  "app.chat.login.send": "Send code",
+  "app.chat.login.sent": "We sent a 6-digit code to {email}. Enter it below. It expires in 1 hour.",
+  "app.chat.code.label": "6-digit code",
+  "app.chat.code.verify": "Sign in",
+  "app.chat.code.checking": "Checking…",
+  "app.chat.code.invalid": "That code is wrong or has expired. Check it, or send a new code.",
+  "app.chat.code.tooMany": "Too many tries. Wait a moment and try again.",
+  "app.chat.code.resend": "Send a new code"
 }
