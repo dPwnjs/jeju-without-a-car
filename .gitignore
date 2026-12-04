@@ -25,3 +25,6 @@ web/AGENTS.md
 # Supabase CLI 가 만드는 임시 폴더
 supabase/.temp/
 api/supabase/
+
+# scripts/start.sh 가 만드는 기록 · 프로세스 번호
+.run/

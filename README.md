@@ -109,26 +109,26 @@ QR 은 `qrencode -o portfolio/qr_web.png -s 8 -m 2 "https://jeju-without-a-car.v
 
 ## 8. 다시 열었을 때 실행하기
 
-처음 세팅(아래 "처음 실행하기")이 끝나 있다면, 다음 순서로 다시 켭니다. 터미널 두 개를 씁니다.
-
-**터미널 1 — 서버 (api)**
+처음 세팅(아래 "처음 실행하기")이 끝나 있다면, 명령 하나로 켜고 끕니다(macOS · Linux).
 
 ```bash
-cd /Users/Smauel/Desktop/work/jeju-without-a-car/api
-source .venv/bin/activate
-uvicorn main:app --reload
+cd /Users/Smauel/Desktop/work/jeju-without-a-car
+./scripts/start.sh     # 서버(8000) + 웹(3000)을 뒤에서 켜고, 켜질 때까지 기다림
+./scripts/stop.sh      # 둘 다 끄기
 ```
 
-`http://localhost:8000/docs` 가 열리면 됩니다.
+- 켜진 뒤 브라우저에서 <http://localhost:3000>, API 문서는 <http://localhost:8000/docs>.
+- 터미널을 닫아도 계속 돕니다. 기록은 `.run/api.log` · `.run/web.log`.
+- 이미 켜져 있으면 그대로 둡니다. 코드를 바꿔 다시 켜려면 `stop.sh` → `start.sh`.
 
-**터미널 2 — 웹 (web)**
+직접 따로 켜고 싶을 때(각 터미널에서 `Ctrl+C` 로 끔):
 
 ```bash
-cd /Users/Smauel/Desktop/work/jeju-without-a-car/web
-npm run dev
+cd api && source .venv/bin/activate && uvicorn main:app --reload   # 터미널 1
+cd web && npm run dev                                              # 터미널 2
 ```
 
-브라우저에서 `http://localhost:3000` 을 엽니다. `web/.env.local` 이 없어도 서버 주소는 `localhost:8000` 으로 자동 잡힙니다.
+`web/.env.local` 이 없어도 서버 주소는 `localhost:8000` 으로 자동 잡힙니다.
 
 **앱 (선택) — Flutter**
 
@@ -141,7 +141,7 @@ flutter run -d chrome --dart-define-from-file=env.json
 
 **막힐 때**
 - `.venv` 가 없다는 말이 나오면 "처음 실행하기 › 1. 서버" 를 먼저 하세요.
-- 3000 · 8000 포트가 이미 쓰이고 있다는 말이 나오면 이전에 켜 둔 서버를 끄고 다시 켭니다.
+- 3000 · 8000 포트가 이미 쓰이고 있다는 말이 나오면 `./scripts/stop.sh` 로 끄고 다시 켭니다(다른 터미널에서 직접 켠 것도 포트로 찾아 끔).
 - 번역이 영어로만 나오면 서버를 껐다 다시 켜세요(번역 파일은 서버가 처음 읽을 때 기억합니다).
 - 키(Gemini · Supabase)는 `api/.env` 에 있어야 챗봇이 동작합니다. 키 파일은 공개 저장소에 올라가지 않습니다.
 
