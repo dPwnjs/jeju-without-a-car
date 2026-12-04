@@ -54,6 +54,34 @@ class ErrorView extends StatelessWidget {
   }
 }
 
+/// 언어를 바꿨는데 여행지를 못 받아 앞 언어로 보이는 중일 때 언어 칸 바로 아래에 띄우는 줄(web page.tsx 의 stale 알림).
+class StaleBanner extends StatelessWidget {
+  const StaleBanner({super.key, required this.onRetry});
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.palette;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(color: c.paper, border: Border(bottom: BorderSide(color: c.line))),
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: 20, vertical: 12),
+        child: Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(context.tr.t('places.langFailed'), style: const TextStyle(fontSize: 15)),
+            FilledButton(onPressed: onRetry, child: Text(context.tr.t('state.tryAgain'))),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// 결과가 없을 때.
 class EmptyView extends StatelessWidget {
   const EmptyView({super.key, required this.message, this.icon = Icons.search_off});

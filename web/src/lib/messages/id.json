@@ -75,6 +75,7 @@
   "places.countNearest_other": "{n} tempat, terdekat pertama",
   "places.count_other": "{n} tempat",
   "places.help": "“Buka di Naver Map” langsung menuju ke sana. Naik taksi? Ketuk “Tunjukkan pada sopir.”",
+  "places.langFailed": "Tempat tidak dapat dimuat dalam bahasa ini, jadi masih ditampilkan dalam bahasa sebelumnya.",
   "places.title": "Tempat",
   "say.title": "Cara mengucapkannya",
   "selected.getOffNote": "🚌 Turun di {stop}. {note}",

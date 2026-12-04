@@ -45,6 +45,7 @@
   "places.count_other": "{n} 个地点",
   "places.countNearest_other": "{n} 个地点，由近到远",
   "places.help": "点“在NAVER地图中打开”可直接跳转。要打车？点“给司机看”。",
+  "places.langFailed": "无法用这种语言加载地点，目前仍以之前的语言显示。",
   "card.getOffAt": "🚌 下车站",
   "card.walk": "距车站 {dist}，步行约 {min} 分钟",
   "card.liveShow": "🟢 本站实时公交",

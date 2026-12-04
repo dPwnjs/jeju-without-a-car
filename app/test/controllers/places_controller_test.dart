@@ -52,9 +52,16 @@ void main() {
     await f;
     expect(server.calls.map((u) => u.queryParameters['lang']), ['en', 'ja']);
 
+    expect(c.stale, isFalse);
+
     server.status = {'/places': 500};
     await c.load();
     expect((c.status, c.places.length), (LoadStatus.ok, 3));
+    expect(c.stale, isTrue); // 앞 언어로 보이는 중 → 화면이 "다시 시도" 안내
+
+    server.status = {};
+    await c.load(); // 다시 시도 성공
+    expect((c.status, c.stale), (LoadStatus.ok, false));
   });
 
   test('언어를 빨리 두 번 바꾸면 늦게 온 앞 언어 답은 버림', () async {

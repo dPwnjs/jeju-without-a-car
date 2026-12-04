@@ -124,6 +124,13 @@ export default function Home() {
   return (
     <div className="mx-auto max-w-[760px] px-5">
       <LanguageBar lang={lang} onChange={chooseLang} />
+      {/* 언어를 바꿨는데 여행지를 못 받아 앞 언어로 보이는 중: 언어 칸 바로 아래에 알려 줍니다. */}
+      {state.status === "ok" && state.stale && (
+        <div className="-mx-5 flex flex-wrap items-center gap-3 border-b border-line bg-paper px-5 py-3" role="alert">
+          <p className="m-0 min-w-[12em] flex-1 text-[15px]">{t("places.langFailed")}</p>
+          <button type="button" onClick={retry} className="min-h-11 rounded-[10px] bg-tangerine px-4 font-semibold text-white">{t("state.tryAgain")}</button>
+        </div>
+      )}
       <header className="pt-9 pb-9">
         <p className="font-ko m-0 text-[clamp(64px,18vw,128px)] font-extrabold leading-[0.95] tracking-tighter" aria-hidden>
           {BRAND.heroKo[0]}

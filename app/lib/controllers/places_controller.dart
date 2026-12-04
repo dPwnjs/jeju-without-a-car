@@ -29,6 +29,9 @@ class PlacesController extends ChangeNotifier with SafeNotifier {
   /// 오류일 때 서버의 HTTP 번호, 서버에 닿지 못했으면 0. 화면이 고른 언어로 문구를 고릅니다.
   int errorCode = 0;
   int _request = 0;
+
+  /// 언어를 바꿨는데 못 받아서 앞 언어 목록을 보여 주는 중. 화면이 "다시 시도" 안내를 띄웁니다(web placesState 의 stale).
+  bool stale = false;
   List<Place> places = const [];
   PlaceFilter filter = PlaceFilter.all;
   String? selectedId;
@@ -42,7 +45,7 @@ class PlacesController extends ChangeNotifier with SafeNotifier {
   }
 
   /// 처음 · 다시 시도 · 언어를 바꿨을 때 부릅니다.
-  /// 이미 목록이 있으면(언어만 바꾼 것) 받는 동안 그대로 두고, 실패해도 있던 목록(앞 언어)을 둡니다(web 과 같음).
+  /// 이미 목록이 있으면(언어만 바꾼 것) 받는 동안 그대로 두고, 실패해도 있던 목록(앞 언어)을 두되 [stale] 로 알립니다(web 과 같음).
   Future<void> load() async {
     final request = ++_request; // 언어를 빨리 여러 번 바꾸면 늦게 온 옛 답은 버립니다
     final hadPlaces = status == LoadStatus.ok;
@@ -55,10 +58,16 @@ class PlacesController extends ChangeNotifier with SafeNotifier {
       if (isDisposed || request != _request) return;
       places = list;
       status = LoadStatus.ok;
+      stale = false;
     } on ApiException catch (e) {
-      if (isDisposed || request != _request || hadPlaces) return;
-      errorCode = e.statusCode ?? 0;
-      status = LoadStatus.error;
+      if (isDisposed || request != _request) return;
+      if (hadPlaces) {
+        // 말없이 앞 언어로 남으면 번역이 없는 줄 알아서, 목록은 두고 안내를 띄웁니다.
+        stale = true;
+      } else {
+        errorCode = e.statusCode ?? 0;
+        status = LoadStatus.error;
+      }
     }
     notifyListeners();
   }

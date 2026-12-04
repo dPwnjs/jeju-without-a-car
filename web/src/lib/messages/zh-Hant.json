@@ -52,6 +52,7 @@
   "places.count_other": "{n} 個地點",
   "places.countNearest_other": "{n} 個地點，最近者優先",
   "places.help": "'在 Naver Map 開啟' 將直接導航。要搭計程車嗎？點擊 '出示給司機'。",
+  "places.langFailed": "無法以此語言載入地點，目前仍以先前的語言顯示。",
   "setup.title": "設置 Naver Map",
   "setup.lead": "下車前請完成一次設定。",
   "setup.1.title": "安裝 NAVER Map",

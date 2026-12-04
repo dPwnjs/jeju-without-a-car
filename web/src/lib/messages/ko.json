@@ -45,6 +45,7 @@
   "places.count_other": "{n}곳",
   "places.countNearest_other": "{n}곳, 가까운 순",
   "places.help": "“네이버 지도에서 열기”를 누르면 바로 그곳으로 가요. 택시를 탄다면 “기사님께 보여 주기”를 누르세요.",
+  "places.langFailed": "이 언어로 여행지를 불러오지 못해 앞서 고른 언어로 보여 주고 있어요.",
   "card.getOffAt": "🚌 내릴 정류장",
   "card.walk": "정류장에서 {dist}, 걸어서 약 {min}분",
   "card.liveShow": "🟢 이 정류장 실시간 버스",

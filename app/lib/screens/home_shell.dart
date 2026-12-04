@@ -5,6 +5,7 @@ import '../brand.dart';
 import '../i18n_scope.dart';
 import '../theme.dart';
 import '../widgets/language_bar.dart';
+import '../widgets/state_views.dart';
 import 'chat_screen.dart';
 import 'map_screen.dart';
 import 'places_screen.dart';
@@ -30,7 +31,16 @@ class HomeShell extends StatelessWidget {
       listenable: shell,
       builder: (context, _) {
         // IndexedStack: 탭을 바꿔도 각 화면이 상태(스크롤 위치, 지도 확대)를 유지합니다.
-        final body = IndexedStack(index: shell.tab, children: const [MapScreen(), PlacesScreen(), SetupScreen(), ChatScreen()]);
+        final tabs = IndexedStack(index: shell.tab, children: const [MapScreen(), PlacesScreen(), SetupScreen(), ChatScreen()]);
+        // 언어를 바꿨는데 여행지를 못 받았으면 어느 탭에서든 언어 칸 바로 아래에 "다시 시도" 안내를 띄웁니다.
+        final places = AppScope.of(context).places;
+        final body = Column(children: [
+          ListenableBuilder(
+            listenable: places,
+            builder: (context, _) => places.stale ? StaleBanner(onRetry: places.load) : const SizedBox.shrink(),
+          ),
+          Expanded(child: tabs),
+        ]);
         final wide = MediaQuery.sizeOf(context).width >= 768;
         if (wide) {
           final c = context.palette;

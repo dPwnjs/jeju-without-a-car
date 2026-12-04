@@ -45,6 +45,7 @@
   "places.count_other": "{n}か所",
   "places.countNearest_other": "{n}か所(近い順)",
   "places.help": "「NAVER Mapで開く」を押すと、すぐにその場所が開きます。タクシーに乗るなら「運転手に見せる」をタップしてください。",
+  "places.langFailed": "この言語でスポットを読み込めなかったため、前の言語のまま表示しています。",
   "card.getOffAt": "🚌 降りるバス停",
   "card.walk": "バス停から{dist}、徒歩約{min}分",
   "card.liveShow": "🟢 このバス停のリアルタイム情報",

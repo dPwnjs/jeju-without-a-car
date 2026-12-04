@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jeju_without_a_car/widgets/state_views.dart';
 import 'package:jeju_without_a_car/api/api_client.dart';
 import 'package:jeju_without_a_car/app.dart';
 import 'package:jeju_without_a_car/controllers/language_controller.dart';
@@ -180,6 +181,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Set up Naver Map'), findsWidgets);
     expect(find.text('Tap Directions, then the bus icon'), findsOneWidget);
+  });
+
+  testWidgets('언어를 바꿨는데 여행지를 못 받으면: 앞 언어 목록은 두고 "다시 시도" 안내, 누르면 받고 사라짐', (tester) async {
+    final server = FakeServer(placesByLang: {
+      'ja': [for (final p in threePlaces()) {...p, 'name_en': '${p['name_en']} JA'}],
+    });
+    await boot(tester, server.client());
+    expect(find.byType(StaleBanner), findsNothing);
+
+    server.status = {'/places': 503};
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('日本語'));
+    await tester.pumpAndSettle();
+    expect(find.byType(StaleBanner), findsOneWidget);
+    expect(find.byType(ErrorView), findsNothing); // 탭 전체가 오류 화면으로 바뀌지 않고 안내 줄만
+
+    server.status = {};
+    await tester.tap(find.descendant(of: find.byType(StaleBanner), matching: find.byType(FilledButton)));
+    await tester.pumpAndSettle();
+    expect(find.byType(StaleBanner), findsNothing);
+    expect(server.calls.where((u) => u.path == '/places').map((u) => u.queryParameters['lang']), ['en', 'ja', 'ja']);
   });
 
   testWidgets('언어를 바꾸면: 화면 문구 · 서버 글(?lang=)이 그 언어로, 번역 없는 문구는 영어', (tester) async {

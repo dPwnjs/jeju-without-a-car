@@ -56,6 +56,7 @@
   "places.countNearest_one": "{n} place, nearest first",
   "places.countNearest_other": "{n} places, nearest first",
   "places.help": "“Open in Naver Map” jumps straight there. Taking a taxi? Tap “Show the driver.”",
+  "places.langFailed": "Couldn’t load the places in this language, so they’re still in the previous one.",
 
   "card.getOffAt": "🚌 Get off at",
   "card.walk": "{dist} from the stop, about {min} min walk",

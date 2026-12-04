@@ -79,6 +79,7 @@
   "places.count_one": "{n} स्थान",
   "places.count_other": "{n} स्थान",
   "places.help": "\"Naver Map में खोलें\" सीधे वहीं ले जाता है। टैक्सी ले रहे हैं? \"ड्राइवर को दिखाएं\" टैप करें.",
+  "places.langFailed": "इस भाषा में जगहें लोड नहीं हो सकीं, इसलिए वे अभी पिछली भाषा में दिख रही हैं।",
   "places.title": "स्थान",
   "say.title": "कैसे कहें",
   "selected.getOffNote": "🚌 {stop} पर उतरें। {note}",
