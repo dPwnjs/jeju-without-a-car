@@ -13,6 +13,9 @@
 | 여러 언어 `?lang=` (`/places` · `/places/{id}` · `/stops/nearest`) | ✅ 틀만 | pytest(가짜 `ja` 번역): 번역 칸만 바뀌고 `name_ko` 는 한국어, 없는 칸 · 모르는 언어(`fr` · `JA` · 빈 값)는 영어, 번역 뒤에도 영어 원본 그대로, 필터 · 404 그대로, 웹 언어 목록과 같음. 로컬 uvicorn: 세 주소 모두 `lang` 을 받고 지금은 번역 파일이 없어 영어. ⏳ 실제 번역(`data/i18n/<lang>.json`)은 다음 단계에서 채움 |
 | 제주 버스정보시스템 실제 응답 | ✅ 고침 | 배포 후 503 `CERTIFICATE_VERIFY_FAILED` 였음 — bus.jeju.go.kr 가 https 로 넘기는데 중간 인증서(Sectigo DV R36)를 빠뜨림. `api/certs/` 에 그 한 장을 더해 검증은 켠 채 해결. 배포 서버 `/arrivals?stations=405000292,406000325` 200 (510번 3분 등), 웹 주소 Origin 으로 CORS 헤더 확인. 실제 응답 모양은 docs/api.md |
 | Vercel 배포 | ✅ | 서버 `jeju-without-a-car-ppc4.vercel.app` (`/status` places 26 · stops 4,079), 웹 `jeju-without-a-car.vercel.app` (Root `web`, `NEXT_PUBLIC_API_URL` · `ALLOWED_ORIGINS` 연결, CORS 헤더 확인) |
+| 챗봇 `POST /chat` (Gemini REST, 새 패키지 없음) | ✅ | pytest(가짜 Gemini 15개): 26곳 자료 · 고른 언어 · 앞 대화가 보내짐, 길이 넘침 422 는 Gemini 를 부르기 전에 막힘, 키 없음 503 · 한도 429 · 실패/빈 답 502 를 정해진 `detail` 로(오류 원문 안 보냄). 고치기 전에는 `google-genai` 가 requirements 에 없어 배포하면 서버 전체가 안 뜨는 상태였음 |
+| 챗봇 실측(로컬 uvicorn + 실제 키) | ✅ | 기본 모델 `gemini-2.5-flash` 는 404(새 사용자에게 닫힘), `gemini-3.5-flash` 는 429(무료 한도 없음) → `gemini-3.5-flash-lite` 로. 영어 · 한국어 정방폭포 안내(서복전시관 138 m) 1.7~5.9초, 관계없는 질문은 일본어 · 아랍어로 거절, 질문당 입력 약 2,200토큰 · 출력 약 100토큰 |
+| 챗봇 배포 서버 | ⏳ | Vercel 서버 프로젝트에 `GEMINI_API_KEY` 를 넣는 것은 사용자가 할 일(아직 안 함) |
 
 ## 웹 (web)
 

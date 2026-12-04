@@ -47,6 +47,16 @@
 - 키 · 모델: `GEMINI_API_KEY`, `GEMINI_MODEL`(바뀔 수 있어 환경변수, 키를 넣은 뒤 쓸 수 있는 모델 확인). 새 패키지 없음(이미 있는 httpx 로 REST).
 - 지킬 것: 메시지 길이 · 보내는 대화 수 제한, 대화는 서버에 저장 안 함, 대화창에 "개인정보는 적지 마세요"(무료 등급은 Google 이 입력을 개선에 쓸 수 있음 — 약관 확인해서 적기). `api/.env` 는 .gitignore 에 있음(확인함).
 
+## 지금 할 일 — 챗봇 2차 (계획 확정 2026-12-04)
+현재 상태: `main` 에 사용자 커밋 85a53aa(챗봇 기본형: `POST /chat` · web `Chat.tsx`/`useChat` · 앱 `chat_screen`)가 있고 **푸시 안 됨**.
+✅ 0번 끝(2026-12-04): Gemini 를 httpx REST 로(`deps.get_gemini_call`), 실패는 503/429/502 + 정해진 detail, 기본 모델 `gemini-3.5-flash-lite`(2.5 flash 404 · 3.5 flash 무료 429), 실측 1.7~5.9초 · 입력 약 2,200토큰. 잘못 커밋된 파일 뺌. 다음은 1번(웹).
+사용자가 고른 것: 로그인 = Supabase Auth **이메일 링크 먼저, Google 은 뒤에 더함** · 무료 = **계정마다 평생 3번** · 본인 키 = **그 기기에만 저장**(브라우저 localStorage / 폰), 질문 때만 헤더로 서버에 보내고 서버는 저장 · 기록 안 함.
+단위(하나씩 테스트 → 확인 → 커밋 · 푸시):
+0. 정리: Gemini 호출을 httpx REST 로(새 패키지 없음, deps.py 주입 유지), 오류 원문(`str(e)`)을 사용자에게 보이지 않게 정해진 안내로, 실수로 커밋된 `translation_result.json`(두 곳) · `web/AGENTS.md` 빼기. docs/api.md 먼저.
+1. 웹 챗봇 다듬기: 오른쪽 아래 "💬 Ask" → 아래에서 올라오는 창, 26곳 · 버스 · 네이버 지도만 답하고 나머지 거절, 고른 언어로, 시간표 지어내지 않기, 예시 질문 3개, 질문 500자 · 앞 대화 10개 제한, 기다림 · 오류 · 서버 꺼짐 상태, "개인정보 적지 마세요". pytest · vitest(가짜 Gemini) + 실측(실제 키로 10문항: 언어 · 거절 · 응답 시간 · 토큰) + 브라우저 폰 폭 확인.
+2. 제한 · 로그인 · 본인 키: 서버가 Supabase JWT 확인(httpx 로 `/auth/v1/user`), 무료 횟수는 서버가 Supabase 표에 셈(service_role, 원자적 증가), 3번 뒤 본인 키 칸(넣을 때 한 번 불러 확인), 1인 3초 1번 · 서버 키 하루 N번 · CORS 우리 주소만 · 키 로그 금지, 화면에 "무료 질문 n번 남음". 사용자 할 일: Supabase 대시보드에서 이메일(나중에 Google) 켜기, `SUPABASE_URL` · anon · service_role 를 `api/.env` · Vercel 에, 표 SQL 은 내가 줌.
+3. 앱에 같은 기능(문구 · 계산 · 테스트 같게), 실제 iPhone 확인.
+
 ## 사용자가 할 일 (사람만 할 수 있는 것)
 - ~~챗봇 시작 전: `api/.env` 에 키~~ 됨(2026-12-03): 키가 `api/.env.example`(올라가는 파일)에 들어 있던 것을 커밋 전에 찾아 `api/.env`(무시되는 파일)로 옮김. 키는 한 번도 커밋 · 푸시되지 않음.
 - 챗봇 배포 때: Vercel **서버** 프로젝트 → Settings → Environment Variables 에 `GEMINI_API_KEY` → 다시 배포. 무료 등급으로 둘지(한도 · 데이터 사용) 결제를 연결할지 정하기.

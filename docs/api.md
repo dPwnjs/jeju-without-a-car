@@ -12,7 +12,7 @@
 | `GET /stops/nearest?lat=&lng=&lang=` | 가장 가까운 정류장 `NearStop`. 제주 밖이면 404 |
 | `GET /arrivals?stations=id1,id2` | 정류장(최대 4곳)의 실시간 버스를 합쳐서 `Arrivals`. 버스정보 서버가 안 되면 503 |
 | `GET /arrivals/raw?station=id` | 버스정보 서버의 원본 응답 그대로 (항목 이름 확인용, 문서 화면에는 숨김) |
-| `POST /chat` | 챗봇 대화 `{"message": "", "history": [], "lang": "en"}` → `{"response": ""}` |
+| `POST /chat` | 챗봇 대화 `ChatRequest` → `{"response": ""}`. 아래 [챗봇](#챗봇-post-chat) |
 
 ## 언어 (`lang`)
 
@@ -66,6 +66,24 @@
 - `minutes` 를 모르면 `null` (화면은 "On its way").
 - `toward_en` 은 정류장 공식 영어 이름표로 바꾼 것. 모르면 `null`.
 - Vercel 이 15초 동안 같은 답을 돌려줍니다(`Cache-Control: s-maxage=15`).
+
+## 챗봇 (`POST /chat`)
+
+```json
+{ "message": "Which places can I reach by bus?", "lang": "en",
+  "history": [ { "role": "user", "content": "Hi" }, { "role": "model", "content": "Hello!" } ] }
+```
+
+- `message`: 1~500자. `history`: 앞 대화 최대 10개, `role` 은 `user` · `model`, 한 개 2000자까지. 넘으면 422.
+- `lang` 은 위 [언어](#언어-lang) 목록. 모르는 값은 영어로 답합니다.
+- 서버가 Gemini(`generateContent` REST)를 부릅니다. 키는 서버 환경변수 `GEMINI_API_KEY`, 모델은 `GEMINI_MODEL`(기본 `gemini-3.5-flash-lite` — 2.5 flash 는 새 사용자에게 닫힘, 3.5 flash 는 무료 한도 없음. 2026-12-04 확인). 대화는 서버에 저장하지 않습니다.
+- 성공 200 `{"response": "…"}`. 실패는 상태 번호와 정해진 `detail` 만 돌려주고, Gemini 의 오류 원문은 화면에 보내지 않습니다(키 · 내부 정보가 섞일 수 있어서). 화면은 번호를 보고 그 언어 문구를 띄웁니다.
+
+| 상태 | `detail` | 뜻 |
+|---|---|---|
+| 503 | `chat_unavailable` | 서버에 키가 없음 |
+| 429 | `chat_busy` | Gemini 사용 한도를 넘음. 잠시 뒤 다시 |
+| 502 | `chat_failed` | Gemini 가 오류 · 빈 답 · 시간 초과 |
 
 ## 제주 버스정보시스템 원본 응답 ✅
 

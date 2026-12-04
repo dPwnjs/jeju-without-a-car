@@ -19,3 +19,6 @@ Thumbs.db
 .omc/
 .claude/
 tmp_video/
+
+# next dev 가 저절로 만드는 파일(커밋하지 않음)
+web/AGENTS.md
