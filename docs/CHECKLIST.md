@@ -15,7 +15,7 @@
 | Vercel 배포 | ✅ | 서버 `jeju-without-a-car-ppc4.vercel.app` (`/status` places 26 · stops 4,079), 웹 `jeju-without-a-car.vercel.app` (Root `web`, `NEXT_PUBLIC_API_URL` · `ALLOWED_ORIGINS` 연결, CORS 헤더 확인) |
 | 챗봇 `POST /chat` (Gemini REST, 새 패키지 없음) | ✅ | pytest(가짜 Gemini 15개): 26곳 자료 · 고른 언어 · 앞 대화가 보내짐, 길이 넘침 422 는 Gemini 를 부르기 전에 막힘, 키 없음 503 · 한도 429 · 실패/빈 답 502 를 정해진 `detail` 로(오류 원문 안 보냄). 고치기 전에는 `google-genai` 가 requirements 에 없어 배포하면 서버 전체가 안 뜨는 상태였음 |
 | 챗봇 실측(로컬 uvicorn + 실제 키) | ✅ | 기본 모델 `gemini-2.5-flash` 는 404(새 사용자에게 닫힘), `gemini-3.5-flash` 는 429(무료 한도 없음) → `gemini-3.5-flash-lite` 로. 영어 · 한국어 정방폭포 안내(서복전시관 138 m) 1.7~5.9초, 관계없는 질문은 일본어 · 아랍어로 거절, 질문당 입력 약 2,200토큰 · 출력 약 100토큰 |
-| 챗봇 배포 서버 | ⏳ | Vercel 서버 프로젝트에 `GEMINI_API_KEY` 를 넣는 것은 사용자가 할 일(아직 안 함) |
+| 챗봇 배포 서버 | ✅ | 키가 처음에 웹 프로젝트(`jeju-without-a-car`)에 들어가 503 이었음 → 서버 프로젝트(`jeju-without-a-car-ppc4`) Production 에 넣고 웹 쪽 키는 지운 뒤 다시 배포. 영어 정방폭포 안내 · 한국어 성산일출봉 정류장 안내 · 일본어 거절 200 (1.5~6.3초) |
 
 ## 웹 (web)
 
