@@ -8,7 +8,8 @@ export const PRIVACY_PATH = "/privacy";
 const CONTACT = "https://github.com/dPwnjs/jeju-without-a-car/issues";
 
 export type PrivacyTable = { head: string[]; rows: string[][] };
-export type PrivacySection = { title: string; body?: string[]; table?: PrivacyTable };
+/** id: 바로 가는 주소(#…). 계정 삭제 안내는 Google Play 의 "계정 삭제 웹 링크"로 /privacy#delete 를 씁니다. */
+export type PrivacySection = { id?: string; title: string; body?: string[]; table?: PrivacyTable };
 export type PrivacyDoc = { lang: "ko" | "en"; title: string; effective: string; intro: string; sections: PrivacySection[]; consentTitle: string; consent: PrivacySection[] };
 
 export const PRIVACY: PrivacyDoc[] = [
@@ -67,6 +68,16 @@ export const PRIVACY: PrivacyDoc[] = [
       },
       { title: "8. 문의처", body: [`운영: Jeju Without a Car 프로젝트(학생 프로젝트) · 문의: ${CONTACT}`] },
       { title: "9. 처리방침의 변경", body: ["내용이 바뀌면 이 페이지와 시행일을 고치고, 챗봇에 다시 로그인할 때 새로 동의를 받습니다."] },
+      {
+        id: "delete",
+        title: "10. 계정 삭제 방법 (Jeju Without a Car 웹 · 앱)",
+        body: [
+          "앱: 아래 탭 '제주에 대해 물어보세요'(영어 'Ask about Jeju', 챗봇) → 로그인한 상태에서 위쪽 '계정 삭제' → '삭제'.",
+          "웹: https://jeju-without-a-car.vercel.app 오른쪽 아래 챗봇 단추 → 로그인한 상태에서 '계정 삭제' → '삭제'.",
+          "지우는 것: 이메일 · 가입 · 로그인 시각 · 동의 기록(Supabase 회원 정보)과 무료 질문 횟수 기록. 바로 지워지며 되돌릴 수 없습니다. 보관하는 정보는 없습니다(접속 기록은 Vercel 의 보관 기간에 따름).",
+          `로그인할 수 없으면 문의처(${CONTACT})에 가입한 이메일을 적지 말고 삭제를 요청해 주세요 — 안내에 따라 본인 확인 뒤 지웁니다.`,
+        ],
+      },
     ],
     consentTitle: "개인정보 수집 · 이용 동의서",
     consent: [
@@ -141,6 +152,16 @@ export const PRIVACY: PrivacyDoc[] = [
       },
       { title: "8. Contact", body: [`Operator: the Jeju Without a Car project (student project) · Contact: ${CONTACT}`] },
       { title: "9. Changes", body: ["If this policy changes, we update this page and its effective date, and ask for your agreement again the next time you sign in to the chatbot."] },
+      {
+        id: "delete",
+        title: "10. How to delete your account (Jeju Without a Car web and app)",
+        body: [
+          "App: bottom tab “Ask about Jeju” (chatbot) → while signed in, tap “Delete account” at the top → “Delete”.",
+          "Web: https://jeju-without-a-car.vercel.app → chatbot button at the bottom corner → while signed in, “Delete account” → “Delete”.",
+          "What is deleted: your email, sign-up/sign-in times and consent record (Supabase account) and your free-question count. Deletion is immediate and can’t be undone. Nothing is kept (access logs follow Vercel’s retention period).",
+          `If you can’t sign in, ask us to delete your account at ${CONTACT} (don’t post your email publicly) — we’ll verify it’s you, then delete it.`,
+        ],
+      },
     ],
     consentTitle: "Consent to the collection and use of personal information",
     consent: [

@@ -55,6 +55,7 @@
 | 어두운 화면 | ⏳ | 토큰만 넣음, 화면으로 확인 전 |
 | 개인정보 처리방침 `/privacy`(한 · 영) · 로그인 창 필수 동의 체크 | ✅ | vitest 58(처리방침 한 · 영 구조 같음) · lint · typecheck · build. 폰 폭 390: `/privacy` 표 4개 가로 넘침 없음, 로그인 창에서 이메일을 넣어도 체크 전에는 보내기 꺼짐 → 체크하면 켜짐(실제 메일은 안 보냄) |
 | 계정 삭제 버튼 → 확인 칸 → 삭제 | ✅ | vitest 59(실패 문구 고르기). 폰 폭 390 + 로컬 서버 + 실제 Supabase 시험 계정: 계정 삭제 → 확인 문구 → 삭제 → 로그인 칸 위 "계정을 삭제했어요.", 저장된 로그인 지워짐, Supabase 회원 404 |
+| 처리방침 `#delete` 계정 삭제 방법(Google Play 웹 링크용) | ✅ | 로컬 `/privacy` 에 `id="delete"` · `id="en-delete"`, lint · typecheck · vitest 59 |
 
 ## 앱 (app, Flutter)
 
@@ -84,6 +85,7 @@
 | 배포 서버(`API_URL` = vercel 주소)로 실행 | ✅ | `env.deployed.json` 으로 안드로이드(위 "에뮬레이터 → 배포 서버") · iOS(아래) 모두 확인. (이 줄은 안드로이드 확인 뒤에도 ⏳ 로 남아 있던 것을 바로잡음) |
 | 로그인 필수 동의 체크 · 처리방침 열기 | ✅ 테스트 | flutter test 119 · analyze: 체크 전 보내기 꺼짐, 서버가 `consent_required` 면 다시 체크하게. ⏳ 시뮬레이터 화면은 계정 삭제(③)와 함께 확인 |
 | 계정 삭제(확인 창) | ✅ 테스트 | flutter test 123 · analyze: 취소하면 그대로, 실패(502) 안내, 삭제하면 로그인 · 본인 키 지우고 로그인 칸 + 알림. ⏳ 시뮬레이터 화면(동의 칸 포함)은 중간 제출 마감(12/4 17:30) 뒤로 미룸 — 서버 · 웹은 실제로 확인함 |
+| 스토어용 서명 · AAB | ✅ 빌드 / ⏳ 키 | `build.gradle.kts` 가 `android/key.properties` 를 읽고, 없으면 debug 키. `flutter build appbundle --release` 54.7MB(키 없이 → debug 서명이라 Play 에는 못 올림). 업로드 키는 비밀번호가 필요해 사용자가 직접(docs/store.md) |
 
 ### iOS (Xcode)
 

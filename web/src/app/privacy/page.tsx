@@ -7,9 +7,10 @@ import { PRIVACY, type PrivacySection } from "@/lib/privacy";
 
 export const metadata: Metadata = { title: `Privacy Policy · ${BRAND.name}` };
 
-function Section({ s }: { s: PrivacySection }) {
+function Section({ s, id }: { s: PrivacySection; id?: string }) {
   return (
-    <section className="mt-6">
+    // ko 의 #delete 는 처음 것, en 은 #en-delete(같은 id 가 두 번 나오지 않게)
+    <section id={id} className="mt-6 scroll-mt-4">
       <h3 className="text-lg font-bold text-basalt">{s.title}</h3>
       {s.body && (
         <ul className="mt-2 list-disc space-y-1 ps-5 text-[15px] leading-relaxed text-basalt">
@@ -64,7 +65,7 @@ export default function PrivacyPage() {
           <p className="mt-1 text-sm text-stone">{d.effective}</p>
           <p className="mt-4 text-[15px] leading-relaxed">{d.intro}</p>
           {d.sections.map((s) => (
-            <Section key={s.title} s={s} />
+            <Section key={s.title} s={s} id={s.id && (d.lang === "ko" ? s.id : `${d.lang}-${s.id}`)} />
           ))}
           <h2 id={`${d.lang}-consent`} className="mt-10 text-2xl font-extrabold">{d.consentTitle}</h2>
           {d.consent.map((s) => (

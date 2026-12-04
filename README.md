@@ -97,6 +97,7 @@ QR 은 `qrencode -o portfolio/qr_web.png -s 8 -m 2 "https://jeju-without-a-car.v
 | AI 일정 짜기 · 구글 로그인 | **여행 질문 챗봇** — 이메일 로그인(앱은 메일 속 6자리 코드), 계정마다 무료 3번, 본인 키는 기기에만 |
 | 안드로이드 앱 | 안드로이드 + **iOS**(시뮬레이터, 실제 iPhone 설치) |
 | — | 네이버 지도 · 카카오맵으로 넘기기, 택시 기사님께 보여 주는 화면 |
+| — | [개인정보 처리방침](https://jeju-without-a-car.vercel.app/privacy) · 가입 전 필수 동의(서버가 강제) · 앱 · 웹 안에서 **계정 삭제** — 스토어 조건까지 맞춤([스토어 안내](docs/store.md)) |
 
 ## 7. 배운 점
 
@@ -105,7 +106,7 @@ QR 은 `qrencode -o portfolio/qr_web.png -s 8 -m 2 "https://jeju-without-a-car.v
 - **AI 번역은 검토가 필요하다**: 언어마다 번역 → 다른 에이전트가 독립 검토하는 순서로 하니, 몽골어에서 동백을 '월계수'로 쓴 것 같은 오류가 잡혔습니다. 그래도 원어민 검수가 남아 있습니다.
 - **무료 등급의 한계를 먼저 확인한다**: Supabase 기본 메일 서버는 시간당 2통, 메일 양식도 못 바꿉니다. Gemini 무료 등급은 모델마다 한도가 달라 실제로 불러 보고 모델을 골랐습니다.
 - **폰은 PC와 다르다**: iPhone 에서 debug 빌드는 아이콘으로 열리지 않아 release 빌드로 설치해야 했고, 아랍어는 여백 · 정렬을 시작/끝 기준으로 바꿔야 했습니다.
-- **작게 나눠 확인하고 기록한다**: 기능 하나씩 테스트(pytest 97 · vitest 56 · flutter test 119) → 화면 확인 → 커밋, 확인 못 한 것은 [체크리스트](docs/CHECKLIST.md)에 ⏳ 로 남겼습니다.
+- **작게 나눠 확인하고 기록한다**: 기능 하나씩 테스트(pytest 115 · vitest 59 · flutter test 123) → 화면 확인 → 커밋, 확인 못 한 것은 [체크리스트](docs/CHECKLIST.md)에 ⏳ 로 남겼습니다.
 
 ## 8. 다시 열었을 때 실행하기
 
@@ -162,6 +163,8 @@ flutter run -d chrome --dart-define-from-file=env.json
 | [API 명세](docs/api.md) | 서버 주소와 응답 모양 (웹이 쓰는 약속) |
 | [데이터](docs/data.md) | 정류장 파일 합치는 방법, 여행지 고르기, 출처와 한계 |
 | [배포 안내](docs/deploy.md) | Vercel 에 서버·웹 두 프로젝트로 올리는 순서 |
+| [앱 스토어 안내](docs/store.md) | Google Play · App Store 가입 조건 · 비용 · 올리는 순서 |
+| [개인정보 처리방침](https://jeju-without-a-car.vercel.app/privacy) | 수집 항목 · 위탁 · 동의서 · [계정 삭제 방법](https://jeju-without-a-car.vercel.app/privacy#delete) (글: `web/src/lib/privacy.ts`) |
 | [체크리스트](docs/CHECKLIST.md) | 무엇을 확인했고 무엇이 남았는지 |
 
 ## 지키는 규칙

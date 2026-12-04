@@ -66,7 +66,8 @@
 - ✅ 로컬 시작 · 종료 `scripts/start.sh` · `stop.sh`(d0fa3ea).
 - ✅ 개인정보 처리방침 `/privacy`(한 · 영) · 수집 · 이용 동의(2026-12-04): 로그인 창 필수 체크, 서버가 `consent` 가 `PRIVACY_VERSION` 과 다르면 400 `consent_required`, 동의 버전 · 시각을 Supabase user_metadata 에(새 가입 때만 저장됨). 버전은 api `config.py` · web `lib/privacy.ts` · app `lib/privacy.dart` 세 곳(pytest 가 맞춰 봄).
 - ✅ ③ 계정 삭제 `DELETE /auth/me`(2026-12-04): 서버(관리자 API, cascade) · 웹 확인 칸 · 앱 확인 창. CORS 에 DELETE 더함. ⏳ 앱 시뮬레이터 화면.
-- 다음: ④ `docs/store.md`(Play $25 · 비공개 테스트 12명 14일, Apple $99/년, 안드로이드 release 서명) → ⑤ README 링크. 중간 제출물(PPT · PDF · 영상)도 남음.
+- ✅ ④ `docs/store.md`(요금 · 조건은 2026-12-04 공식 안내로 확인) · 안드로이드 release 서명(key.properties, 없으면 debug) · 처리방침 `#delete`. ✅ ⑤ README 링크.
+- 다음: 중간 제출물(PPT · PDF · 영상 · Discord 글). ⏳ 앱 시뮬레이터로 동의 · 계정 삭제 화면 확인, 업로드 키(사용자), AI 답 신고 기능 필요 여부.
 사용자가 고른 것: 로그인 = Supabase Auth **이메일 링크 먼저, Google 은 뒤에 더함** · 무료 = **계정마다 평생 3번** · 본인 키 = **그 기기에만 저장**(브라우저 localStorage / 폰), 질문 때만 헤더로 서버에 보내고 서버는 저장 · 기록 안 함.
 단위(하나씩 테스트 → 확인 → 커밋 · 푸시):
 0. 정리: Gemini 호출을 httpx REST 로(새 패키지 없음, deps.py 주입 유지), 오류 원문(`str(e)`)을 사용자에게 보이지 않게 정해진 안내로, 실수로 커밋된 `translation_result.json`(두 곳) · `web/AGENTS.md` 빼기. docs/api.md 먼저.
