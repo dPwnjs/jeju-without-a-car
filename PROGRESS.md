@@ -54,6 +54,7 @@
 - ⚠️ 기본 메일 서버는 **로그인 메일 시간당 2통**(rate_limit_email_sent=2) — 시험용으로만. 실제 서비스 전에 SMTP(예: Resend) 연결 필요(사용자 결정).
 - ✅ 2번 서버(137b829): `supabase/migrations/..._chat_usage.sql`(begin_chat 줄 잠금) · `/auth/email` · `/auth/refresh` · `/chat/quota` · `/chat/key-check`. Vercel 서버 프로젝트에 SUPABASE_* 3개 넣음(2026-12-04).
 - ✅ 2번 웹(2026-12-04): `lib/auth.ts`(+test) · `hooks/useAuth`(로그인 토큰은 localStorage `chat.session`, # 읽고 지움, 만료 1분 전 연장) · `hooks/useOwnKey`(`chat.ownKey`) · `ChatLogin` · `ChatKeyForm` · 문구 28개 × 10개 언어. 브라우저로 로그인 → 3번 → 키 칸까지 확인.
+- ✅ 배포(1fe4b53): 서버 · 웹 모두 실측 통과.
 - ⏳ 사용자 확인: 본인 메일로 로그인 메일이 오는지(기본 메일 서버 제한), 맞는 본인 키 넣기.
 - 다음: 3번(앱에 같은 기능 — 로그인 링크를 앱으로 돌려받을 딥링크 필요).
 사용자가 고른 것: 로그인 = Supabase Auth **이메일 링크 먼저, Google 은 뒤에 더함** · 무료 = **계정마다 평생 3번** · 본인 키 = **그 기기에만 저장**(브라우저 localStorage / 폰), 질문 때만 헤더로 서버에 보내고 서버는 저장 · 기록 안 함.
