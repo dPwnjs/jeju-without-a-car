@@ -1008,7 +1008,7 @@ const Map<String, Map<String, String>> generatedMessages = {
     "list.sep": ", ",
     "copy.done": "Хуулсан: {text}",
     "copy.failed": "Хуулж чадсангүй. Солонгос нэр дээр дарж удаан бариад хуулна уу.",
-    "drama.title": "Когда жизнь дарит тебе мандарины (When Life Gives You Tangerines)",
+    "drama.title": "When Life Gives You Tangerines",
     "area.jeju": "Jeju",
     "area.seogwipo": "Seogwipo",
     "chat.open": "Асуух",
