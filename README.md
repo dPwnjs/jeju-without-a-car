@@ -57,7 +57,7 @@ QR 은 `qrencode -o portfolio/qr_web.png -s 8 -m 2 "https://jeju-without-a-car.v
 |---|---|---|
 | 포트폴리오 PPT (발표용, 16:9, 12장) | [portfolio/jeju_portfolio.pptx](portfolio/jeju_portfolio.pptx) | ✅ |
 | 포트폴리오 PDF (같은 내용) | [portfolio/jeju_portfolio.pdf](portfolio/jeju_portfolio.pdf) | ✅ |
-| 기능 소개 영상 (1~3분, 화면 녹화) | `portfolio/jeju_intro.mp4` | ⏳ 제작 전 |
+| 기능 소개 영상 (1분 21초, iOS 시뮬레이터 녹화 · 배포 서버) — 지도 → 함덕해수욕장 → 실시간 버스 → 기사님께 보여 주기 → 여행지 → 한국어 · 아랍어(RTL) → 챗봇 동의 | [portfolio/jeju_intro.mp4](portfolio/jeju_intro.mp4) | ✅ |
 
 
 ## 5. 구조 그림

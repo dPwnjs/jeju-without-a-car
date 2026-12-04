@@ -110,3 +110,4 @@
 | 실제 iPhone 에서 아이콘으로 실행 | ✅ 고침 | "mini 에서 작동이 안 됨": 깔려 있던 것이 debug 빌드라, 아이콘으로 열면 앱 대신 `In iOS 14+, debug mode Flutter apps can only be launched from Flutter tooling …` 글만 나옴(폰 화면 캡처). `flutter build ios --release --dart-define-from-file=env.deployed.json`(자동 서명, 48초 · 19.0MB)를 `xcrun devicectl device install app` 으로 덮어 설치(앱 자료 유지). 폰이 잠겨 있으면 실행이 거절됨(`could not be, unlocked`) — 잠금을 푼 뒤 실행하니 첫 화면이 폰의 어두운 모드로 나옴 |
 | 실제 iPhone · 배포 서버 자료 · 네이버 지도 앱 | ✅ | 사용자가 누르는 동안 화면을 찍어 확인: Places 카드가 `/places` 자료로 채워짐(정류장 이름 · 읽는 법 · "240 m from the stop, about 4 min walk"). Open in Naver Map → Safari 를 거쳐 설치된 네이버 지도 앱에 `동문재래시장` 이 열림 |
 | 실제 iPhone 실시간 버스 · 내 위치 | ⏳ | 사용자가 누른 화면을 아직 받지 못함. 위치 권한 창은 사람이 직접 눌러야 함 |
+| 소개 영상 녹화(시뮬레이터 · 배포 서버) | ✅ | `xcrun simctl io … recordVideo` 로 2분 25초 녹화, 화면이 멈춘 55초를 AVFoundation 으로 잘라 1분 21초(`portfolio/jeju_intro.mp4`). 10초마다 뽑은 프레임으로 이메일 · 키가 안 보이는 것 확인. 녹화 중 앱 챗봇 탭의 동의 체크(한국어)와 체크 전 "코드 받기" 꺼짐도 확인. 계정 삭제 창은 로그인이 필요해 앱에서는 ⏳ |
