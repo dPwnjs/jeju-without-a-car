@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:jeju_without_a_car/api/api_client.dart';
+import 'package:jeju_without_a_car/privacy.dart';
 
 /// docs/api.md 의 Place 모양.
 Map<String, dynamic> placeJson({
@@ -88,6 +89,7 @@ class FakeServer {
     final authed = tokens.contains(token);
     switch (req.url.path) {
       case '/auth/email':
+        if (body['consent'] != privacyVersion) return const _Err(400, 'consent_required');
         emails.add(body['email'] as String);
         return const _NoContent();
       case '/auth/verify':

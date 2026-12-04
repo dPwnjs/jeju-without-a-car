@@ -12,6 +12,11 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).parent / ".env")
 
 
+# 개인정보 처리방침 버전(시행일). 로그인 메일을 보낼 때 사람이 동의한 버전이 이것과 같아야 합니다.
+# 처리방침 글을 바꾸면 웹 lib/privacy.ts · 앱 lib/privacy.dart 와 함께 올립니다(tests/test_auth.py 가 웹과 맞춰 봄).
+PRIVACY_VERSION = "2026-12-04"
+
+
 def _env(name: str, default: str = "") -> str:
     return os.getenv(name, default).strip()
 

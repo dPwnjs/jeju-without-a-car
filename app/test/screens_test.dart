@@ -268,6 +268,14 @@ void main() {
     await tester.tap(chatTab());
     await tester.pumpAndSettle();
     expect(find.text('Sign in to ask'), findsOneWidget);
+    // 개인정보 동의 전에는 주소가 맞아도 보내기 단추가 꺼져 있음(처음 로그인 = 가입)
+    expect(find.text('Privacy policy'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('chat-login-email')), 'a@b.co');
+    await tester.pump();
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Send code')).onPressed, isNull);
+    await tester.tap(find.byKey(const ValueKey('chat-login-consent')));
+    await tester.pump();
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Send code')).onPressed, isNotNull);
     await tester.enterText(find.byKey(const ValueKey('chat-login-email')), 'bad');
     await tester.pump(); // 글자에 따라 단추가 켜지도록 다시 그림
     await tester.tap(find.text('Send code'));
@@ -373,6 +381,7 @@ void main() {
     await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.byIcon(Icons.chat_outlined)));
     await tester.pumpAndSettle();
     expect(find.text('أرسل الرمز'), findsOneWidget); // Send code
+    await tester.tap(find.byKey(const ValueKey('chat-login-consent')));
     await tester.enterText(find.byKey(const ValueKey('chat-login-email')), 'a@b.co');
     await tester.pump(); // 글자에 따라 단추가 켜지도록 다시 그림
     await tester.tap(find.text('أرسل الرمز'));

@@ -5,6 +5,8 @@
 - 실패는 SupabaseError(상태 번호, 정해진 코드)로만 바꿔 던집니다. Supabase 의 오류 원문은 화면에 보내지 않습니다.
 """
 
+from datetime import datetime, timezone
+
 import httpx
 
 from config import settings
@@ -55,9 +57,11 @@ class SupabaseClient:
             raise SupabaseError(401, "login_required")
         return uid
 
-    def send_login_email(self, email: str, redirect_to: str | None) -> None:
+    def send_login_email(self, email: str, redirect_to: str | None, consent: str) -> None:
         params = {"redirect_to": redirect_to} if redirect_to else None
-        r = _post("/auth/v1/otp", _public_headers(), {"email": email, "create_user": True}, params)
+        # data 는 Supabase 가 새로 가입할 때 user_metadata 로 저장합니다: 어느 처리방침에 언제 동의했는지 기록.
+        data = {"privacy_consent": consent, "privacy_consented_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        r = _post("/auth/v1/otp", _public_headers(), {"email": email, "create_user": True, "data": data}, params)
         if r.status_code == 429:
             raise SupabaseError(429, "email_rate_limit")
         if r.status_code >= 500:

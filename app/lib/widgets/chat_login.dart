@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../api/api_client.dart';
 import '../auth.dart';
 import '../chat.dart';
 import '../controllers/auth_controller.dart';
 import '../i18n_scope.dart';
+import '../privacy.dart';
 import '../theme.dart';
 
 /// 챗봇 로그인(web components/ChatLogin.tsx). 비밀번호 없이: 이메일 → 메일 속 6자리 코드 넣기.
@@ -29,6 +31,8 @@ class _ChatLoginState extends State<ChatLogin> {
   final _code = TextEditingController();
   var _phase = _Phase.email;
   String? _errorKey;
+  // 개인정보 수집 · 이용 동의(필수). 처음 로그인이 곧 가입이라 체크해야 코드를 보냅니다(web ChatLogin 과 같음).
+  var _agreed = false;
   // 코드를 보낸 주소(보낸 뒤 칸을 고쳐도 이 주소로 확인)
   String _sentTo = '';
 
@@ -46,13 +50,17 @@ class _ChatLoginState extends State<ChatLogin> {
       setState(() => _errorKey = 'chat.login.invalid');
       return;
     }
+    if (!_agreed) {
+      setState(() => _errorKey = 'chat.login.consentRequired');
+      return;
+    }
     final wasCode = _phase == _Phase.code;
     setState(() {
       _phase = _Phase.sending;
       _errorKey = null;
     });
     try {
-      await widget.auth.sendCode(email);
+      await widget.auth.sendCode(email, privacyVersion);
       if (!mounted) return;
       _code.clear();
       setState(() {
@@ -62,8 +70,16 @@ class _ChatLoginState extends State<ChatLogin> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
-        _phase = wasCode ? _Phase.code : _Phase.email;
-        _errorKey = sendEmailErrorKey(e.status);
+        if (e.detail == 'consent_required') {
+          // 처리방침 버전이 바뀐 뒤의 옛 앱: 동의 칸으로 돌아가 다시 체크하게 합니다.
+          _phase = _Phase.email;
+          _sentTo = '';
+          _agreed = false;
+          _errorKey = 'chat.login.consentRequired';
+        } else {
+          _phase = wasCode ? _Phase.code : _Phase.email;
+          _errorKey = sendEmailErrorKey(e.status);
+        }
       });
     }
   }
@@ -122,10 +138,20 @@ class _ChatLoginState extends State<ChatLogin> {
             onSubmitted: (_) => _send(),
             decoration: chatInputDecoration(c),
           ),
+          const SizedBox(height: 6),
+          _Consent(
+            agreed: _agreed,
+            onChanged: busy
+                ? null
+                : (v) => setState(() {
+                      _agreed = v;
+                      _errorKey = null;
+                    }),
+          ),
           _Error(_errorKey == null ? null : t.t(_errorKey!)),
           const SizedBox(height: 8),
           FilledButton(
-            onPressed: busy || _email.text.trim().isEmpty ? null : _send,
+            onPressed: busy || _email.text.trim().isEmpty || !_agreed ? null : _send,
             child: Text(t.t(_phase == _Phase.sending ? 'chat.login.sending' : 'app.chat.login.send')),
           ),
         ] else ...[
@@ -236,6 +262,59 @@ class _Notice extends StatelessWidget {
         ),
         child: Text(text, style: TextStyle(fontSize: 14, color: c.basalt, height: 1.4)),
       ),
+    );
+  }
+}
+
+
+/// "[필수] 만 14세 이상 · 동의" 체크 칸과 처리방침 링크. 글 전체는 웹 /privacy 를 브라우저로 엽니다.
+class _Consent extends StatelessWidget {
+  const _Consent({required this.agreed, required this.onChanged});
+  final bool agreed;
+  final ValueChanged<bool>? onChanged;
+
+  Future<void> _open(BuildContext context) async {
+    final ok = await launchUrl(Uri.parse(privacyUrl), mode: LaunchMode.externalApplication).catchError((_) => false);
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.tr.t('app.openFailed'))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tr;
+    final c = context.palette;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Checkbox(
+          key: const ValueKey('chat-login-consent'),
+          value: agreed,
+          onChanged: onChanged == null ? null : (v) => onChanged!(v ?? false),
+          activeColor: c.tangerine,
+          materialTapTargetSize: MaterialTapTargetSize.padded,
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(top: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GestureDetector(
+                  onTap: onChanged == null ? null : () => onChanged!(!agreed),
+                  child: Text(t.t('chat.login.consent'), style: TextStyle(fontSize: 14, color: c.basalt, height: 1.4)),
+                ),
+                TextButton(
+                  key: const ValueKey('chat-login-privacy'),
+                  onPressed: () => _open(context),
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                  child: Text(t.t('chat.login.privacy'), style: TextStyle(fontWeight: FontWeight.w700, decoration: TextDecoration.underline, color: c.basalt)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

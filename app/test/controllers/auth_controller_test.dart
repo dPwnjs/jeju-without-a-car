@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jeju_without_a_car/privacy.dart';
 import 'package:jeju_without_a_car/api/api_client.dart';
 import 'package:jeju_without_a_car/controllers/auth_controller.dart';
 
@@ -37,7 +38,7 @@ void main() {
     final server = FakeServer();
     final store = SecretStore.memory();
     final a = AuthController(server.client(), store, now: clock);
-    await a.sendCode(' a@b.co ');
+    await a.sendCode(' a@b.co ', privacyVersion);
     expect(server.emails, ['a@b.co']);
     await expectLater(a.verifyCode('a@b.co', '000000'), throwsA(isA<ApiException>().having((e) => e.status, 'status', 400)));
     expect(a.signedIn, isFalse);

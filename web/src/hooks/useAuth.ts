@@ -121,6 +121,9 @@ export async function getToken(): Promise<string | null> {
 export function useAuth() {
   const snap = useSyncExternalStore(subscribe, read, () => NONE);
   /** 로그인 링크 메일 보내기. 링크는 지금 보고 있는 이 주소로 돌아옵니다(서버가 우리 웹 주소인지 검사). */
-  const sendEmail = useCallback((email: string) => api.loginEmail(email, window.location.origin + window.location.pathname), []);
+  const sendEmail = useCallback(
+    (email: string, consent: string) => api.loginEmail(email, window.location.origin + window.location.pathname, consent),
+    [],
+  );
   return { session: snap.session, arrival: snap.arrival, sendEmail, signOut, getToken };
 }

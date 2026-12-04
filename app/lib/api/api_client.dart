@@ -74,8 +74,9 @@ class ApiClient {
   }
 
   /// 로그인 메일 보내기. 앱은 redirect_to 를 빼고 보내고, 메일 속 6자리 코드로 로그인합니다.
-  Future<void> loginEmail(String email) async {
-    await _post('/auth/email', body: jsonEncode({'email': email}));
+  /// [consent]: 사람이 체크해 동의한 처리방침 버전(lib/privacy.dart). 없거나 다르면 서버가 400 consent_required.
+  Future<void> loginEmail(String email, String consent) async {
+    await _post('/auth/email', body: jsonEncode({'email': email, 'consent': consent}));
   }
 
   /// 메일 속 코드로 로그인 → `{access_token, refresh_token, expires_in}`.

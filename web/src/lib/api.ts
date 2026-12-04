@@ -55,11 +55,12 @@ export const api = {
   quota: (token: string) => request<{ free_left: number; free_total: number }>("/chat/quota", { headers: authHeaders(token) }),
   keyCheck: (token: string, key: string) =>
     request<{ ok: true }>("/chat/key-check", { method: "POST", headers: authHeaders(token, key) }),
-  loginEmail: (email: string, redirectTo: string) =>
+  /** consent: 사람이 체크해 동의한 처리방침 버전(lib/privacy.ts). 없거나 다르면 서버가 400 consent_required. */
+  loginEmail: (email: string, redirectTo: string, consent: string) =>
     request<void>("/auth/email", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: email.trim(), redirect_to: redirectTo }),
+      body: JSON.stringify({ email: email.trim(), redirect_to: redirectTo, consent }),
     }),
   refresh: (refreshToken: string) =>
     request<{ access_token: string; refresh_token: string; expires_in: number }>("/auth/refresh", {

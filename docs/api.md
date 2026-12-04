@@ -15,7 +15,7 @@
 | `POST /chat` | 챗봇 대화(로그인 필요). 아래 [챗봇](#챗봇-post-chat) |
 | `GET /chat/quota` | 남은 무료 질문 수(로그인 필요) |
 | `POST /chat/key-check` | 본인 Gemini 키가 되는지 확인(로그인 필요) |
-| `POST /auth/email` · `POST /auth/verify` · `POST /auth/refresh` | 이메일 로그인 링크 보내기 · 메일 속 코드로 로그인(앱) · 로그인 연장(Supabase 를 서버가 대신 부름) |
+| `POST /auth/email` · `POST /auth/verify` · `POST /auth/refresh` | 이메일 로그인 링크 보내기(개인정보 동의 필수) · 메일 속 코드로 로그인(앱) · 로그인 연장(Supabase 를 서버가 대신 부름) |
 
 ## 언어 (`lang`)
 
@@ -116,7 +116,10 @@
 
 ### 로그인 (`/auth/*`)
 화면 코드에서 외부 API 를 부르지 않는다는 규칙(AGENTS.md) 때문에, Supabase 로그인도 서버를 거칩니다.
-- `POST /auth/email` `{ "email": "a@b.c", "redirect_to": "https://…" }` → 204. Supabase 가 로그인 링크 메일을 보냅니다. `redirect_to` 는 Supabase 에 등록한 주소만 됩니다. 메일 한도를 넘으면 429 `email_rate_limit`(기본 메일 서버는 시간당 2통).
+- `POST /auth/email` `{ "email": "a@b.c", "redirect_to": "https://…", "consent": "2026-12-04" }` → 204. Supabase 가 로그인 링크 메일을 보냅니다. `redirect_to` 는 Supabase 에 등록한 주소만 됩니다. 메일 한도를 넘으면 429 `email_rate_limit`(기본 메일 서버는 시간당 2통).
+  - **`consent` 필수**: 사람이 동의한 개인정보 처리방침의 버전(지금 `2026-12-04`). 처음 로그인이 곧 회원 가입이라(Supabase `create_user`), 동의 없이는 메일을 보내지 않습니다. 없거나 지금 버전과 다르면 400 `consent_required`.
+  - 서버는 Supabase 에 `data: { privacy_consent: 버전, privacy_consented_at: ISO 시각 }` 을 함께 넘겨 회원 정보(`user_metadata`)에 남깁니다. Supabase 는 이 값을 **새로 가입할 때만** 저장합니다(이미 있는 회원은 그대로).
+  - 버전은 서버 `config.PRIVACY_VERSION` · 웹 `lib/privacy.ts` · 앱 `lib/privacy.dart` 세 곳이 같아야 합니다(테스트가 맞춰 봄). 처리방침을 바꾸면 셋 다 올립니다.
   - 앱은 `redirect_to` 를 빼고 보냅니다. 그러면 링크는 Supabase 의 Site URL(배포 웹)로 갑니다. 앱은 링크 대신 아래 코드로 로그인합니다.
 - 링크를 누르면 `redirect_to#access_token=…&refresh_token=…&expires_in=3600` 으로 돌아옵니다. 화면이 이 값을 그 기기에 저장합니다.
 - 메일에는 링크와 함께 **6자리 코드**도 들어 있습니다(Supabase 메일 양식 `{{ .Token }}`, 코드 길이 설정 6). 앱은 링크로 돌아올 수 없어서 이 코드를 씁니다.

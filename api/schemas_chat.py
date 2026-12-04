@@ -32,6 +32,8 @@ class LoginEmail(BaseModel):
     email: str = Field(..., min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     # 앱은 빼고 보냄(링크 대신 코드로 로그인). 없으면 Supabase 의 Site URL 로 감.
     redirect_to: str | None = Field(None, max_length=500)
+    # 동의한 개인정보 처리방침 버전. 처음 로그인이 곧 회원 가입이라 없으면 메일을 보내지 않습니다(router 가 확인).
+    consent: str | None = Field(None, max_length=20)
 
 
 class VerifyCode(BaseModel):

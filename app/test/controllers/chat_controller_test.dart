@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jeju_without_a_car/privacy.dart';
 import 'package:jeju_without_a_car/chat.dart';
 import 'package:jeju_without_a_car/controllers/auth_controller.dart';
 import 'package:jeju_without_a_car/controllers/chat_controller.dart';
@@ -15,7 +16,7 @@ void main() {
   ChatController make() => ChatController(api: server.client(), lang: () => lang, auth: auth);
 
   Future<void> signIn() async {
-    await auth.sendCode('a@b.co');
+    await auth.sendCode('a@b.co', privacyVersion);
     await auth.verifyCode('a@b.co', FakeServer.goodCode);
   }
 

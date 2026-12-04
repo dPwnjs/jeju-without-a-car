@@ -64,7 +64,8 @@ class AuthController extends ChangeNotifier with SafeNotifier {
   }
 
   /// 로그인 메일(6자리 코드) 보내기. 실패는 ApiException 으로 그대로 던집니다(화면이 문구를 고름).
-  Future<void> sendCode(String email) => _api.loginEmail(email.trim());
+  /// 처음 로그인이 곧 가입이라, 화면에서 동의 칸을 체크한 경우에만 부릅니다([consent] = 처리방침 버전).
+  Future<void> sendCode(String email, String consent) => _api.loginEmail(email.trim(), consent);
 
   /// 메일 속 코드로 로그인. 실패는 ApiException(400 code_invalid · 429 too_many_tries).
   Future<void> verifyCode(String email, String code) async {

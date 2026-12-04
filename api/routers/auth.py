@@ -4,7 +4,7 @@ import re
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 
-from config import settings
+from config import PRIVACY_VERSION, settings
 from deps import get_supabase
 from schemas_chat import LoginEmail, RefreshRequest, Session, VerifyCode
 from services.supabase import SupabaseError
@@ -29,11 +29,14 @@ def _ready():
 
 @router.post("/email", status_code=204)
 def login_email(req: LoginEmail, sb=Depends(get_supabase)):
+    # 동의부터 봅니다: 서버 설정이 없어도 동의 없는 요청은 같은 이유로 거절되게.
+    if req.consent != PRIVACY_VERSION:
+        raise HTTPException(status_code=400, detail="consent_required")
     _ready()
     if req.redirect_to is not None and not redirect_allowed(req.redirect_to):
         raise HTTPException(status_code=400, detail="redirect_not_allowed")
     try:
-        sb.send_login_email(req.email.strip(), req.redirect_to)
+        sb.send_login_email(req.email.strip(), req.redirect_to, req.consent)
     except SupabaseError as e:
         raise HTTPException(status_code=e.status, detail=e.code) from None
     return Response(status_code=204)

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jeju_without_a_car/privacy.dart';
 import 'package:jeju_without_a_car/api/api_client.dart';
 import 'package:jeju_without_a_car/models/place.dart';
 
@@ -89,8 +90,11 @@ void main() {
   test('로그인: 메일은 redirect_to 없이(204), 코드로 토큰, 연장 · 남은 횟수 · 키 확인', () async {
     final server = FakeServer();
     final api = server.client();
-    await api.loginEmail('a@b.co');
-    expect(jsonDecode(server.requests.single.body), {'email': 'a@b.co'});
+    await api.loginEmail('a@b.co', privacyVersion);
+    expect(jsonDecode(server.requests.single.body), {'email': 'a@b.co', 'consent': privacyVersion});
+    // 동의 버전이 없거나 옛것이면 진짜 서버처럼 400 consent_required
+    await expectLater(api.loginEmail('a@b.co', '2020-01-01'),
+        throwsA(isA<ApiException>().having((e) => (e.status, e.detail), 'consent', (400, 'consent_required'))));
     expect((await api.verifyCode('a@b.co', FakeServer.goodCode))['access_token'], 'access-1');
     await expectLater(api.verifyCode('a@b.co', '000000'),
         throwsA(isA<ApiException>().having((e) => (e.status, e.detail), 'bad code', (400, 'code_invalid'))));
