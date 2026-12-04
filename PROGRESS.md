@@ -49,7 +49,7 @@
 
 ## 지금 할 일 — 챗봇 2차 (계획 확정 2026-12-04)
 현재 상태: `main` 에 사용자 커밋 85a53aa(챗봇 기본형: `POST /chat` · web `Chat.tsx`/`useChat` · 앱 `chat_screen`)가 있고 **푸시 안 됨**.
-✅ 0번 끝(2026-12-04): Gemini 를 httpx REST 로(`deps.get_gemini_call`), 실패는 503/429/502 + 정해진 detail, 기본 모델 `gemini-3.5-flash-lite`(2.5 flash 404 · 3.5 flash 무료 429), 실측 1.7~5.9초 · 입력 약 2,200토큰. 잘못 커밋된 파일 뺌. 다음은 1번(웹).
+✅ 0번 끝(2026-12-04): Gemini 를 httpx REST 로(`deps.get_gemini_call`), 실패는 503/429/502 + 정해진 detail, 기본 모델 `gemini-3.5-flash-lite`(2.5 flash 404 · 3.5 flash 무료 429), 실측 1.7~5.9초 · 입력 약 2,200토큰. 잘못 커밋된 파일 뺌. ✅ 1번 끝(2026-12-04): 웹 `lib/chat.ts`(+test) · `useChat`(대화 하나, 실패해도 유지, 다시 시도) · `Chat.tsx`(아래 시트, 예시 3, 글자 수, 오류 문구 4종, 시작/끝 속성, 토큰 색) · 10개 언어 문구. 앱은 문구 키만 맞춤(`chat.error`→`chat.error.failed`). 다음은 2번(로그인 · 무료 3번 · 본인 키) — 사용자에게 Supabase 설정 먼저 부탁.
 사용자가 고른 것: 로그인 = Supabase Auth **이메일 링크 먼저, Google 은 뒤에 더함** · 무료 = **계정마다 평생 3번** · 본인 키 = **그 기기에만 저장**(브라우저 localStorage / 폰), 질문 때만 헤더로 서버에 보내고 서버는 저장 · 기록 안 함.
 단위(하나씩 테스트 → 확인 → 커밋 · 푸시):
 0. 정리: Gemini 호출을 httpx REST 로(새 패키지 없음, deps.py 주입 유지), 오류 원문(`str(e)`)을 사용자에게 보이지 않게 정해진 안내로, 실수로 커밋된 `translation_result.json`(두 곳) · `web/AGENTS.md` 빼기. docs/api.md 먼저.

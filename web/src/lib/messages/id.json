@@ -94,5 +94,22 @@
   "state.loadingPlaces": "Memuat tempat…",
   "state.tryAgain": "Coba lagi",
   "unit.km": "{n} km",
-  "unit.m": "{n} m"
+  "unit.m": "{n} m",
+
+  "chat.open": "Tanya",
+  "chat.title": "Tanya tentang Jeju",
+  "chat.close": "Tutup",
+  "chat.placeholder": "Tanya tentang tempat, bus, atau Naver Map…",
+  "chat.send": "Kirim",
+  "chat.thinking": "Sedang berpikir…",
+  "chat.empty": "Tanyakan tentang 26 tempat, bus Jeju, atau Naver Map. Coba salah satu ini:",
+  "chat.example1": "Tempat mana yang bisa dicapai dengan bus dari Kota Jeju?",
+  "chat.example2": "Di mana saya turun untuk ke Seongsan Ilchulbong?",
+  "chat.example3": "Bagaimana cara memakai Naver Map untuk rute bus?",
+  "chat.error.offline": "Tidak dapat terhubung ke server. Periksa koneksi Anda lalu coba lagi.",
+  "chat.error.unavailable": "Chat sedang tidak tersedia.",
+  "chat.error.busy": "Terlalu banyak pertanyaan saat ini. Tunggu sebentar lalu coba lagi.",
+  "chat.error.failed": "Tidak bisa mendapatkan jawaban. Silakan coba lagi.",
+  "chat.charsLeft": "Sisa karakter: {n}",
+  "chat.privacy": "Jangan masukkan informasi pribadi atau sensitif. Pada tingkat gratis, masukan Anda dapat digunakan untuk meningkatkan model Google."
 }

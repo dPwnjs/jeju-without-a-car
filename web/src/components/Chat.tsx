@@ -1,160 +1,164 @@
 "use client";
-// 챗봇 플로팅 버튼 + 대화창. useChat 훅으로 상태 관리.
-import { useState, useRef, useEffect } from "react";
+// 챗봇: 오른쪽 아래(아랍어는 왼쪽 아래) 떠 있는 단추 → 폰에서는 아래에서 올라오는 창, 넓은 화면에서는 작은 창.
+// 왼쪽 · 오른쪽 대신 시작 · 끝(end-, rounded-ee-) 속성을 써서 아랍어에서 저절로 뒤집힙니다.
+import { useEffect, useRef, useState } from "react";
+import { useChat } from "@/hooks/useChat";
 import { useT } from "@/hooks/useLanguage";
-import { useChat, type ChatMessage } from "@/hooks/useChat";
+import { EXAMPLE_KEYS, MAX_MESSAGE, SHOW_COUNT_FROM, canSend } from "@/lib/chat";
 
 export function Chat() {
-  const tr = useT();
-  const { t } = tr;
-  const { state, send } = useChat(tr.lang);
+  const { t, lang } = useT();
+  const { state, send, retry } = useChat(lang);
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
-  const [history, setHistory] = useState<ChatMessage[]>([]);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  // 스크롤을 맨 아래로
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
+  const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    scrollToBottom();
-  }, [state]);
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [state.messages.length, state.busy, state.errorKey]);
 
   useEffect(() => {
-    if (open) {
-      inputRef.current?.focus();
-    }
+    if (open) inputRef.current?.focus();
   }, [open]);
 
-  const handleSend = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!input.trim()) return;
-    const msg = input.trim();
-    setInput("");
-    send(msg, history);
-    setHistory((h) => [...h, { role: "user", content: msg }]);
+  const submit = (text: string) => {
+    if (send(text)) setInput("");
   };
 
-  const handleRetry = () => {
-    const lastUser = [...history].reverse().find((m) => m.role === "user");
-    if (lastUser) {
-      setHistory((h) => {
-        send(lastUser.content, h.filter((m) => m !== lastUser));
-        return h.slice(0, -1);
-      });
-    }
-  };
-
-  const messages = state.status === "ok" ? state.messages : [];
+  const left = MAX_MESSAGE - input.trim().length;
 
   return (
     <>
-      {/* 플로팅 버튼 */}
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        className="fixed bottom-6 right-6 z-50 rounded-full bg-tangerine p-3 shadow-lg transition-transform hover:scale-105 active:scale-95"
-        aria-label={t("chat.title")}
-        aria-expanded={open}
-      >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-white">
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-        </svg>
-      </button>
+      {!open && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="fixed bottom-5 end-5 z-50 flex items-center gap-2 rounded-full bg-tangerine px-4 py-3 font-semibold text-white shadow-lg transition-transform hover:scale-105 active:scale-95"
+          aria-label={t("chat.title")}
+          aria-expanded={false}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+          <span>{t("chat.open")}</span>
+        </button>
+      )}
 
-      {/* 대화창 */}
       {open && (
         <div
-          className="fixed bottom-6 right-6 z-50 w-[360px] max-w-[calc(100vw-24px)] rounded-2xl border border-line bg-paper shadow-xl overflow-hidden flex flex-col"
+          className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col overflow-hidden rounded-t-2xl border border-line bg-paper shadow-xl sm:inset-x-auto sm:bottom-5 sm:end-5 sm:w-[380px] sm:rounded-2xl"
           role="dialog"
           aria-label={t("chat.title")}
         >
-          {/* 헤더 */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-line bg-sign text-sign-ink">
-            <h3 className="text-base font-semibold">{t("chat.title")}</h3>
+          <div className="flex items-center justify-between border-b border-line bg-sign px-4 py-3 text-sign-ink">
+            <h2 className="text-base font-semibold">{t("chat.title")}</h2>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-lg p-1 hover:bg-white/10 transition-colors"
-              aria-label="Close"
+              className="rounded-lg p-1 transition-colors hover:bg-white/10"
+              aria-label={t("chat.close")}
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <line x1="18" y1="6" x2="6" y2="18" />
                 <line x1="6" y1="6" x2="18" y2="18" />
               </svg>
             </button>
           </div>
 
-          {/* 메시지 영역 */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-[200px] max-h-[400px]">
-            {messages.length === 0 && state.status !== "loading" && (
-              <p className="text-center text-stone text-sm">{t("chat.empty")}</p>
+          <div className="min-h-[220px] flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
+            {state.messages.length === 0 && (
+              <div className="space-y-3">
+                <p className="text-sm text-stone">{t("chat.empty")}</p>
+                <ul className="space-y-2">
+                  {EXAMPLE_KEYS.map((k) => (
+                    <li key={k}>
+                      <button
+                        type="button"
+                        onClick={() => submit(t(k))}
+                        disabled={state.busy}
+                        className="w-full rounded-xl border border-line px-3 py-2 text-start text-sm transition-colors hover:border-tangerine disabled:opacity-50"
+                      >
+                        {t(k)}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
-            {messages.map((msg, idx) => (
-              <div
-                key={idx}
-                className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-              >
+
+            {state.messages.map((m, i) => (
+              <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
                 <div
-                  className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm ${
-                    msg.role === "user"
-                      ? "bg-tangerine text-white rounded-br-md"
-                      : "bg-sea/10 text-ink rounded-bl-md"
+                  dir="auto"
+                  className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-sm ${
+                    m.role === "user" ? "rounded-ee-md bg-tangerine text-white" : "rounded-es-md bg-sea/10 text-basalt"
                   }`}
                 >
-                  {msg.content}
+                  {m.content}
                 </div>
               </div>
             ))}
-            {state.status === "loading" && (
+
+            {state.busy && (
               <div className="flex justify-start">
-                <div className="bg-sea/10 text-ink rounded-2xl rounded-bl-md px-4 py-2 text-sm flex items-center gap-2">
+                <div className="flex items-center gap-2 rounded-2xl rounded-es-md bg-sea/10 px-4 py-2 text-sm text-basalt">
                   <span className="animate-pulse">{t("chat.thinking")}</span>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="animate-spin">
-                    <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
-                    <path d="M12 2a10 10 0 0 1 10 10" strokeOpacity="1" />
-                  </svg>
                 </div>
               </div>
             )}
-            <div ref={messagesEndRef} />
-          </div>
 
-          {/* 개인정보 안내 */}
-          <p className="px-4 py-2 text-[11px] text-stone text-center border-t border-line">{t("chat.privacy")}</p>
-
-          {/* 입력 영역 */}
-          <form onSubmit={handleSend} className="p-3 border-t border-line">
-            {state.status === "error" && (
-              <div className="mb-2 flex items-center justify-between text-sm text-rose">
-                <span>{t("chat.error")}</span>
-                <button type="button" onClick={handleRetry} className="underline hover:no-underline">
+            {state.errorKey && (
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-tangerine bg-paper px-3 py-2 text-sm text-basalt" role="alert">
+                <span>{t(state.errorKey)}</span>
+                <button type="button" onClick={retry} className="shrink-0 font-semibold underline hover:no-underline">
                   {t("state.tryAgain")}
                 </button>
               </div>
             )}
-            <div className="flex items-center gap-2">
-              <input
+            <div ref={endRef} />
+          </div>
+
+          <p className="border-t border-line px-4 py-2 text-center text-[11px] text-stone">{t("chat.privacy")}</p>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              submit(input);
+            }}
+            className="border-t border-line p-3"
+          >
+            <div className="flex items-end gap-2">
+              <textarea
                 ref={inputRef}
-                type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter 는 보내기, Shift+Enter 는 줄 바꿈(일본어 · 중국어 입력기에서 글자를 고르는 Enter 는 빼고)
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    submit(input);
+                  }
+                }}
                 placeholder={t("chat.placeholder")}
-                className="flex-1 rounded-lg border border-line bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-tangerine"
-                disabled={state.status === "loading"}
+                aria-label={t("chat.placeholder")}
+                maxLength={MAX_MESSAGE + 50}
+                rows={1}
+                dir="auto"
+                className="max-h-28 min-h-[40px] flex-1 resize-none rounded-lg border border-line bg-mist px-3 py-2 text-sm text-basalt focus:outline-none focus:ring-2 focus:ring-tangerine"
                 autoComplete="off"
               />
               <button
                 type="submit"
-                disabled={!input.trim() || state.status === "loading"}
-                className="rounded-lg bg-tangerine px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
+                disabled={!canSend(input, state.busy)}
+                className="rounded-lg bg-tangerine px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t("chat.send")}
               </button>
             </div>
+            {input.trim().length >= SHOW_COUNT_FROM && (
+              <p className={`mt-1 text-end text-xs ${left < 0 ? "text-tangerine font-semibold" : "text-stone"}`}>{t("chat.charsLeft", { n: left })}</p>
+            )}
           </form>
         </div>
       )}

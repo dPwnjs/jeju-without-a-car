@@ -114,10 +114,19 @@
   "app.setup.3.body": "Small local places often only show up under their Korean name. Every place in this app has a Copy Korean name button for this.",
 
   "chat.title": "Ask about Jeju",
-  "chat.placeholder": "Ask about places, buses, or how to use Naver Map...",
+  "chat.placeholder": "Ask about places, buses or Naver Map…",
   "chat.send": "Send",
-  "chat.thinking": "Thinking...",
-  "chat.error": "Couldn’t get a response. Please try again.",
-  "chat.empty": "No conversation yet. Ask something about Jeju!",
-  "chat.privacy": "Don’t enter personal or sensitive information. Free tier inputs may be used to improve Google’s models."
+  "chat.thinking": "Thinking…",
+  "chat.empty": "Ask about the 26 places, Jeju buses or Naver Map. Try one of these:",
+  "chat.privacy": "Don’t enter personal or sensitive information. Free tier inputs may be used to improve Google’s models.",
+  "chat.open": "Ask",
+  "chat.close": "Close",
+  "chat.example1": "Which places can I reach by bus from Jeju City?",
+  "chat.example2": "Where do I get off for Seongsan Ilchulbong?",
+  "chat.example3": "How do I use Naver Map for bus directions?",
+  "chat.error.offline": "Can’t reach the server. Check your connection and try again.",
+  "chat.error.unavailable": "The chat isn’t available right now.",
+  "chat.error.busy": "Too many questions right now. Wait a minute and try again.",
+  "chat.error.failed": "Couldn’t get an answer. Please try again.",
+  "chat.charsLeft": "Characters left: {n}"
 }

@@ -69,5 +69,22 @@
   "copy.failed": "複製失敗。請長按韓文名稱進行複製。",
   "drama.title": "您辛苦了 (When Life Gives You Tangerines)",
   "area.jeju": "濟州市區",
-  "area.seogwipo": "西歸浦區"
+  "area.seogwipo": "西歸浦區",
+
+  "chat.open": "提問",
+  "chat.title": "詢問濟州",
+  "chat.close": "關閉",
+  "chat.placeholder": "詢問景點、公車或 Naver Map…",
+  "chat.send": "傳送",
+  "chat.thinking": "思考中…",
+  "chat.empty": "可以詢問 26 個景點、濟州公車或 Naver Map。試試這些：",
+  "chat.example1": "從濟州市搭公車能去哪些景點？",
+  "chat.example2": "去城山日出峰要在哪一站下車？",
+  "chat.example3": "怎麼用 Naver Map 查公車路線？",
+  "chat.error.offline": "無法連線到伺服器。請檢查網路後再試一次。",
+  "chat.error.unavailable": "聊天功能目前無法使用。",
+  "chat.error.busy": "目前提問太多，請等一分鐘後再試。",
+  "chat.error.failed": "無法取得回答，請再試一次。",
+  "chat.charsLeft": "剩餘字數：{n}",
+  "chat.privacy": "請勿輸入個人或敏感資訊。免費方案的輸入內容可能會被用來改善 Google 的模型。"
 }

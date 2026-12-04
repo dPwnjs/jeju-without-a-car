@@ -109,7 +109,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          t.t('chat.error'),
+                          t.t('chat.error.failed'),
                           style: TextStyle(color: c.rose, fontSize: 13),
                         ),
                       ),

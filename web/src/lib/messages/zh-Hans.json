@@ -94,5 +94,22 @@
   "app.locate.unsupported": "此设备无法共享你的位置。",
   "app.locate.blocked": "位置权限已被阻止。请在手机设置中允许此应用使用位置，然后再点一次按钮。",
   "app.locate.offIsland": "你距离济州约 {km} 公里。到岛上后就会显示你的位置点。列表已按距离排序。",
-  "app.setup.3.body": "当地小店往往只能用韩文名搜到。本应用每个地点都有“复制韩文名”按钮，就是为此准备的。"
+  "app.setup.3.body": "当地小店往往只能用韩文名搜到。本应用每个地点都有“复制韩文名”按钮，就是为此准备的。",
+
+  "chat.open": "提问",
+  "chat.title": "询问济州",
+  "chat.close": "关闭",
+  "chat.placeholder": "询问景点、公交或NAVER地图…",
+  "chat.send": "发送",
+  "chat.thinking": "思考中…",
+  "chat.empty": "可以询问26个景点、济州公交或NAVER地图。试试这些：",
+  "chat.example1": "从济州市坐公交能去哪些景点？",
+  "chat.example2": "去城山日出峰在哪一站下车？",
+  "chat.example3": "怎样用NAVER地图查公交路线？",
+  "chat.error.offline": "无法连接服务器。请检查网络后重试。",
+  "chat.error.unavailable": "聊天功能暂时无法使用。",
+  "chat.error.busy": "当前提问太多，请稍等一分钟后重试。",
+  "chat.error.failed": "未能获得回答，请重试。",
+  "chat.charsLeft": "剩余字数：{n}",
+  "chat.privacy": "请勿输入个人或敏感信息。免费版的输入内容可能会被用于改进Google的模型。"
 }
