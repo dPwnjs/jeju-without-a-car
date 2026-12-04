@@ -7,13 +7,13 @@
 
 1. [소개](#1-소개)
 2. [화면](#2-화면)
-3. [배포 주소 · QR 코드](#3-배포-주소--qr-코드)
-4. [제출물 (포트폴리오 · 소개 영상)](#4-제출물-포트폴리오--소개-영상)
-5. [구조 그림](#5-구조-그림)
-6. [내가 바꾼 것](#6-내가-바꾼-것)
-7. [배운 점](#7-배운-점)
-8. [다시 열었을 때 실행하기](#8-다시-열었을-때-실행하기)
-9. [출처](#9-출처)
+3. [주소 (웹 · 서버 · 영상 · 포트폴리오)](#3-주소-웹--서버--영상--포트폴리오)
+4. [구조 그림](#4-구조-그림)
+5. [내가 바꾼 것](#5-내가-바꾼-것)
+6. [배운 점](#6-배운-점)
+7. [출처](#7-출처)
+
+그 밖에: [다시 열었을 때 실행하기](#다시-열었을-때-실행하기) · [문서](#문서) · [처음 실행하기](#처음-실행하기)
 
 ## 1. 소개
 
@@ -37,12 +37,14 @@
 
 아랍어(오른쪽→왼쪽) 웹 화면: <img src="portfolio/screens/web_arabic.png" width="260">
 
-## 3. 배포 주소 · QR 코드
+## 3. 주소 (웹 · 서버 · 영상 · 포트폴리오)
 
 | 무엇 | 어디 |
 |---|---|
 | 웹 (Vercel, 프로젝트 Domains 주소) | <https://jeju-without-a-car.vercel.app> |
 | 서버 (Vercel, API 문서) | <https://jeju-without-a-car-ppc4.vercel.app/docs> |
+| 소개 영상 (2분 52초) | [portfolio/jeju_intro.mp4](portfolio/jeju_intro.mp4) |
+| 포트폴리오 (PDF · PPT) | [portfolio/jeju_portfolio.pdf](portfolio/jeju_portfolio.pdf) · [portfolio/jeju_portfolio.pptx](portfolio/jeju_portfolio.pptx) |
 | 코드 | <https://github.com/dPwnjs/jeju-without-a-car> |
 
 웹 주소의 QR 코드입니다. 휴대폰 카메라로 찍으면 웹이 열립니다.
@@ -51,7 +53,7 @@
 
 QR 은 `qrencode -o portfolio/qr_web.png -s 8 -m 2 "https://jeju-without-a-car.vercel.app"` 으로 만들었습니다(macOS: `brew install qrencode`).
 
-## 4. 제출물 (포트폴리오 · 소개 영상)
+### 제출물 파일 (`portfolio/`)
 
 | 무엇 | 파일 | 상태 |
 |---|---|---|
@@ -60,7 +62,7 @@ QR 은 `qrencode -o portfolio/qr_web.png -s 8 -m 2 "https://jeju-without-a-car.v
 | 소개 영상 (2분 52초, 한국어 내레이션 · 자막) — 왜 만들었나(제주 외국인 관광객 숫자 · 국적 · 여행 방식, 출처 표시) → 문제 → 사용 방법 7단계(iOS 시뮬레이터 · 배포 서버) → 기대 효과 | [portfolio/jeju_intro.mp4](portfolio/jeju_intro.mp4) | ✅ |
 
 
-## 5. 구조 그림
+## 4. 구조 그림
 
 ```
 [web  Next.js] ──┐                    ┌─ data/places.json · data/i18n/   여행지 26곳 + 9개 언어 번역
@@ -84,7 +86,7 @@ QR 은 `qrencode -o portfolio/qr_web.png -s 8 -m 2 "https://jeju-without-a-car.v
 | `docs/` | 문서 (아래 "문서" 표) |
 | `portfolio/` | 제출물 — 영상 · 포트폴리오 · 화면 캡처(`screens/`) |
 
-## 6. 내가 바꾼 것
+## 5. 내가 바꾼 것
 
 강사 샘플 [제주 한 바퀴](https://github.com/lsy3709/jeju-hanbakwi)(날씨 · 취향으로 일정을 짜 주는 AI 플래너)의 뼈대 — web · app · api 세 폴더, 서버를 거치는 구조, 층 나누기, 테스트 습관 — 를 가져와서 주제를 바꿨습니다.
 
@@ -99,7 +101,7 @@ QR 은 `qrencode -o portfolio/qr_web.png -s 8 -m 2 "https://jeju-without-a-car.v
 | — | 네이버 지도 · 카카오맵으로 넘기기, 택시 기사님께 보여 주는 화면 |
 | — | [개인정보 처리방침](https://jeju-without-a-car.vercel.app/privacy) · 가입 전 필수 동의(서버가 강제) · 앱 · 웹 안에서 **계정 삭제** — 스토어 조건까지 맞춤([스토어 안내](docs/store.md)) |
 
-## 7. 배운 점
+## 6. 배운 점
 
 - **화면은 서버만 부른다**: 제주 버스 서버는 브라우저에서 직접 부르면 CORS · http 로 막혔습니다. 서버를 거치게 하니 키 숨기기 · 오류 문구 통일 · 테스트(가짜 서버)까지 한 번에 풀렸습니다.
 - **조용한 실패가 제일 무섭다**: 서버는 모르는 언어를 영어로 돌려주기 때문에, 번역 파일 4개가 커밋에서 빠진 것을 한참 뒤에야 찾았습니다. 앱도 언어를 바꾸다 실패하면 말없이 앞 언어로 남아 있어서 "다시 시도" 안내를 더했습니다. 실패는 눈에 보이게 만들어야 합니다.
@@ -108,7 +110,22 @@ QR 은 `qrencode -o portfolio/qr_web.png -s 8 -m 2 "https://jeju-without-a-car.v
 - **폰은 PC와 다르다**: iPhone 에서 debug 빌드는 아이콘으로 열리지 않아 release 빌드로 설치해야 했고, 아랍어는 여백 · 정렬을 시작/끝 기준으로 바꿔야 했습니다.
 - **작게 나눠 확인하고 기록한다**: 기능 하나씩 테스트(pytest 115 · vitest 59 · flutter test 123) → 화면 확인 → 커밋, 확인 못 한 것은 [체크리스트](docs/CHECKLIST.md)에 ⏳ 로 남겼습니다.
 
-## 8. 다시 열었을 때 실행하기
+## 7. 출처
+
+- 제주특별자치도 버스정류소현황 · 버스정류장외국어번역정보 — 공공데이터포털(data.go.kr)
+- 제주 버스정보시스템 오픈 API — 실시간 도착
+- 통계청 행정구역 경계(southkorea-maps) — 지도 그림
+- Google Gemini API — 챗봇, Supabase — 로그인 · DB, Vercel — 배포
+- 강사 샘플 [lsy3709/jeju-hanbakwi](https://github.com/lsy3709/jeju-hanbakwi) — 구조 · 문서 형식
+- 여행지 소개 글 · 번역은 AI(Claude)로 만들고 검토했습니다. 원어민 검수 전입니다.
+- 소개 영상의 숫자(기사 원문에서 확인):
+  - 2025년 제주 외국인 관광객 224만 2,187명(+17.7%), 국적별 중국 70.2% · 대만 10.4% · 일본 3.7% · 미국 2.5% · 홍콩 2.2% · 싱가포르 2.1% — 제주도관광협회 집계, [헤럴드경제 2026.2.2](https://biz.heraldcorp.com/article/10667544) · [머니투데이 2026.1.31](https://www.mt.co.kr/society/2026/01/31/2026013121534332900)
+  - 외국인 개별여행객 90.1%, 택시 · 버스 이용률 30% 넘음 — 제주관광공사 「2024 제주도 방문관광객 실태조사」, [한국경제 2025.3.31](https://www.hankyung.com/article/2025033103377) · [세계일보 2025.4.1](https://www.segye.com/newsView/20250401511536)
+  - 버스를 탄 외국인 하루 평균 1,135명(2024년 8~10월 버스 QR 결제) — 제주도 분석, [세계일보 2024.12.5](https://www.segye.com/newsView/20241205514494)
+  - 구글 지도의 한국 내 길 안내 제한 — [뉴시스 2025.3.14](https://www.newsis.com/view/NISX20250314_0003099281), 네이버 지도 영어 · 중국어 · 일본어만 지원(방한 외국인 56.2% 사용) — 한국관광공사 자료, [아주경제 2024.10.9](https://www.ajunews.com/view/20241009094643618)
+  - 내레이션은 macOS 신경망 음성(Minji)으로 만들었습니다.
+
+## 다시 열었을 때 실행하기
 
 처음 세팅(아래 "처음 실행하기")이 끝나 있다면, 명령 하나로 켜고 끕니다(macOS · Linux).
 
@@ -145,21 +162,6 @@ flutter run -d chrome --dart-define-from-file=env.json
 - 3000 · 8000 포트가 이미 쓰이고 있다는 말이 나오면 `./scripts/stop.sh` 로 끄고 다시 켭니다(다른 터미널에서 직접 켠 것도 포트로 찾아 끔).
 - 번역이 영어로만 나오면 서버를 껐다 다시 켜세요(번역 파일은 서버가 처음 읽을 때 기억합니다).
 - 키(Gemini · Supabase)는 `api/.env` 에 있어야 챗봇이 동작합니다. 키 파일은 공개 저장소에 올라가지 않습니다.
-
-## 9. 출처
-
-- 제주특별자치도 버스정류소현황 · 버스정류장외국어번역정보 — 공공데이터포털(data.go.kr)
-- 제주 버스정보시스템 오픈 API — 실시간 도착
-- 통계청 행정구역 경계(southkorea-maps) — 지도 그림
-- Google Gemini API — 챗봇, Supabase — 로그인 · DB, Vercel — 배포
-- 강사 샘플 [lsy3709/jeju-hanbakwi](https://github.com/lsy3709/jeju-hanbakwi) — 구조 · 문서 형식
-- 여행지 소개 글 · 번역은 AI(Claude)로 만들고 검토했습니다. 원어민 검수 전입니다.
-- 소개 영상의 숫자(기사 원문에서 확인):
-  - 2025년 제주 외국인 관광객 224만 2,187명(+17.7%), 국적별 중국 70.2% · 대만 10.4% · 일본 3.7% · 미국 2.5% · 홍콩 2.2% · 싱가포르 2.1% — 제주도관광협회 집계, [헤럴드경제 2026.2.2](https://biz.heraldcorp.com/article/10667544) · [머니투데이 2026.1.31](https://www.mt.co.kr/society/2026/01/31/2026013121534332900)
-  - 외국인 개별여행객 90.1%, 택시 · 버스 이용률 30% 넘음 — 제주관광공사 「2024 제주도 방문관광객 실태조사」, [한국경제 2025.3.31](https://www.hankyung.com/article/2025033103377) · [세계일보 2025.4.1](https://www.segye.com/newsView/20250401511536)
-  - 버스를 탄 외국인 하루 평균 1,135명(2024년 8~10월 버스 QR 결제) — 제주도 분석, [세계일보 2024.12.5](https://www.segye.com/newsView/20241205514494)
-  - 구글 지도의 한국 내 길 안내 제한 — [뉴시스 2025.3.14](https://www.newsis.com/view/NISX20250314_0003099281), 네이버 지도 영어 · 중국어 · 일본어만 지원(방한 외국인 56.2% 사용) — 한국관광공사 자료, [아주경제 2024.10.9](https://www.ajunews.com/view/20241009094643618)
-  - 내레이션은 macOS 신경망 음성(Minji)으로 만들었습니다.
 
 ## 문서
 
