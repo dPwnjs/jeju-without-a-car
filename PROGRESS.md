@@ -102,7 +102,8 @@
 - ✅ ① 서버: 표 `dramas`(+`data/dramas.json`, 폭싹 속았수다 10개 언어 이름) · `services/dramas.py` · `GET /dramas` · `/places?drama_id=` · `/admin/dramas`. 여행지는 `dramas: [id]`, 옛 `drama` 칸은 남김(옛 앱). DB 의 옛 줄(`drama: true`)은 `places.normalize` 가 읽을 때 바꿈.
 - ✅ ② 웹: `lib/dramaFilter.ts`(+test) · `hooks/useDramas.ts` · 첫 화면 드라마 칩 · `PlaceCard` 의 `dramaTitle` · `JejuMap` 의 `dramaIds` · 관리자 `AdminDramas` · 폼 드라마 체크칸(`useAllDramas`). 새 화면 문구 4개 × 10개 언어, 관리자 문구 en+ko.
 - ✅ ③ 앱: `lib/drama_filter.dart`(+test) · `PlacesController`(드라마 목록 · `setDrama`) · `widgets/drama_chips.dart` · 카드 이름표 · 지도 `dramaIds`. 앱 첫 지도 위치가 어긋나는 건 원래 있던 문제(⤢ 누르면 맞음).
-- 다음: ④ 관리자 사용법(`docs/admin-guide.md`)에 드라마 탭.
+- ✅ ④ `docs/admin-guide.md` 3번 드라마 탭(넣기 · 여행지에 체크 · 숨기기 · 촬영지 0곳이면 안 보임).
+- 다음: 고객이 실제 드라마(우리들의 블루스 · 재혼황후)와 촬영지를 관리자 화면으로 넣음 — 촬영지 정보는 지어내지 않음.
 
 ## 주의할 점
 - 아랍어는 오른쪽→왼쪽(RTL): 웹 `dir="rtl"` + 왼쪽/오른쪽 대신 시작/끝(logical) 속성, 앱 Directionality + `EdgeInsetsDirectional`. 지도 · 숫자 · 화살표 · 아래 탭 순서를 화면으로 확인.
