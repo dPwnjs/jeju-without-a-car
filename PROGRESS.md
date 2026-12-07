@@ -82,6 +82,10 @@
 - 번역 5번(배포 확인) 때: `my-jeju` → `main` 합치기 허락(운영 배포는 main), 실제 iPhone(`MINI`)을 연결 · 잠금 해제해서 확인 도와주기.
 - 할 수 있으면: 기계 번역을 원어민에게 검수받기(특히 아랍어 · 힌디어 · 몽골어).
 
+## 지도 교체 (2026-12-07, 사용자 결정: MapLibre + OpenFreeMap positron)
+- ✅ 웹: `components/JejuMap.tsx` 를 MapLibre 로(props · FocusRequest 그대로), 카메라 계산 `lib/mapCamera.ts`. 옛 `coast.ts` · `mapView.ts` 는 앱과 맞추려고 남겨 둠(앱도 바꾸면 정리).
+- 다음: 앱 지도 교체(`maplibre_gl` 패키지 — 설치 전 확인), 개인정보 처리방침에 OpenFreeMap 넣을지 사용자에게 묻기, 지도 정류장 모양(범례 네모와 맞추기).
+
 ## 주의할 점
 - 아랍어는 오른쪽→왼쪽(RTL): 웹 `dir="rtl"` + 왼쪽/오른쪽 대신 시작/끝(logical) 속성, 앱 Directionality + `EdgeInsetsDirectional`. 지도 · 숫자 · 화살표 · 아래 탭 순서를 화면으로 확인.
 - 한자는 언어마다 글꼴 모양이 달라 글자에 언어(locale)를 지정. Pretendard 에 없는 글자(아랍 · 데바나가리 · 키릴 등)는 시스템 글꼴로 넘어가는지 확인.

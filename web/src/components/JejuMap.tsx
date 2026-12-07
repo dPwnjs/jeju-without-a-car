@@ -1,12 +1,13 @@
 "use client";
-// 제주 지도(SVG). 끌어서 옮기고, 두 손가락이나 +·− 로 확대합니다.
-// 지도 그림은 lib/coast.ts, 보기 범위 계산은 lib/mapView.ts(테스트 있음)에 있습니다.
-import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type WheelEvent } from "react";
+// 제주 지도. OpenStreetMap 자료를 OpenFreeMap 이 무료로 내주는 벡터 지도(positron, 어두운 화면은 dark)를
+// MapLibre 로 그립니다. 끌기 · 확대는 MapLibre 가 하고, 카메라 계산은 lib/mapCamera.ts(테스트 있음)에 있습니다.
+// 핀 · 정류장 · 걷는 길 · 내 위치는 지도 위 층(layer)으로 그려서 지도와 함께 움직입니다.
+import "maplibre-gl/dist/maplibre-gl.css";
+import type { GeoJSONSource, Map as MlMap } from "maplibre-gl";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/hooks/useLanguage";
-import { JEJU_CITY_PATH, MAP_H, MAP_W, SEOGWIPO_PATH } from "@/lib/coast";
 import { scaleBar } from "@/lib/format";
-import { KM_PER_UNIT, project } from "@/lib/geo";
-import { FULL, centerOn, clampView, fitPoints, visibleLabels, zoomAt, type View } from "@/lib/mapView";
+import { JEJU_BOUNDS, MAX_BOUNDS, POINT_ZOOM, centerAt, fitLatLngs, kmPerPx, type Camera } from "@/lib/mapCamera";
 import type { LatLng, NearStop, Place } from "@/lib/types";
 
 /** 바깥에서 "여기를 보여 줘"라고 할 때 쓰는 요청. n 이 바뀔 때마다 한 번 움직입니다. */
@@ -17,20 +18,33 @@ export type FocusRequest =
   | { kind: "point"; at: LatLng };
 export type MapFocus = FocusRequest & { n: number };
 
-/** 요청 → 새 보기 범위 */
-function viewFor(req: FocusRequest, current: View, byId: Map<string, Place>): View {
+const STYLE = (dark: boolean) => `https://tiles.openfreemap.org/styles/${dark ? "dark" : "positron"}`;
+const DARK = "(prefers-color-scheme: dark)";
+
+/** 요청 → 카메라 */
+function cameraFor(req: FocusRequest, zoom: number, byId: Map<string, Place>): Camera {
   switch (req.kind) {
     case "all":
-      return FULL;
+      return { kind: "bounds", bounds: JEJU_BOUNDS };
     case "places":
-      return fitPoints(req.ids.flatMap((id) => { const p = byId.get(id); return p ? [project(p)] : []; }));
+      return fitLatLngs(req.ids.flatMap((id) => byId.get(id) ?? []), zoom);
     case "place": {
       const p = byId.get(req.id);
-      return p ? centerOn(...project(p), Math.min(current.w, MAP_W / 9)) : current;
+      return fitLatLngs(p ? [p] : [], zoom);
     }
     case "point":
-      return centerOn(...project(req.at), MAP_W / 2.2);
+      return centerAt(req.at, POINT_ZOOM);
   }
+}
+
+function move(map: MlMap, cam: Camera, animate = true) {
+  if (cam.kind === "bounds") map.fitBounds(cam.bounds, { padding: 36, maxZoom: 14, animate });
+  else map.easeTo({ center: cam.center, zoom: cam.zoom, animate });
+}
+
+/** 색은 globals.css 의 토큰 한 곳에서 가져옵니다(어두운 화면이면 값이 바뀜). */
+function color(name: string) {
+  return getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`).trim() || "#888";
 }
 
 type Props = {
@@ -43,191 +57,238 @@ type Props = {
   focus: MapFocus;
 };
 
+const point = (p: LatLng, props: Record<string, unknown> = {}) => ({
+  type: "Feature" as const,
+  properties: props,
+  geometry: { type: "Point" as const, coordinates: [p.lng, p.lat] },
+});
+const collection = (features: unknown[]) => ({ type: "FeatureCollection", features }) as GeoJSON.FeatureCollection;
+
 export default function JejuMap({ places, shownIds, selectedId, onSelect, me, myStop, focus }: Props) {
   const tr = useT();
   const { t } = tr;
-  const svgRef = useRef<SVGSVGElement>(null);
-  const [view, setView] = useState<View>(FULL);
-  const [widthPx, setWidthPx] = useState(360);
-
-  // 화면 폭이 바뀌면 핀 크기 계산에 쓰는 값도 바꿉니다.
-  useEffect(() => {
-    const el = svgRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setWidthPx(el.clientWidth || 360));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MlMap | null>(null);
+  const [ready, setReady] = useState(0); // 지도 스타일이 (다시) 준비될 때마다 1씩 늘어 층을 다시 채웁니다
+  const [failed, setFailed] = useState(false);
+  const [scale, setScale] = useState({ label: "", px: 0 });
 
   const byId = useMemo(() => new Map(places.map((p) => [p.id, p])), [places]);
-
-  // 바깥의 요청(필터, "Show on map", 내 위치)이 새로 오면 그리는 중에 바로 보기 범위를 바꿉니다.
-  // (effect 에서 바꾸면 한 번 더 그려야 해서, React 가 권하는 "props 가 바뀌면 state 맞추기" 방식)
-  const [seenFocus, setSeenFocus] = useState(focus.n);
-  if (focus.n !== seenFocus) {
-    setSeenFocus(focus.n);
-    setView(viewFor(focus, view, byId));
-  }
-
-  const u = view.w / widthPx; // 화면 1px 이 지도에서 몇 칸인지
-  const zoomedIn = view.w < MAP_W * 0.5;
-  const selected = selectedId ? byId.get(selectedId) ?? null : null;
-
-  const pins = places.map((p) => {
-    const [x, y] = project(p);
-    return { p, x, y, dim: !shownIds.has(p.id), sel: p.id === selectedId };
-  });
-  const labelIds = visibleLabels(
-    pins.filter((q) => (zoomedIn || q.sel) && !q.dim).map((q) => ({ id: q.p.id, x: q.x, y: q.y, text: q.p.name_en, priority: q.sel })),
-    u,
-  );
-  const scale = scaleBar(u * KM_PER_UNIT, tr);
-
-  // ---- 끌기 · 두 손가락 확대 ----
-  const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const pinch = useRef<{ d: number; w: number } | null>(null);
-  const moved = useRef(false);
-
-  const toMap = (cx: number, cy: number): [number, number] => {
-    const r = svgRef.current!.getBoundingClientRect();
-    return [view.x + ((cx - r.left) / r.width) * view.w, view.y + ((cy - r.top) / r.height) * view.h];
-  };
-  const onDown = (e: RPointerEvent<SVGSVGElement>) => {
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.current.size === 1) moved.current = false;
-    if (pointers.current.size === 2) {
-      const [a, b] = [...pointers.current.values()];
-      pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y), w: view.w };
-      moved.current = true;
-    }
-  };
-  const onMove = (e: RPointerEvent<SVGSVGElement>) => {
-    const prev = pointers.current.get(e.pointerId);
-    if (!prev) return;
-    const cur = { x: e.clientX, y: e.clientY };
-    if (!moved.current && Math.abs(cur.x - prev.x) + Math.abs(cur.y - prev.y) > 3) {
-      moved.current = true;
-      svgRef.current?.setPointerCapture(e.pointerId);
-    }
-    pointers.current.set(e.pointerId, cur);
-    if (pointers.current.size === 1 && moved.current) {
-      const r = svgRef.current!.getBoundingClientRect();
-      setView((v) => clampView({ ...v, x: v.x - ((cur.x - prev.x) / r.width) * v.w, y: v.y - ((cur.y - prev.y) / r.height) * v.h }));
-    } else if (pointers.current.size === 2 && pinch.current) {
-      const [a, b] = [...pointers.current.values()];
-      const d = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
-      const [cx, cy] = toMap((a.x + b.x) / 2, (a.y + b.y) / 2);
-      setView((v) => zoomAt(v, cx, cy, (pinch.current!.w * pinch.current!.d) / d / v.w));
-    }
-  };
-  const onUp = (e: RPointerEvent<SVGSVGElement>) => {
-    pointers.current.delete(e.pointerId);
-    if (pointers.current.size < 2) pinch.current = null;
-  };
-  const onWheel = (e: WheelEvent<SVGSVGElement>) => {
-    const [cx, cy] = toMap(e.clientX, e.clientY);
-    setView((v) => zoomAt(v, cx, cy, e.deltaY > 0 ? 1.2 : 1 / 1.2));
-  };
-  // 페이지가 같이 스크롤되지 않게 휠을 막습니다(React 의 onWheel 은 passive 라 여기서 막음).
+  const onSelectRef = useRef(onSelect);
   useEffect(() => {
-    const el = svgRef.current;
-    if (!el) return;
-    const stop = (e: globalThis.WheelEvent) => e.preventDefault();
-    el.addEventListener("wheel", stop, { passive: false });
-    return () => el.removeEventListener("wheel", stop);
+    onSelectRef.current = onSelect;
+  }, [onSelect]);
+  const trRef = useRef(tr);
+  useEffect(() => {
+    trRef.current = tr;
+  }, [tr]);
+
+  // ---- 지도 만들기(한 번) ----
+  useEffect(() => {
+    let cancelled = false;
+    let map: MlMap | undefined;
+    const mq = window.matchMedia(DARK);
+    // maplibre-gl 은 브라우저에서만 돌아서, 서버에서 그릴 때 불러오지 않도록 여기서 불러옵니다.
+    import("maplibre-gl").then(({ Map: MapCtor, AttributionControl }) => {
+      if (cancelled || !boxRef.current) return;
+      map = new MapCtor({
+        container: boxRef.current,
+        style: STYLE(mq.matches),
+        bounds: JEJU_BOUNDS,
+        fitBoundsOptions: { padding: 16 },
+        maxBounds: MAX_BOUNDS,
+        attributionControl: false,
+        dragRotate: false,
+        pitchWithRotate: false,
+        touchPitch: false,
+      });
+      map.touchZoomRotate.disableRotation();
+      // OpenStreetMap 이용 조건: 출처를 꼭 보여 줍니다.
+      map.addControl(new AttributionControl({ compact: true }), "top-right");
+      mapRef.current = map;
+
+      const updateScale = () => {
+        const m = mapRef.current!;
+        setScale(scaleBar(kmPerPx(m.getCenter().lat, m.getZoom()), trRef.current));
+      };
+      map.on("move", updateScale);
+      // 출처 상자가 펼쳐진 채로 시작하면 위쪽 핀을 가려서, 처음 다 그린 뒤 ⓘ 단추로 접어 둡니다(누르면 펼쳐짐).
+      // (자료가 들어올 때마다 다시 펼쳐지므로 style.load 가 아니라 idle 에서)
+      map.once("idle", () =>
+        boxRef.current?.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"),
+      );
+      map.on("style.load", () => {
+        addLayers(map!);
+        updateScale();
+        setReady((n) => n + 1);
+      });
+      map.on("error", (e) => {
+        // 지도 서버에 닿지 못해도 핀은 보이도록 배경만 남깁니다.
+        if (!map!.isStyleLoaded()) setFailed(true);
+        console.warn("지도 불러오기 실패", e.error);
+      });
+      map.on("click", "pins", (e) => {
+        const id = e.features?.[0]?.properties?.id;
+        if (typeof id === "string") onSelectRef.current(id);
+      });
+      map.on("mouseenter", "pins", () => (map!.getCanvas().style.cursor = "pointer"));
+      map.on("mouseleave", "pins", () => (map!.getCanvas().style.cursor = ""));
+    });
+    // 어두운 화면으로 바뀌면 지도 그림도 바꿉니다(층은 style.load 에서 다시 얹음).
+    const onScheme = () => mapRef.current?.setStyle(STYLE(mq.matches));
+    mq.addEventListener("change", onScheme);
+    return () => {
+      cancelled = true;
+      mq.removeEventListener("change", onScheme);
+      map?.remove();
+      mapRef.current = null;
+    };
   }, []);
 
-  const zoomCenter = (s: number) => setView((v) => zoomAt(v, v.x + v.w / 2, v.y + v.h / 2, s));
-  const stopMark = (at: LatLng, key: string) => {
-    const [x, y] = project(at);
-    const sz = 11 * u;
-    return <rect key={key} className="map-stop" x={x - sz / 2} y={y - sz / 2} width={sz} height={sz} rx={2.5 * u} />;
+  // ---- 층 데이터 채우기 ----
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const selected = selectedId ? byId.get(selectedId) ?? null : null;
+    const set = (id: string, data: GeoJSON.FeatureCollection) => (map.getSource(id) as GeoJSONSource | undefined)?.setData(data);
+    set(
+      "pins",
+      collection(
+        places.map((p) =>
+          point(p, {
+            id: p.id,
+            name: p.name_en,
+            dim: !shownIds.has(p.id),
+            sel: p.id === selectedId,
+            drama: p.drama,
+          }),
+        ),
+      ),
+    );
+    set(
+      "walk",
+      collection(
+        selected && selected.stop.walk_m != null
+          ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [[selected.stop.lng, selected.stop.lat], [selected.lng, selected.lat]] } }]
+          : [],
+      ),
+    );
+    set("stops", collection([...(selected ? [point(selected.stop)] : []), ...(myStop ? [point(myStop)] : [])]));
+    set("me", collection(me ? [point(me)] : []));
+  }, [ready, places, shownIds, selectedId, byId, me, myStop]);
+
+  // ---- 바깥의 요청(필터, "Show on map", 내 위치)이 오면 카메라 옮기기 ----
+  const seenFocus = useRef(focus.n);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || focus.n === seenFocus.current) return;
+    seenFocus.current = focus.n;
+    move(map, cameraFor(focus, map.getZoom(), byId));
+  }, [focus, ready, byId]);
+
+  // 단추: +1 · −1 확대, 0 은 섬 전체
+  const press = (d: number) => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (d === 0) move(map, { kind: "bounds", bounds: JEJU_BOUNDS });
+    else map.easeTo({ zoom: map.getZoom() + d });
   };
 
   return (
     // 지도는 실제 땅 모양이라 아랍어(오른쪽→왼쪽) 화면에서도 뒤집지 않습니다. 단추 · 축척 자리도 그대로 둡니다.
-    <div dir="ltr" className="relative overflow-hidden rounded-2xl border border-line bg-water" style={{ touchAction: "none" }}>
-      <svg
-        ref={svgRef}
-        viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
-        className="block h-auto min-h-[260px] w-full cursor-grab select-none"
-        style={{ aspectRatio: `${MAP_W} / ${MAP_H}` }}
-        role="img"
-        aria-label={t("map.aria")}
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onUp}
-        onWheel={onWheel}
-      >
-        <path className="map-land-jeju" d={JEJU_CITY_PATH} />
-        <path className="map-land-seogwipo" d={SEOGWIPO_PATH} />
-        {!zoomedIn && (
-          <>
-            <text className="map-region" x={310} y={190} fontSize={30}>{t("map.regionJeju")}</text>
-            <text className="map-region" x={300} y={330} fontSize={30}>{t("map.regionSeogwipo")}</text>
-          </>
-        )}
-
-        {/* 선택한 곳의 내릴 정류장과 걷는 길 */}
-        {selected && selected.stop.walk_m != null && (
-          <line className="map-walk" x1={project(selected.stop)[0]} y1={project(selected.stop)[1]} x2={project(selected)[0]} y2={project(selected)[1]} />
-        )}
-        {selected && stopMark(selected.stop, "sel-stop")}
-        {myStop && stopMark(myStop, "my-stop")}
-
-        {pins.map(({ p, x, y, dim, sel }) => (
-          <g
-            key={p.id}
-            role="button"
-            tabIndex={0}
-            aria-label={p.name_en}
-            style={{ cursor: "pointer", opacity: dim ? 0.18 : 1 }}
-            onClick={() => !moved.current && onSelect(p.id)}
-            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onSelect(p.id))}
-          >
-            <circle cx={x} cy={y} r={16 * u} fill="transparent" />
-            <circle className={`map-pin${p.drama ? " drama" : ""}${sel ? " selected" : ""}`} cx={x} cy={y} r={(sel ? 9 : 7) * u} />
-            {labelIds.has(p.id) && (
-              <text className="map-label" x={x + 11 * u} y={y + 4.5 * u} fontSize={13 * u} strokeWidth={3.5 * u}>
-                {p.name_en}
-              </text>
-            )}
-          </g>
-        ))}
-
-        {me && (
-          <g>
-            <circle className="map-me-halo" cx={project(me)[0]} cy={project(me)[1]} r={16 * u} />
-            <circle className="map-me" cx={project(me)[0]} cy={project(me)[1]} r={6 * u} />
-          </g>
-        )}
-      </svg>
+    <div dir="ltr" className="relative overflow-hidden rounded-2xl border border-line bg-water">
+      <div ref={boxRef} role="region" aria-label={t("map.aria")} className="h-[min(62vh,520px)] min-h-[300px] w-full" />
+      {failed && <div className="pointer-events-none absolute inset-0 bg-water" aria-hidden />}
 
       <div className="absolute bottom-2.5 left-2.5 flex gap-1.5">
-        {[
-          [t("map.zoomIn"), "+", () => zoomCenter(1 / 1.5)],
-          [t("map.zoomOut"), "−", () => zoomCenter(1.5)],
-          [t("map.whole"), "⤢", () => setView(FULL)],
-        ].map(([label, text, fn]) => (
+        {(
+          [
+            [t("map.zoomIn"), "+", 1],
+            [t("map.zoomOut"), "−", -1],
+            [t("map.whole"), "⤢", 0],
+          ] as const
+        ).map(([label, text, d]) => (
           <button
-            key={label as string}
+            key={label}
             type="button"
-            aria-label={label as string}
-            onClick={fn as () => void}
+            aria-label={label}
+            onClick={() => press(d)}
             className="h-[38px] w-[38px] rounded-lg border border-line bg-paper text-xl font-bold text-basalt"
           >
-            {text as string}
+            {text}
           </button>
         ))}
       </div>
 
       {/* 축척: 막대 길이가 실제 거리 */}
-      <div className="pointer-events-none absolute bottom-3 right-3 flex flex-col items-end gap-0.5 text-xs font-bold text-basalt" aria-hidden>
-        <span style={{ textShadow: "0 0 3px var(--color-paper), 0 0 3px var(--color-paper)" }}>{scale.label}</span>
-        <i className="block h-[7px] border-2 border-t-0 border-basalt" style={{ width: scale.px }} />
-      </div>
+      {scale.px > 0 && (
+        <div className="pointer-events-none absolute bottom-3 right-3 flex flex-col items-end gap-0.5 text-xs font-bold text-basalt" aria-hidden>
+          <span style={{ textShadow: "0 0 3px var(--color-paper), 0 0 3px var(--color-paper)" }}>{scale.label}</span>
+          <i className="block h-[7px] border-2 border-t-0 border-basalt" style={{ width: scale.px }} />
+        </div>
+      )}
     </div>
   );
 }
 
+/** 지도 위 층(비어 있는 채로 만들고, 데이터는 effect 에서 채움). 그리는 순서: 걷는 길 → 정류장 → 핀 → 이름 → 내 위치 */
+function addLayers(map: MlMap) {
+  const empty = collection([]);
+  for (const id of ["walk", "stops", "pins", "me"]) map.addSource(id, { type: "geojson", data: empty });
+  const [tangerine, sea, basalt, paper, me] = ["tangerine", "sea", "basalt", "paper", "me"].map(color);
+
+  map.addLayer({
+    id: "walk",
+    type: "line",
+    source: "walk",
+    paint: { "line-color": sea, "line-width": 2.5, "line-dasharray": [2, 1.6] },
+  });
+  map.addLayer({
+    id: "stops",
+    type: "circle",
+    source: "stops",
+    paint: { "circle-radius": 5, "circle-color": paper, "circle-stroke-color": sea, "circle-stroke-width": 2.5 },
+  });
+  map.addLayer({
+    id: "pins",
+    type: "circle",
+    source: "pins",
+    paint: {
+      "circle-radius": ["case", ["get", "sel"], 9, 7],
+      "circle-color": ["case", ["get", "sel"], basalt, ["get", "drama"], sea, tangerine],
+      "circle-stroke-color": paper,
+      "circle-stroke-width": 2,
+      "circle-opacity": ["case", ["get", "dim"], 0.18, 1],
+      "circle-stroke-opacity": ["case", ["get", "dim"], 0.18, 1],
+    },
+  });
+  // 이름은 가까이 볼 때(또는 고른 곳)만. 겹치면 MapLibre 가 알아서 뺍니다(고른 곳이 먼저).
+  map.addLayer({
+    id: "pin-labels",
+    type: "symbol",
+    source: "pins",
+    filter: ["all", ["!", ["get", "dim"]], ["any", ["get", "sel"], [">=", ["zoom"], 10.5]]],
+    layout: {
+      "text-field": ["get", "name"],
+      "text-font": ["Noto Sans Bold"],
+      "text-size": 13,
+      "text-anchor": "left",
+      "text-offset": [0.9, 0],
+      "text-optional": true,
+      "symbol-sort-key": ["case", ["get", "sel"], 0, 1],
+    },
+    paint: { "text-color": basalt, "text-halo-color": paper, "text-halo-width": 2 },
+  });
+  map.addLayer({
+    id: "me-halo",
+    type: "circle",
+    source: "me",
+    paint: { "circle-radius": 16, "circle-color": me, "circle-opacity": 0.18 },
+  });
+  map.addLayer({
+    id: "me",
+    type: "circle",
+    source: "me",
+    paint: { "circle-radius": 6, "circle-color": me, "circle-stroke-color": "#fff", "circle-stroke-width": 2.5 },
+  });
+}
