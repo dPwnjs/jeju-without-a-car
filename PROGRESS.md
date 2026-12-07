@@ -1,6 +1,7 @@
 # PROGRESS
 
 ## 완료한 것
+- 커서 페이지네이션 점검(2026-12-07): 서버(여행지 · 드라마 id 순, 사용자 [가입일, id]) · 웹 · 앱 모두 커서 방식이고 검색어 · 거르기와 함께 동작. 고칠 결함 없음 → 빠진 테스트만 더함(pytest 184 · flutter test 170).
 - 관리자 AI ①서버(2026-12-07): `POST /admin/ai/plan` → Gemini 가 바꿀 것 목록(add · update · hide · show)만, 서버가 같은 규칙으로 errors 붙임, 저장 안 함. `services/admin_ai.py`.
   사용자 결정: 미리보기 후 적용 · 추가/수정/숨기기 · **AI 가 번역까지** · **웹 + 앱**. ✅ ②웹 AI 탭(`components/AdminAi.tsx` · `hooks/useAdminAi.ts` · `lib/adminAi.ts`). 다음:
   ③번역 서버 ✅(2026-12-07, 사용자 결정 b안: 영어를 고쳐도 번역은 그대로, 관리자가 "다시 번역"): `POST /admin/ai/translate/{id}` → 9개 언어 번역을 표 `place_i18n` 에 저장, `/places?lang=` 이 파일 번역 위에 칸별로 덮음. pytest 166.

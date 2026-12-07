@@ -1,7 +1,10 @@
 // web lib/admin.test.ts 와 같은 경우(폼 검사 · 보낼 값 · 드라마 폼 · 목록 거르기 · 더 보기 · 오류 문구).
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_without_a_car/admin.dart';
 import 'package:jeju_without_a_car/api/api_client.dart';
+import 'package:jeju_without_a_car/controllers/admin_controller.dart';
 import 'package:jeju_without_a_car/i18n.dart';
 import 'package:jeju_without_a_car/models/place.dart';
 
@@ -114,5 +117,57 @@ void main() {
       }
     }
     expect(Translator('ko').t('admin.users.cannotSelf'), contains('정지'));
+  });
+
+  group('커서 목록', () {
+    // 부른 값(검색어 · 커서)을 적어 두고, 답은 테스트가 원하는 때에 줍니다.
+    late List<(String, String?, Completer<CursorPage<String>>)> calls;
+    CursorListController<String> make() {
+      calls = [];
+      return CursorListController<String>(
+        getToken: () async => 't',
+        idOf: (s) => s,
+        fetch: (token, q, cursor) {
+          final c = Completer<CursorPage<String>>();
+          calls.add((q, cursor, c));
+          return c.future;
+        },
+      );
+    }
+
+    test('검색 뒤 더 보기는 같은 검색어 + 받은 커서로, 새 검색은 커서 없이 처음부터', () async {
+      final list = make();
+      await pumpEventQueue();
+      list.search('  beach ');
+      await pumpEventQueue();
+      calls.last.$3.complete(const CursorPage(['a', 'b'], 'c1'));
+      await pumpEventQueue();
+      list.loadMore();
+      await pumpEventQueue();
+      expect((calls.last.$1, calls.last.$2), ('beach', 'c1'));
+      calls.last.$3.complete(const CursorPage(['c'], null));
+      await pumpEventQueue();
+      expect(list.items, ['a', 'b', 'c']);
+      expect(list.hasMore, isFalse);
+      list.search('falls');
+      await pumpEventQueue();
+      expect((calls.last.$1, calls.last.$2), ('falls', null));
+    });
+
+    test('늦게 온 옛 검색 답은 버림', () async {
+      final list = make();
+      await pumpEventQueue();
+      list.search('old');
+      await pumpEventQueue();
+      list.search('new');
+      await pumpEventQueue();
+      final n = calls.length;
+      calls[n - 1].$3.complete(const CursorPage(['new1'], null));
+      await pumpEventQueue();
+      calls[n - 2].$3.complete(const CursorPage(['old1'], 'x'));
+      await pumpEventQueue();
+      expect(list.items, ['new1']);
+      expect(list.hasMore, isFalse);
+    });
   });
 }

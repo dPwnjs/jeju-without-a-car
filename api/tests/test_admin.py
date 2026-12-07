@@ -109,6 +109,65 @@ def test_spots_search(client, sb):
     assert client.get("/admin/spots", headers=ADMIN, params={"q": "zzz"}).json() == {"items": [], "next_cursor": None}
 
 
+def _all_pages(client, path, limit, **params):
+    """next_cursor 를 따라 끝까지 받아 쪽마다의 id 목록을 돌려줍니다(검색어 · 거르기는 쪽마다 같이 보냄)."""
+    pages, cursor = [], None
+    while True:
+        r = client.get(path, headers=ADMIN, params={"limit": limit, **params, **({"cursor": cursor} if cursor else {})}).json()
+        pages.append([x["id"] for x in r["items"]])
+        cursor = r["next_cursor"]
+        if not cursor:
+            return pages
+
+
+def test_search_with_cursor_pages_through_only_matches(client, sb):
+    # 검색 결과(beach 5개)를 2개씩: 다음 쪽도 검색어 안에서만 이어지고, 겹치거나 빠지지 않음
+    whole = [s["id"] for s in client.get("/admin/spots", headers=ADMIN, params={"q": "beach", "limit": 50}).json()["items"]]
+    pages = _all_pages(client, "/admin/spots", 2, q="beach")
+    assert len(whole) == 5 and [len(p) for p in pages] == [2, 2, 1]
+    assert sum(pages, []) == whole
+
+
+def test_filter_with_cursor_pages_through_only_matches(client, sb):
+    whole = [s["id"] for s in client.get("/admin/spots", headers=ADMIN, params={"area": "seogwipo", "limit": 50}).json()["items"]]
+    assert sum(_all_pages(client, "/admin/spots", 4, area="seogwipo"), []) == whole and len(whole) == 14
+
+
+def test_dramas_cursor_pages(client, sb, drama_store):
+    pages = _all_pages(client, "/admin/dramas", 1)
+    assert [len(p) for p in pages] == [1, 1] and sum(pages, []) == sorted(r["id"] for r in drama_store.rows())
+
+
+def test_limit_is_bounded(client, sb):
+    for path in ("/admin/spots", "/admin/dramas", "/admin/users"):
+        assert client.get(path, headers=ADMIN, params={"limit": 0}).status_code == 422
+        assert client.get(path, headers=ADMIN, params={"limit": 51}).status_code == 422
+
+
+def test_supabase_page_sends_cursor_and_search_together(monkeypatch):
+    """배포 저장소: 다음 쪽 = id 가 커서보다 큰 것(검색 조건과 함께), limit+1 개를 받아 다음이 있는지 봄."""
+    from services.place_store import SupabaseStore
+
+    sent = {}
+    rows = [{"id": f"p{i}", "data": {"name_en": "x"}, "hidden": False} for i in range(3)]
+
+    class R:
+        def json(self):
+            return rows
+
+    def fake_req(self, method, params=None, body=None, prefer=None):
+        sent.update(params)
+        return R()
+
+    monkeypatch.setattr(SupabaseStore, "_req", fake_req)
+    items, nxt = SupabaseStore().page("beach", "b-last", 2)
+    assert sent["id"] == "gt.b-last" and sent["order"] == "id" and sent["limit"] == "3"
+    assert sent["or"].startswith("(id.ilike.*beach*,")
+    assert [r["id"] for r in items] == ["p0", "p1"] and admin.decode_cursor(nxt) == "p1"
+    rows.pop()  # 딱 limit 개만 오면 마지막 쪽
+    assert SupabaseStore().page("beach", "b-last", 2)[1] is None
+
+
 def test_spots_filters(client, sb):
     def ids(**params):
         return {s["id"] for s in client.get("/admin/spots", headers=ADMIN, params={"limit": 50, **params}).json()["items"]}
