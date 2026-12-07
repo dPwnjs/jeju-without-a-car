@@ -12,6 +12,7 @@ import '../widgets/chat_key_form.dart';
 import '../widgets/chat_login.dart';
 import '../widgets/delete_account_dialog.dart';
 import '../widgets/state_views.dart';
+import 'admin_screen.dart';
 
 /// 챗봇 탭(web components/Chat.tsx 와 같은 기능 · 문구).
 /// 로그인 안 됨 → 로그인 칸, 무료 3번을 다 씀 · 키가 거절됨 → 본인 키 칸, 그 밖에는 질문 칸.
@@ -80,7 +81,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final auth = scope.auth;
     final chat = scope.chat;
     return ListenableBuilder(
-      listenable: Listenable.merge([auth, chat, _input]),
+      listenable: Listenable.merge([auth, chat, _input, scope.admin]),
       builder: (context, _) {
         final t = context.tr;
         final c = context.palette;
@@ -113,6 +114,10 @@ class _ChatScreenState extends State<ChatScreen> {
                   showUseKey: ownKey == null && !showKeyForm,
                   onUseKey: () => setState(() => _keyFormOpen = true),
                   onRemoveKey: auth.clearKey,
+                  // 관리자에게만 보임(편의일 뿐, 서버가 주소마다 다시 막음)
+                  onAdmin: scope.admin.isAdmin
+                      ? () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdminScreen()))
+                      : null,
                   onSignOut: () {
                     setState(() {
                       _keyFormOpen = false;
@@ -250,6 +255,7 @@ class _AccountBar extends StatelessWidget {
     required this.onRemoveKey,
     required this.onSignOut,
     required this.onDeleteAccount,
+    this.onAdmin,
   });
   final bool ownKey;
   final int? freeLeft;
@@ -258,6 +264,7 @@ class _AccountBar extends StatelessWidget {
   final VoidCallback onRemoveKey;
   final VoidCallback onSignOut;
   final VoidCallback onDeleteAccount;
+  final VoidCallback? onAdmin;
 
   @override
   Widget build(BuildContext context) {
@@ -280,6 +287,7 @@ class _AccountBar extends StatelessWidget {
           Wrap(
             children: [
               if (ownKey) link('chat.key.remove', onRemoveKey) else if (showUseKey) link('chat.key.use', onUseKey),
+              if (onAdmin != null) link('admin.title', onAdmin!),
               link('chat.signOut', onSignOut),
               link('chat.account.delete', onDeleteAccount),
             ],

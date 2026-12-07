@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api/api_client.dart';
+import 'controllers/admin_controller.dart';
 import 'controllers/auth_controller.dart';
 import 'controllers/chat_controller.dart';
 import 'controllers/language_controller.dart';
@@ -49,6 +50,7 @@ class AppScope extends InheritedWidget {
     required this.language,
     required this.auth,
     required this.chat,
+    required this.admin,
     this.mapSurface = maplibreSurface,
     required super.child,
   });
@@ -60,6 +62,8 @@ class AppScope extends InheritedWidget {
   final LanguageController language;
   final AuthController auth;
   final ChatController chat;
+  /// 로그인한 사람이 관리자인지(/admin/me). 챗봇 계정 줄의 「관리자」 링크를 보일지 정합니다.
+  final AdminAccessController admin;
   /// 지도 엔진. 진짜는 MapLibre, 테스트는 가짜(폰의 지도 화면은 flutter test 에서 못 그림).
   final MapSurfaceBuilder mapSurface;
 

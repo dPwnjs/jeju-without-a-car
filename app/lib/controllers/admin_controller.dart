@@ -1,0 +1,246 @@
+// 관리자 화면의 상태 · 불러오기. web hooks/useAdmin.ts 와 같은 일을 합니다.
+// 화면은 http 를 직접 부르지 않고 이 컨트롤러만 씁니다.
+import 'package:flutter/foundation.dart';
+
+import '../admin.dart';
+import '../api/api_client.dart';
+import '../models/place.dart';
+import 'auth_controller.dart';
+import 'safe_notifier.dart';
+
+enum AccessKind { signedOut, checking, admin, notAdmin, error }
+
+/// 로그인한 사람이 관리자인지 서버에 묻습니다(/admin/me). 메뉴를 숨기는 것과 별개로 서버가 주소마다 다시 막습니다.
+class AdminAccessController extends ChangeNotifier with SafeNotifier {
+  AdminAccessController(this._api, this._auth) {
+    _auth.addListener(_onAuth);
+    _onAuth();
+  }
+
+  final ApiClient _api;
+  final AuthController _auth;
+
+  AccessKind kind = AccessKind.signedOut;
+  String email = '';
+  String? errorKey;
+  bool get isAdmin => kind == AccessKind.admin;
+
+  bool? _wasSignedIn;
+  int _tick = 0;
+
+  // 로그인 상태가 바뀔 때만 다시 묻습니다. 토큰 연장 때마다 알림이 오지만 그때는 묻지 않음(목록이 다시 그려지지 않게, web 과 같음).
+  void _onAuth() {
+    if (!_auth.loaded) return;
+    final signedIn = _auth.signedIn;
+    if (_wasSignedIn == signedIn) return;
+    _wasSignedIn = signedIn;
+    retry();
+  }
+
+  /// 처음부터 다시 물음. 앞 계정의 "관리자" 답이 잠깐이라도 보이지 않게, 묻는 동안은 checking.
+  Future<void> retry() async {
+    final tick = ++_tick;
+    if (!_auth.signedIn) {
+      _set(AccessKind.signedOut);
+      return;
+    }
+    _set(AccessKind.checking);
+    final token = await _auth.getToken();
+    if (tick != _tick) return;
+    if (token == null) {
+      _set(AccessKind.signedOut);
+      return;
+    }
+    try {
+      final got = await _api.adminMe(token);
+      if (tick != _tick) return;
+      email = got;
+      _set(AccessKind.admin);
+    } catch (e) {
+      if (tick != _tick) return;
+      final status = e is ApiException ? e.status : 0;
+      if (status == 403) {
+        _set(AccessKind.notAdmin);
+      } else if (status == 401) {
+        _set(AccessKind.signedOut);
+      } else {
+        errorKey = adminErrorKey(e);
+        _set(AccessKind.error);
+      }
+    }
+  }
+
+  void _set(AccessKind k) {
+    kind = k;
+    if (k != AccessKind.admin) email = '';
+    if (k != AccessKind.error) errorKey = null;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _auth.removeListener(_onAuth);
+    super.dispose();
+  }
+}
+
+typedef PageFetch<T> = Future<CursorPage<T>> Function(String token, String q, String? cursor);
+
+enum ListStatus { loading, ready, error }
+
+enum MoreStatus { idle, loading, error }
+
+/// 커서로 20개씩 받는 목록(web useCursorList). 검색어가 바뀌면 처음부터 다시, "더 보기"는 다음 커서부터.
+/// 늦게 온 옛 답(검색어를 빨리 바꿈)은 버립니다.
+class CursorListController<T> extends ChangeNotifier with SafeNotifier {
+  CursorListController({required this.getToken, required PageFetch<T> fetch, required this.idOf}) : _fetch = fetch {
+    reload();
+  }
+
+  final Future<String?> Function() getToken;
+  final String Function(T) idOf;
+  PageFetch<T> _fetch;
+
+  List<T> items = [];
+  String query = '';
+  ListStatus status = ListStatus.loading;
+  MoreStatus moreStatus = MoreStatus.idle;
+  String? errorKey;
+  String? _cursor;
+  bool get hasMore => _cursor != null;
+  int _latest = 0;
+
+  /// 거르기가 바뀜 → 불러오는 함수를 바꾸고 처음부터(검색어는 유지).
+  void setFetch(PageFetch<T> fetch) {
+    _fetch = fetch;
+    reload();
+  }
+
+  /// 같은 검색어로 다시 눌러도 다시 받습니다.
+  void search(String q) {
+    query = q.trim();
+    reload();
+  }
+
+  void reload() {
+    status = ListStatus.loading;
+    moreStatus = MoreStatus.idle;
+    notifyListeners();
+    _load(null);
+  }
+
+  void loadMore() {
+    if (_cursor == null || moreStatus == MoreStatus.loading) return;
+    moreStatus = MoreStatus.loading;
+    notifyListeners();
+    _load(_cursor);
+  }
+
+  Future<void> _load(String? after) async {
+    final id = ++_latest;
+    try {
+      final token = await getToken();
+      if (token == null) throw const ApiException('login required', statusCode: 401, detail: 'login_required');
+      final page = await _fetch(token, query, after);
+      if (id != _latest) return;
+      items = after == null ? page.items : appendPage(items, page.items, idOf);
+      _cursor = page.nextCursor;
+      status = ListStatus.ready;
+      moreStatus = MoreStatus.idle;
+    } catch (e) {
+      if (id != _latest) return;
+      errorKey = adminErrorKey(e);
+      if (after != null) {
+        moreStatus = MoreStatus.error;
+      } else {
+        status = ListStatus.error;
+      }
+    }
+    notifyListeners();
+  }
+
+  /// 고친 것 하나를 목록에서 바꿔 끼움(다시 받지 않음).
+  void replace(T item) {
+    items = replaceItem(items, item, idOf);
+    notifyListeners();
+  }
+
+  /// 새로 추가한 것을 맨 앞에.
+  void prepend(T item) {
+    items = [item, ...items.where((i) => idOf(i) != idOf(item))];
+    notifyListeners();
+  }
+}
+
+/// 여행지 탭(web AdminSpots): 거르기 · 숨김/다시 보이기 · 번역. 지우지 않습니다(찜 · 일정이 id 로 가리키고, 숨김은 되돌릴 수 있음).
+class AdminSpotsController extends ChangeNotifier with SafeNotifier {
+  AdminSpotsController(this._api, this._getToken) {
+    list = CursorListController<AdminSpot>(getToken: _getToken, fetch: _fetchFor(), idOf: (s) => s.id);
+    list.addListener(notifyListeners);
+  }
+
+  final ApiClient _api;
+  final Future<String?> Function() _getToken;
+  late final CursorListController<AdminSpot> list;
+
+  HiddenChoice shown = HiddenChoice.all;
+  String area = 'all'; // all · jeju · seogwipo
+
+  /// 지금 숨김/보이기 중인 여행지 · 번역 중인 여행지(번역은 한 번에 하나).
+  String? busy;
+  String? translating;
+  /// 줄 아래 오류(그 여행지 id, 문구 이름).
+  ({String id, String key})? rowError;
+  /// 영어를 고쳐도 번역은 그대로라(사용자 결정) 관리자가 다시 번역합니다. 여행지별 번역한 언어 수.
+  final translated = <String, int>{};
+
+  PageFetch<AdminSpot> _fetchFor() {
+    final hidden = hiddenFrom(shown);
+    final a = area == 'all' ? null : area;
+    return (token, q, cursor) => _api.adminSpots(token, q, cursor, hidden: hidden, area: a);
+  }
+
+  void setShown(HiddenChoice v) {
+    shown = v;
+    list.setFetch(_fetchFor());
+  }
+
+  void setArea(String v) {
+    area = v;
+    list.setFetch(_fetchFor());
+  }
+
+  Future<void> toggleHidden(AdminSpot s) async {
+    busy = s.id;
+    rowError = null;
+    notifyListeners();
+    try {
+      list.replace(await _api.setSpotHidden(await _getToken() ?? '', s.id, !s.hidden));
+    } catch (e) {
+      rowError = (id: s.id, key: adminErrorKey(e));
+    }
+    busy = null;
+    notifyListeners();
+  }
+
+  Future<void> translate(AdminSpot s) async {
+    if (translating != null) return;
+    translating = s.id;
+    rowError = null;
+    notifyListeners();
+    try {
+      translated[s.id] = (await _api.aiTranslate(await _getToken() ?? '', s.id)).length;
+    } catch (e) {
+      rowError = (id: s.id, key: aiErrorKey(e));
+    }
+    translating = null;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    list.removeListener(notifyListeners);
+    list.dispose();
+    super.dispose();
+  }
+}

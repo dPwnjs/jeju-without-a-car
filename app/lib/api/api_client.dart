@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../admin.dart';
 import '../config.dart';
 import '../models/place.dart';
 
@@ -106,6 +107,31 @@ class ApiClient {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException('The server answered ${response.statusCode}.', statusCode: response.statusCode, detail: _detail(response));
     }
+  }
+
+  // ── 관리자(docs/api.md "관리자 주소"). 서버가 주소마다 관리자인지 다시 막습니다 ──
+
+  /// 관리자면 `{email}`, 아니면 403 admin_only · 로그인이 틀리면 401.
+  Future<String> adminMe(String token) async =>
+      ((await _get('/admin/me', headers: _auth(token, null)) as Map<String, dynamic>)['email'] ?? '') as String;
+
+  /// 숨긴 것까지 모든 여행지를 20개씩. [hidden] · [area] 가 null 이면 거르지 않음.
+  Future<CursorPage<AdminSpot>> adminSpots(String token, String q, String? cursor, {bool? hidden, String? area}) async {
+    final j = await _get('/admin/spots', query: listQuery(q, cursor, hidden: hidden, area: area), headers: _auth(token, null))
+        as Map<String, dynamic>;
+    return CursorPage([for (final s in j['items'] as List) AdminSpot.fromJson(s as Map<String, dynamic>)], j['next_cursor'] as String?);
+  }
+
+  /// 숨김 · 다시 보이기 → 바뀐 여행지.
+  Future<AdminSpot> setSpotHidden(String token, String id, bool hidden) async => AdminSpot.fromJson(
+      await _post('/admin/spots/${Uri.encodeComponent(id)}/${hidden ? 'hide' : 'show'}', body: '{}', headers: _auth(token, null))
+          as Map<String, dynamic>);
+
+  /// AI 로 9개 언어 번역 → 번역해 저장한 언어 목록.
+  Future<List<String>> aiTranslate(String token, String id) async {
+    final j = await _post('/admin/ai/translate/${Uri.encodeComponent(id)}', body: '{}', headers: _auth(token, null))
+        as Map<String, dynamic>;
+    return [for (final l in j['langs'] as List) '$l'];
   }
 
   Map<String, String> _auth(String token, String? ownKey) =>

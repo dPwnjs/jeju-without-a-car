@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'api/api_client.dart';
 import 'app_scope.dart';
 import 'brand.dart';
+import 'controllers/admin_controller.dart';
 import 'controllers/auth_controller.dart';
 import 'controllers/chat_controller.dart';
 import 'controllers/language_controller.dart';
@@ -53,6 +54,7 @@ class _JejuAppState extends State<JejuApp> {
   // 챗봇: 로그인 · 본인 키(기기에 저장)와 대화. 언어는 질문할 때의 언어로 답하게 함수로 넘깁니다.
   late final AuthController _auth = AuthController(widget.api, widget.secretStore ?? SecretStore.memory())..load();
   late final ChatController _chat = ChatController(api: widget.api, lang: () => _language.lang, auth: _auth);
+  late final AdminAccessController _admin = AdminAccessController(widget.api, _auth);
   late Translator _tr = Translator(_language.lang, widget.messages ?? appMessages);
 
   @override
@@ -76,6 +78,7 @@ class _JejuAppState extends State<JejuApp> {
     _location.dispose();
     _shell.dispose();
     _chat.dispose();
+    _admin.dispose();
     _auth.dispose();
     super.dispose();
   }
@@ -90,6 +93,7 @@ class _JejuAppState extends State<JejuApp> {
       language: _language,
       auth: _auth,
       chat: _chat,
+      admin: _admin,
       mapSurface: widget.mapSurface ?? maplibreSurface,
       child: ListenableBuilder(
         listenable: _language,

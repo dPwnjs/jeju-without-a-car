@@ -90,11 +90,55 @@ class FakeServer {
   final tokens = <String>{'saved-access'};
   var deleted = 0; // 계정 삭제 횟수
 
+  // ── 관리자(docs/api.md "관리자 주소") ──
+  bool admin = false; // 로그인한 사람이 관리자인지
+  int pageSize = 20; // 더 보기를 시험하려고 줄일 수 있음
+  // 숨김 여부까지 든 여행지(관리자 목록). 기본은 threePlaces 에 우도만 숨김.
+  late final List<Map<String, dynamic>> adminSpots = [
+    for (final p in threePlaces()) {...p, 'hidden': p['id'] == 'udo'},
+  ];
+
+  Object? _admin(http.Request req, bool authed) {
+    final path = req.url.path;
+    if (!path.startsWith('/admin/')) return null;
+    if (!authed) return const _Err(401, 'login_required');
+    if (!admin) return const _Err(403, 'admin_only');
+    if (path == '/admin/me') return {'email': 'a@b.co'};
+    if (path == '/admin/spots' && req.method == 'GET') {
+      final q = req.url.queryParameters;
+      final words = (q['q'] ?? '').toLowerCase();
+      final hit = [
+        for (final s in adminSpots)
+          if ((q['hidden'] == null || '${s['hidden']}' == q['hidden']) &&
+              (q['area'] == null || s['area'] == q['area']) &&
+              (words.isEmpty || '${s['id']} ${s['name_en']} ${s['name_ko']}'.toLowerCase().contains(words)))
+            s,
+      ];
+      final start = q['cursor'] == null ? 0 : hit.indexWhere((s) => s['id'] == q['cursor']) + 1;
+      final page = hit.skip(start).take(pageSize).toList();
+      final more = start + page.length < hit.length;
+      return {'items': page, 'next_cursor': more ? page.last['id'] : null};
+    }
+    final m = RegExp(r'^/admin/spots/([^/]+)/(hide|show)$').firstMatch(path);
+    if (m != null) {
+      final i = adminSpots.indexWhere((s) => s['id'] == m[1]);
+      if (i < 0) return const _Err(404, 'not_found');
+      adminSpots[i] = {...adminSpots[i], 'hidden': m[2] == 'hide'};
+      return adminSpots[i];
+    }
+    if (path.startsWith('/admin/ai/translate/')) {
+      return {'langs': ['ko', 'ja', 'zh-Hans', 'zh-Hant', 'ru', 'ar', 'id', 'hi', 'mn']};
+    }
+    return null;
+  }
+
   Object? _chat(http.Request req) {
     final body = req.body.isEmpty ? <String, dynamic>{} : jsonDecode(req.body) as Map<String, dynamic>;
     final token = (req.headers['Authorization'] ?? '').replaceFirst('Bearer ', '');
     final key = req.headers['X-Gemini-Key'];
     final authed = tokens.contains(token);
+    final adminAnswer = _admin(req, authed);
+    if (adminAnswer != null) return adminAnswer;
     switch (req.url.path) {
       case '/auth/email':
         if (body['consent'] != privacyVersion) return const _Err(400, 'consent_required');

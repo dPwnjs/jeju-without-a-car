@@ -1,0 +1,266 @@
+// 관리자 화면(web app/admin/page.tsx 를 옮김): 넘겨받은 고객이 개발자 없이 여행지 · 드라마 · 사용자를 관리합니다.
+// 챗봇 계정 줄의 「관리자」 링크로 들어옵니다. 링크를 숨기는 것은 편의일 뿐, 서버가 주소마다 관리자인지 다시 막습니다.
+import 'package:flutter/material.dart';
+
+import '../admin.dart';
+import '../app_scope.dart';
+import '../controllers/admin_controller.dart';
+import '../i18n_scope.dart';
+import '../models/place.dart';
+import '../theme.dart';
+import '../widgets/chat_login.dart';
+import '../widgets/state_views.dart';
+
+class AdminScreen extends StatelessWidget {
+  const AdminScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppScope.of(context);
+    final access = scope.admin;
+    final t = context.tr;
+    return Scaffold(
+      appBar: AppBar(title: Text(t.t('admin.title'))),
+      body: SafeArea(
+        top: false,
+        child: CenteredBody(
+          child: ListenableBuilder(
+            listenable: access,
+            builder: (context, _) => switch (access.kind) {
+              AccessKind.signedOut => ListView(padding: const EdgeInsets.all(16), children: [
+                  Text(t.t('admin.login.title'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text(t.t('admin.login.why'), style: TextStyle(color: context.palette.stone)),
+                  const SizedBox(height: 12),
+                  ChatLogin(auth: scope.auth),
+                ]),
+              AccessKind.checking => LoadingView(message: t.t('admin.checking')),
+              AccessKind.error => ErrorView(message: t.t(access.errorKey ?? 'admin.error.failed'), onRetry: access.retry),
+              AccessKind.notAdmin => Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(t.t('admin.notAdmin')),
+                    const SizedBox(height: 12),
+                    OutlinedButton(onPressed: scope.auth.signOut, child: Text(t.t('admin.signOut'))),
+                  ]),
+                ),
+              AccessKind.admin => _AdminBody(email: access.email),
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AdminBody extends StatelessWidget {
+  const _AdminBody({required this.email});
+  final String email;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tr;
+    final c = context.palette;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Container(
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 8, 4),
+        child: Row(children: [
+          Expanded(child: Text(t.t('admin.signedInAs', {'email': email}), style: TextStyle(fontSize: 13, color: c.stone))),
+          TextButton(onPressed: AppScope.of(context).auth.signOut, child: Text(t.t('admin.signOut'))),
+        ]),
+      ),
+      // 탭(드라마 · 사용자 · AI)은 다음 단위에서 더합니다.
+      const Expanded(child: AdminSpotsView()),
+    ]);
+  }
+}
+
+/// 여행지 탭: 검색 · 상태/지역 거르기 · 더 보기 · 숨김/다시 보이기 · 번역.
+class AdminSpotsView extends StatefulWidget {
+  const AdminSpotsView({super.key});
+
+  @override
+  State<AdminSpotsView> createState() => _AdminSpotsViewState();
+}
+
+class _AdminSpotsViewState extends State<AdminSpotsView> {
+  AdminSpotsController? _ctl;
+  final _q = TextEditingController();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scope = AppScope.of(context);
+    _ctl ??= AdminSpotsController(scope.api, scope.auth.getToken);
+  }
+
+  @override
+  void dispose() {
+    _ctl?.dispose();
+    _q.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctl = _ctl!;
+    final t = context.tr;
+    final c = context.palette;
+    return ListenableBuilder(
+      listenable: ctl,
+      builder: (context, _) {
+        final list = ctl.list;
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Row(children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('admin-search'),
+                  controller: _q,
+                  maxLength: 100,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: list.search,
+                  decoration: InputDecoration(hintText: t.t('admin.search.spots'), counterText: '', isDense: true, border: const OutlineInputBorder()),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(onPressed: () => list.search(_q.text), child: Text(t.t('admin.search'))),
+            ]),
+            const SizedBox(height: 8),
+            Wrap(spacing: 16, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              _Filter<HiddenChoice>(
+                label: t.t('admin.filter.status'),
+                value: ctl.shown,
+                options: {
+                  HiddenChoice.all: t.t('admin.filter.all'),
+                  HiddenChoice.visible: t.t('admin.spots.visible'),
+                  HiddenChoice.hidden: t.t('admin.spots.hidden'),
+                },
+                onChanged: ctl.setShown,
+              ),
+              _Filter<String>(
+                label: t.t('admin.filter.area'),
+                value: ctl.area,
+                options: {'all': t.t('admin.filter.all'), 'jeju': t.t('area.jeju'), 'seogwipo': t.t('area.seogwipo')},
+                onChanged: ctl.setArea,
+              ),
+            ]),
+            const SizedBox(height: 8),
+            if (list.status == ListStatus.loading) const LoadingView(),
+            if (list.status == ListStatus.error) ErrorView(message: t.t(list.errorKey ?? 'admin.error.failed'), onRetry: list.reload),
+            if (list.status == ListStatus.ready && list.items.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 40),
+                child: Text(t.t('admin.empty'), textAlign: TextAlign.center, style: TextStyle(color: c.stone)),
+              ),
+            if (list.status == ListStatus.ready && list.items.isNotEmpty) ...[
+              DecoratedBox(
+                decoration: BoxDecoration(color: c.paper, border: Border.all(color: c.line), borderRadius: BorderRadius.circular(16)),
+                child: Column(children: [
+                  for (final (i, s) in list.items.indexed) ...[
+                    if (i > 0) Divider(height: 1, color: c.line),
+                    _SpotRow(spot: s, ctl: ctl),
+                  ],
+                ]),
+              ),
+              if (list.moreStatus == MoreStatus.error)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(t.t(list.errorKey ?? 'admin.error.failed'), textAlign: TextAlign.center, style: TextStyle(color: c.tangerine)),
+                ),
+              if (list.hasMore)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Center(
+                    child: OutlinedButton(
+                      onPressed: list.moreStatus == MoreStatus.loading ? null : list.loadMore,
+                      child: Text(t.t(list.moreStatus == MoreStatus.loading ? 'admin.loadingMore' : 'admin.more')),
+                    ),
+                  ),
+                ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Filter<V> extends StatelessWidget {
+  const _Filter({required this.label, required this.value, required this.options, required this.onChanged});
+  final String label;
+  final V value;
+  final Map<V, String> options;
+  final ValueChanged<V> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Text(label, style: TextStyle(fontSize: 14, color: context.palette.stone)),
+      const SizedBox(width: 8),
+      DropdownButton<V>(
+        value: value,
+        items: [for (final e in options.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+        onChanged: (v) => v == null ? null : onChanged(v),
+      ),
+    ]);
+  }
+}
+
+class _SpotRow extends StatelessWidget {
+  const _SpotRow({required this.spot, required this.ctl});
+  final AdminSpot spot;
+  final AdminSpotsController ctl;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tr;
+    final c = context.palette;
+    final p = spot.place;
+    final translated = ctl.translated[spot.id];
+    final error = ctl.rowError?.id == spot.id ? ctl.rowError!.key : null;
+    return Opacity(
+      opacity: spot.hidden ? 0.7 : 1,
+      child: Padding(
+        key: Key('spot-${spot.id}'),
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Text.rich(TextSpan(children: [
+                // 관리자 주소는 영어 원문 · 한국어 이름을 그대로 줍니다(번역 안 덮음).
+                TextSpan(text: p.nameEn, style: TextStyle(fontWeight: FontWeight.w600, color: c.basalt)),
+                const TextSpan(text: ' '),
+                TextSpan(text: p.nameKo, locale: const Locale('ko'), style: TextStyle(color: c.stone)),
+              ])),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(color: spot.hidden ? c.basalt : c.mist, borderRadius: BorderRadius.circular(99)),
+              child: Text(t.t(spot.hidden ? 'admin.spots.hidden' : 'admin.spots.visible'),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: spot.hidden ? c.mist : c.sea)),
+            ),
+          ]),
+          Text('${p.id} · ${t.t(p.area == 'jeju' ? 'area.jeju' : 'area.seogwipo')}', style: TextStyle(fontSize: 13, color: c.stone)),
+          if (translated != null)
+            Text(t.tn('admin.spots.translated', translated), style: TextStyle(fontSize: 13, color: c.sea)),
+          if (error != null) Text(t.t(error), style: TextStyle(fontSize: 13, color: c.tangerine)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            OutlinedButton(
+              onPressed: ctl.translating != null ? null : () => ctl.translate(spot),
+              child: Text(t.t(ctl.translating == spot.id ? 'admin.spots.translating' : 'admin.spots.translate')),
+            ),
+            OutlinedButton(
+              onPressed: ctl.busy == spot.id ? null : () => ctl.toggleHidden(spot),
+              child: Text(t.t(spot.hidden ? 'admin.spots.show' : 'admin.spots.hide')),
+            ),
+          ]),
+        ]),
+      ),
+    );
+  }
+}

@@ -505,4 +505,75 @@ void main() {
     expect(find.byKey(const ValueKey('chat-input')), findsOneWidget);
     expect(find.text('Free questions left: 3'), findsOneWidget);
   });
+
+  // ── 관리자(web app/admin 을 옮김). 챗봇 계정 줄의 「Admin」 링크로 들어감 ──
+  testWidgets('관리자가 아니면 계정 줄에 Admin 링크가 없다', (tester) async {
+    final server = FakeServer();
+    await boot(tester, server.client());
+    await signInWithCode(tester, server);
+    expect(find.text('Free questions left: 3'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'Admin'), findsNothing);
+  });
+
+  testWidgets('관리자: Admin → 여행지 목록(숨김 표시) · 거르기 · 검색 · 숨기기 · 번역 · 더 보기 · 결과 없음', (tester) async {
+    final server = FakeServer()
+      ..admin = true
+      ..pageSize = 2;
+    await boot(tester, server.client());
+    await signInWithCode(tester, server);
+    await tester.tap(find.widgetWithText(TextButton, 'Admin'));
+    await tester.pumpAndSettle();
+    expect(find.text('Signed in as a@b.co'), findsOneWidget);
+    expect(find.byKey(const Key('spot-dongmun-market')), findsOneWidget);
+    expect(find.byKey(const Key('spot-udo')), findsNothing); // 2개씩이라 더 보기 전에는 없음
+
+    await tester.tap(find.text('Show more'));
+    await tester.pumpAndSettle();
+    final udo = find.byKey(const Key('spot-udo'));
+    expect(find.descendant(of: udo, matching: find.text('Hidden')), findsOneWidget);
+    expect(find.text('Show more'), findsNothing);
+
+    // 다시 보이기 → 그 줄만 바뀜
+    await tester.tap(find.descendant(of: udo, matching: find.text('Show again')));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: udo, matching: find.text('Visible')), findsOneWidget);
+    expect(server.calls.last.path, '/admin/spots/udo/show');
+
+    await tester.tap(find.descendant(of: udo, matching: find.text('Translate')));
+    await tester.pumpAndSettle();
+    expect(find.text('Translated into 9 languages'), findsOneWidget);
+
+    // 상태 거르기: 숨긴 것만 → 이제 없음
+    await tester.tap(find.text('All').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hidden').last);
+    await tester.pumpAndSettle();
+    expect(server.calls.last.queryParameters['hidden'], 'true');
+    expect(find.text('Nothing found.'), findsOneWidget);
+
+    // 다시 전체로 돌려 검색
+    await tester.tap(find.text('Hidden').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('admin-search')), '정방');
+    await tester.tap(find.widgetWithText(FilledButton, 'Search'));
+    await tester.pumpAndSettle();
+    expect(server.calls.last.queryParameters['q'], '정방');
+    expect(find.byKey(const Key('spot-jeongbang-falls')), findsOneWidget);
+    expect(find.byKey(const Key('spot-udo')), findsNothing);
+  });
+
+  testWidgets('관리자 목록을 못 받으면 오류 + Try again', (tester) async {
+    final server = FakeServer(status: {'/admin/spots': 503}, detail: {'/admin/spots': 'admin_unavailable'})..admin = true;
+    await boot(tester, server.client());
+    await signInWithCode(tester, server);
+    await tester.tap(find.widgetWithText(TextButton, 'Admin'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ErrorView), findsOneWidget);
+    server.status = {};
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('spot-jeongbang-falls')), findsOneWidget);
+  });
 }

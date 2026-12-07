@@ -6,7 +6,8 @@
   ③번역 서버 ✅(2026-12-07, 사용자 결정 b안: 영어를 고쳐도 번역은 그대로, 관리자가 "다시 번역"): `POST /admin/ai/translate/{id}` → 9개 언어 번역을 표 `place_i18n` 에 저장, `/places?lang=` 이 파일 번역 위에 칸별로 덮음. pytest 166.
   ③-2 웹 ✅(2026-12-07): 여행지 탭 「번역」 버튼 · AI 반영(추가 · 글 수정) 뒤 자동 번역 · 실패 안내. 배포 DB 에 `place_i18n` 적용함(사용자 승인). ⏳ 실제 Gemini 로 한 곳 번역해 품질 확인(배포 DB 에 씀).
   관리자 CRUD 점검(2026-12-07): 서버 · 웹에 여행지 · 드라마 · 사용자 목록 · 검색 · 추가 · 수정 · 숨김(지우기 없음, 규칙) 있음. 사용자 결정 순서: ②목록 거르기 ✅ → ①앱 관리자 화면(지금, 아래 ④).
-  ④앱 관리자 화면(다음, 새 세션에서). 앱에는 관리자가 아직 하나도 없음. 웹 `components/Admin*.tsx` · `hooks/useAdmin*.ts` · `lib/admin*.ts` 를 옮김. 로그인은 이미 있는 `controllers/auth_controller.dart`(챗봇 이메일 코드) 토큰을 씀. 들어가는 곳: 로그인한 사람에게 `/admin/me` 가 200 이면 메뉴에 「관리자」가 보임(서버가 막으므로 숨김은 편의일 뿐).
+  ④앱 관리자 화면 — ✅ A(2026-12-07): `lib/admin.dart` · `controllers/admin_controller.dart`(AdminAccessController · CursorListController · AdminSpotsController) · `screens/admin_screen.dart`, 들어가는 곳은 챗봇 계정 줄 「관리자」 링크. 다음은 B(폼). 화면 확인은 임시 `lib/main_admin_demo.dart`(MockClient + SecretStore.memory 가짜 로그인)를 만들어 `flutter run -t` 로 보고 지움 — debug 빌드는 아이콘으로 안 열림.
+  (원래 계획) 앱에는 관리자가 아직 하나도 없음. 웹 `components/Admin*.tsx` · `hooks/useAdmin*.ts` · `lib/admin*.ts` 를 옮김. 로그인은 이미 있는 `controllers/auth_controller.dart`(챗봇 이메일 코드) 토큰을 씀. 들어가는 곳: 로그인한 사람에게 `/admin/me` 가 200 이면 메뉴에 「관리자」가 보임(서버가 막으므로 숨김은 편의일 뿐).
     단위(화면 하나씩, 각각 flutter test · analyze → 시뮬레이터 확인 → 커밋): A 들어가기 + 여행지 목록(검색 · 상태/지역 거르기 · 더 보기 · 숨기기 · 번역) → B 여행지 추가 · 수정 폼(`lib/admin.ts` 검사 규칙을 `admin.dart` 로, `admin.test.ts` 경우를 `admin_test.dart` 에) → C 드라마 탭 → D 사용자 탭(정지 · 해제, 자기 계정 정지 단추 없음) → E AI 탭(제안 · 골라 반영 · 반영 뒤 번역).
     api_client 에 PATCH 와 인증 헤더 GET/POST 가 필요. 문구는 web en/ko 의 `admin.*` 를 gen_messages 로(키 그대로).
   주의: AI 좌표는 수백 m 틀릴 수 있음(지미봉 실측 비교). 화면 확인은 실제 Supabase 에 쓰지 않으려고 페이지 안 가짜 서버로 함.

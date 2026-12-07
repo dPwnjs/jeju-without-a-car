@@ -75,6 +75,24 @@ class Place extends LatLng {
       );
 }
 
+/// 관리자 목록의 여행지(docs/api.md "관리자 주소", web types.ts AdminSpot): Place + 숨김 여부.
+/// 관리자 주소는 번역을 덮지 않은 영어 원문 그대로 옵니다.
+class AdminSpot {
+  const AdminSpot({required this.place, required this.hidden});
+  final Place place;
+  final bool hidden;
+  String get id => place.id;
+
+  factory AdminSpot.fromJson(Map<String, dynamic> j) => AdminSpot(place: Place.fromJson(j), hidden: j['hidden'] == true);
+}
+
+/// 커서 목록 한 번 분. [nextCursor] 를 다음 요청에 그대로 보내고, null 이면 끝.
+class CursorPage<T> {
+  const CursorPage(this.items, this.nextCursor);
+  final List<T> items;
+  final String? nextCursor;
+}
+
 /// 촬영지가 있는 드라마(GET /dramas). [title] 은 고른 언어.
 class Drama {
   final String id, title, titleKo;
