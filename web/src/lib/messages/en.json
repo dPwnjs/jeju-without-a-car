@@ -62,6 +62,8 @@
   "card.walk": "{dist} from the stop, about {min} min walk",
   "card.liveShow": "🟢 Live buses at this stop",
   "card.liveHide": "Hide live buses",
+  "card.actionsShow": "Go here",
+  "card.actionsHide": "Close",
   "card.naver": "Open in Naver Map",
   "card.kakao": "Open in KakaoMap",
   "card.showOnMap": "Show on map",

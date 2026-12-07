@@ -65,6 +65,8 @@
   "card.walk": "{dist} من المحطة، نحو {min} د مشيًا",
   "card.liveShow": "🟢 الحافلات القادمة إلى هذه المحطة",
   "card.liveHide": "إخفاء الحافلات القادمة",
+  "card.actionsShow": "اذهب إلى هنا",
+  "card.actionsHide": "إخفاء",
   "card.naver": "افتح في Naver Map",
   "card.kakao": "افتح في KakaoMap",
   "card.showOnMap": "اعرض على الخريطة",

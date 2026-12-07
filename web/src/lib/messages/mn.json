@@ -38,6 +38,8 @@
   "live.toward": "{place} чиглэлд",
   "card.liveShow": "🟢 Энэ буудал дээрх шууд автобусууд",
   "card.liveHide": "Шууд автобусыг нуух",
+  "card.actionsShow": "Энд очих",
+  "card.actionsHide": "Хаах",
   "card.driver": "Жолоочид үзүүлэх",
   "card.copyName": "Солонгос нэрийг хуулах",
   "card.copyStop": "Буудлын нэрийг хуулах",

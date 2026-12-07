@@ -37,6 +37,8 @@
   "live.toward": "往 {place} 方向",
   "card.liveShow": "🟢 該站即時巴士",
   "card.liveHide": "隱藏即時巴士",
+  "card.actionsShow": "去這裡",
+  "card.actionsHide": "收起",
   "card.driver": "出示給司機",
   "card.copyName": "複製韓文名稱",
   "card.copyStop": "複製車站名稱",

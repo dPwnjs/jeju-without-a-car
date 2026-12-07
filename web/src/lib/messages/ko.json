@@ -50,6 +50,8 @@
   "card.walk": "정류장에서 {dist}, 걸어서 약 {min}분",
   "card.liveShow": "🟢 이 정류장 실시간 버스",
   "card.liveHide": "실시간 버스 닫기",
+  "card.actionsShow": "이곳으로 가기",
+  "card.actionsHide": "접기",
   "card.naver": "네이버 지도에서 열기",
   "card.kakao": "카카오맵에서 열기",
   "card.showOnMap": "지도에서 보기",

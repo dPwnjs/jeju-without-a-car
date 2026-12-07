@@ -50,6 +50,8 @@
   "card.walk": "バス停から{dist}、徒歩約{min}分",
   "card.liveShow": "🟢 このバス停のリアルタイム情報",
   "card.liveHide": "リアルタイム情報を閉じる",
+  "card.actionsShow": "ここへ行く",
+  "card.actionsHide": "閉じる",
   "card.naver": "NAVER Mapで開く",
   "card.kakao": "KakaoMapで開く",
   "card.showOnMap": "地図で見る",

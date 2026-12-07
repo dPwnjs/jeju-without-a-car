@@ -19,6 +19,8 @@
   "card.getOffAt": "🚌 यहाँ उतरें",
   "card.kakao": "KakaoMap में खोलें",
   "card.liveHide": "लाइव बसें छिपाएं",
+  "card.actionsShow": "यहाँ जाएँ",
+  "card.actionsHide": "छिपाएँ",
   "card.liveShow": "🟢 इस स्टॉप पर लाइव बसें",
   "card.naver": "Naver Map में खोलें",
   "card.showOnMap": "मैप पर देखें",

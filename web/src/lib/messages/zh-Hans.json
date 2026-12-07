@@ -50,6 +50,8 @@
   "card.walk": "距车站 {dist}，步行约 {min} 分钟",
   "card.liveShow": "🟢 本站实时公交",
   "card.liveHide": "隐藏实时公交",
+  "card.actionsShow": "去这里",
+  "card.actionsHide": "收起",
   "card.naver": "在NAVER地图中打开",
   "card.kakao": "在KakaoMap中打开",
   "card.showOnMap": "在地图上显示",

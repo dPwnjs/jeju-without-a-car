@@ -89,7 +89,13 @@ void main() {
     await tester.tap(find.text('Places').last);
     await tester.pumpAndSettle();
     expect(find.text('3 places'), findsOneWidget);
-    expect(find.text('Open in KakaoMap'), findsNWidgets(3));
+    // 지도 · 복사 버튼은 접혀 있고 카드마다 "Go here" 만 보입니다.
+    expect(find.text('Open in KakaoMap'), findsNothing);
+    expect(find.text('Go here ▾'), findsNWidgets(3));
+    await tester.tap(find.text('Go here ▾').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Open in KakaoMap'), findsOneWidget);
+    expect(find.text('Close ▴'), findsOneWidget);
     expect(find.textContaining('min walk'), findsNWidgets(2));
     expect(find.text('Take the ferry from Seongsan Port.'), findsOneWidget);
     // 영어 화면에서는 읽는 법이 보임(한국어 화면 테스트의 "안 보임" 검사가 헛검사가 아니라는 확인)
@@ -144,6 +150,10 @@ void main() {
     await boot(tester, FakeServer().client());
     await tester.tap(find.text('Places').last);
     await tester.pumpAndSettle();
+    // 버튼은 접혀 있다가 "Go here" 를 누르면 나옵니다.
+    expect(find.text('Show the driver'), findsNothing);
+    await tester.tap(find.text('Go here ▾').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Show the driver').first);
     await tester.pumpAndSettle();
     expect(find.byType(DriverScreen), findsOneWidget);
@@ -158,7 +168,9 @@ void main() {
     await boot(tester, FakeServer().client());
     await tester.tap(find.text('Places').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Show on map').at(1)); // 정방폭포
+    await tester.tap(find.text('Go here ▾').at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show on map').first); // 정방폭포
     await tester.pumpAndSettle();
     expect(find.text('Read about it'), findsOneWidget);
     expect(find.textContaining('Get off at Seobok Exhibition (서복전시관), 140 m walk'), findsOneWidget);
@@ -186,7 +198,9 @@ void main() {
     await boot(tester, FakeServer().client());
     await tester.tap(find.text('Places').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Show on map').at(1)); // 정방폭포
+    await tester.tap(find.text('Go here ▾').at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show on map').first); // 정방폭포
     await tester.pumpAndSettle();
     expect(map.cameras.last, const CenterAt(33.2448, 126.5719, placeZoom));
     final sel = map.layers.pins.singleWhere((p) => p.sel);

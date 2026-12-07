@@ -32,6 +32,7 @@ class PlaceDetailScreen extends StatelessWidget {
                 place: place,
                 distanceKm: location.me == null ? null : km(location.me!, place),
                 onShowOnMap: () => Nav.showOnMap(context, place.id),
+                startOpen: true,
               ),
             ],
           ),

@@ -23,6 +23,14 @@ const btn = "inline-flex min-h-11 items-center justify-center rounded-[10px] bor
 
 export function PlaceCard({ place: p, distanceKm, flash, onShowOnMap, onCopy, onShowDriver, dramaTitle }: Props) {
   const [live, setLive] = useState(false);
+  const [actions, setActions] = useState(false);
+  // 지도에서 "Read about it" 으로 고른 여행지는 바로 펼쳐 둡니다.
+  // (effect 대신 렌더 중에 이전 값과 비교하는 React 권장 방식)
+  const [prevFlash, setPrevFlash] = useState(flash);
+  if (flash !== prevFlash) {
+    setPrevFlash(flash);
+    if (flash) setActions(true);
+  }
   const tr = useT();
   const { t } = tr;
   const s = p.stop;
@@ -78,7 +86,18 @@ export function PlaceCard({ place: p, distanceKm, flash, onShowOnMap, onCopy, on
           {live && <LiveBuses stationIds={s.ids} />}
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        {/* 버튼 6개를 모든 카드에 펼치면 목록이 너무 길어져서, 고른 여행지에서만 펼칩니다. */}
+        <button
+          type="button"
+          aria-expanded={actions}
+          aria-controls={`actions-${p.id}`}
+          onClick={() => setActions((v) => !v)}
+          className={`${btn} w-full border-tangerine text-tangerine`}
+        >
+          {actions ? `${t("card.actionsHide")} ▴` : `${t("card.actionsShow")} ▾`}
+        </button>
+        {actions && (
+        <div id={`actions-${p.id}`} className="mt-2 flex flex-wrap gap-2">
           <a className={`${btn} border-tangerine bg-tangerine text-white`} href={naverMapUrl(p.name_ko)} target="_blank" rel="noopener">
             {t("card.naver")}
           </a>
@@ -88,6 +107,7 @@ export function PlaceCard({ place: p, distanceKm, flash, onShowOnMap, onCopy, on
           <button type="button" className={btn} onClick={() => onCopy(s.name_ko)}>{t("card.copyStop")}</button>
           <button type="button" className={btn} onClick={() => onShowDriver(p.name_ko, p.name_en)}>{t("card.driver")}</button>
         </div>
+        )}
       </div>
     </article>
   );
