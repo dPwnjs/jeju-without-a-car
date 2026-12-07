@@ -8,8 +8,8 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import main  # noqa: E402
-from deps import get_place_store, get_station_fetcher  # noqa: E402
-from services.place_store import MemoryStore  # noqa: E402
+from deps import get_drama_store, get_place_store, get_station_fetcher  # noqa: E402
+from services.place_store import DRAMA_SEARCH, MemoryStore, seed_dramas  # noqa: E402
 
 
 def fake_bis(rows_by_station: dict):
@@ -44,3 +44,12 @@ def place_store():
     main.app.dependency_overrides[get_place_store] = lambda: store
     yield store
     main.app.dependency_overrides.pop(get_place_store, None)
+
+
+@pytest.fixture(autouse=True)
+def drama_store():
+    """테스트마다 dramas.json 으로 새로 채운 메모리 드라마 저장소."""
+    store = MemoryStore(seed_dramas(), DRAMA_SEARCH)
+    main.app.dependency_overrides[get_drama_store] = lambda: store
+    yield store
+    main.app.dependency_overrides.pop(get_drama_store, None)

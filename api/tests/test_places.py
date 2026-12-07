@@ -16,7 +16,16 @@ def test_filter_by_area_and_drama(client):
     seogwipo = client.get("/places", params={"area": "seogwipo"}).json()["items"]
     assert seogwipo and all(p["area"] == "seogwipo" for p in seogwipo)
     drama = client.get("/places", params={"drama": "true"}).json()["items"]
-    assert drama and all(p["drama"] for p in drama)
+    assert drama and all(p["drama"] and p["dramas"] for p in drama)  # 옛 앱이 쓰는 drama=true 도 그대로
+
+
+def test_dramas_list_and_filter_by_drama(client):
+    items = client.get("/dramas", params={"lang": "ja"}).json()["items"]
+    assert items == [{"id": "when-life-gives-you-tangerines", "title": "おつかれさま", "title_ko": "폭싹 속았수다", "places": 8}]
+    assert client.get("/dramas", params={"lang": "id"}).json()["items"][0]["title"] == "When Life Gives You Tangerines"
+    only = client.get("/places", params={"drama_id": "when-life-gives-you-tangerines"}).json()["items"]
+    assert len(only) == 8 and all("when-life-gives-you-tangerines" in p["dramas"] for p in only)
+    assert client.get("/places", params={"drama_id": "nope"}).json()["items"] == []
 
 
 def test_bad_area_is_rejected(client):

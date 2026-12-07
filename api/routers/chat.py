@@ -7,10 +7,10 @@ Gemini 가 실패한 무료 질문은 횟수를 돌려줍니다.
 from fastapi import APIRouter, Depends, Header, HTTPException
 
 from config import settings
-from deps import get_gemini_call, get_key_check, get_place_store, get_supabase
+from deps import get_drama_store, get_gemini_call, get_key_check, get_place_store, get_supabase
 from schemas_chat import ChatRequest, ChatResponse, Quota
-from services import chat
-from services.place_store import rows_or_seed
+from services import chat, dramas
+from services.place_store import dramas_or_seed, rows_or_seed
 from services.places import visible
 from services.supabase import SupabaseError
 
@@ -40,6 +40,14 @@ def _user(authorization: str | None, sb) -> str:
         _fail(e.status, e.code)
 
 
+def _places_for_chat(store, drama_store) -> list[dict]:
+    """숨긴 여행지 · 드라마는 빼고, 드라마 이름(영어)을 붙여서 "우리들의 블루스 촬영지는?"에 답할 수 있게."""
+    drama_rows = dramas_or_seed(drama_store)
+    names = {d["id"]: d["title_en"] for d in drama_rows}
+    shown = dramas.visible_ids(drama_rows)
+    return [{**p, "drama_titles": [names[d] for d in p["dramas"]]} for p in visible(rows_or_seed(store), shown)]
+
+
 def _own_key(x_gemini_key: str | None) -> str | None:
     key = (x_gemini_key or "").strip()
     if not key:
@@ -57,6 +65,7 @@ def chat_endpoint(
     call=Depends(get_gemini_call),
     sb=Depends(get_supabase),
     store=Depends(get_place_store),
+    drama_store=Depends(get_drama_store),
 ):
     own = _own_key(x_gemini_key)
     user = _user(authorization, sb)
@@ -72,7 +81,7 @@ def chat_endpoint(
 
     history = [m.model_dump() for m in req.history]
     try:
-        text = chat.answer(req.message.strip(), history, req.lang, call, visible(rows_or_seed(store)), own_key=own)
+        text = chat.answer(req.message.strip(), history, req.lang, call, _places_for_chat(store, drama_store), own_key=own)
     except chat.ChatError as e:
         if not own:
             try:

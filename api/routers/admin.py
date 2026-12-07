@@ -6,9 +6,12 @@
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 
 from config import settings
-from deps import get_place_store, get_supabase
-from schemas_admin import AdminMe, AdminSpot, AdminSpotPage, AdminUser, AdminUserPage, SpotInput
+from deps import get_drama_store, get_place_store, get_supabase
+from schemas_admin import (
+    AdminDrama, AdminDramaPage, AdminMe, AdminSpot, AdminSpotPage, AdminUser, AdminUserPage, DramaInput, SpotInput,
+)
 from services import admin
+from services.places import normalize, with_drama_flag
 from services.place_store import IdTaken, StoreError
 from services.supabase import SupabaseError
 
@@ -63,7 +66,17 @@ def list_spots(q: str | None = Query(None, max_length=100), cursor: str | None =
     if after is not None and not isinstance(after, str):
         _fail(400, "bad_cursor")
     items, nxt = _store_call(store.page, q, after, limit)
-    return {"items": items, "next_cursor": nxt}
+    return {"items": [_spot_out(r) for r in items], "next_cursor": nxt}
+
+
+def _spot_out(row: dict) -> dict:
+    """옛 모양 줄도 dramas 로 바꾸고 drama(true/false)를 채워 돌려줌. 관리자는 숨긴 드라마도 봄."""
+    return with_drama_flag(normalize(row))
+
+
+def _drama_errors(ids, drama_store) -> dict[str, str]:
+    code = admin.check_drama_ids(ids, {d["id"] for d in _store_call(drama_store.rows)})
+    return {"dramas": code} if code else {}
 
 
 def _found(store, spot_id: str) -> dict:
@@ -73,50 +86,47 @@ def _found(store, spot_id: str) -> dict:
     return row
 
 
-def _checked(spot: dict):
-    errors = admin.check_spot(spot)
-    if errors:
-        _fail(422, {"errors": errors})
-
-
 @router.post("/spots", response_model=AdminSpot, status_code=201)
-def create_spot(body: SpotInput, _=Depends(require_admin), store=Depends(get_place_store)):
+def create_spot(body: SpotInput, _=Depends(require_admin), store=Depends(get_place_store), drama_store=Depends(get_drama_store)):
     spot = admin.clean(body.model_dump())
     spot["id"] = spot["id"] or admin.slug(spot["name_en"] or "")
     spot["say"] = spot["say"] or ""
-    spot["drama"] = bool(spot["drama"])
-    errors = admin.check_spot(spot)
+    spot["dramas"] = spot["dramas"] or []
+    errors = {**admin.check_spot(spot), **_drama_errors(spot["dramas"], drama_store)}
     if not admin.ID_RE.match(spot["id"]):
         errors["id"] = "invalid"
     if errors:
         _fail(422, {"errors": errors})
     row = {**spot, "stop": admin.stop_for(spot["lat"], spot["lng"]), "hidden": False}
     try:
-        return _store_call(store.insert, row)
+        return _spot_out(_store_call(store.insert, row))
     except IdTaken:
         _fail(409, "id_taken")
 
 
 @router.patch("/spots/{spot_id}", response_model=AdminSpot)
-def update_spot(spot_id: str, body: SpotInput, _=Depends(require_admin), store=Depends(get_place_store)):
-    row = _found(store, spot_id)
+def update_spot(spot_id: str, body: SpotInput, _=Depends(require_admin), store=Depends(get_place_store),
+                drama_store=Depends(get_drama_store)):
+    row = normalize(_found(store, spot_id))
     sent = admin.clean(body.model_dump(exclude_unset=True))
     sent.pop("id", None)  # id 는 바꾸지 않음(찜 · 일정이 id 로 가리킴)
     sent = {k: v for k, v in sent.items() if k in admin.FIELDS}
     if "say" in sent and sent["say"] is None:
         sent["say"] = ""
-    if "drama" in sent and sent["drama"] is None:
-        sent["drama"] = False
+    if "dramas" in sent and sent["dramas"] is None:
+        sent["dramas"] = []
     new = {**row, **sent}
-    _checked(new)
+    errors = {**admin.check_spot(new), **(_drama_errors(new["dramas"], drama_store) if "dramas" in sent else {})}
+    if errors:
+        _fail(422, {"errors": errors})
     if new["lat"] != row["lat"] or new["lng"] != row["lng"]:
         new["stop"] = admin.stop_for(new["lat"], new["lng"])
-    return _store_call(store.update, new)
+    return _spot_out(_store_call(store.update, new))
 
 
 def _set_hidden(store, spot_id: str, hidden: bool):
-    row = _found(store, spot_id)
-    return _store_call(store.update, {**row, "hidden": hidden})
+    row = normalize(_found(store, spot_id))
+    return _spot_out(_store_call(store.update, {**row, "hidden": hidden}))
 
 
 @router.post("/spots/{spot_id}/hide", response_model=AdminSpot)
@@ -127,6 +137,66 @@ def hide_spot(spot_id: str, _=Depends(require_admin), store=Depends(get_place_st
 @router.post("/spots/{spot_id}/show", response_model=AdminSpot)
 def show_spot(spot_id: str, _=Depends(require_admin), store=Depends(get_place_store)):
     return _set_hidden(store, spot_id, False)
+
+
+# ── 드라마 ──
+def _drama_out(d: dict, place_rows: list[dict]) -> dict:
+    n = sum(1 for p in place_rows if d["id"] in normalize(p)["dramas"])
+    return {"id": d["id"], "title_en": d["title_en"], "title_ko": d["title_ko"], "hidden": d["hidden"], "places": n}
+
+
+@router.get("/dramas", response_model=AdminDramaPage)
+def list_dramas(q: str | None = Query(None, max_length=100), cursor: str | None = None, limit: int = LIMIT,
+                _=Depends(require_admin), drama_store=Depends(get_drama_store), store=Depends(get_place_store)):
+    after = _cursor(cursor)
+    if after is not None and not isinstance(after, str):
+        _fail(400, "bad_cursor")
+    items, nxt = _store_call(drama_store.page, q, after, limit)
+    place_rows = _store_call(store.rows)
+    return {"items": [_drama_out(d, place_rows) for d in items], "next_cursor": nxt}
+
+
+@router.post("/dramas", response_model=AdminDrama, status_code=201)
+def create_drama(body: DramaInput, _=Depends(require_admin), drama_store=Depends(get_drama_store)):
+    d = admin.clean(body.model_dump())
+    d["id"] = d["id"] or admin.slug(d["title_en"] or "")
+    errors = admin.check_drama(d)
+    if not admin.ID_RE.match(d["id"]):
+        errors["id"] = "invalid"
+    if errors:
+        _fail(422, {"errors": errors})
+    try:
+        row = _store_call(drama_store.insert, {**d, "hidden": False})
+    except IdTaken:
+        _fail(409, "id_taken")
+    return _drama_out(row, [])
+
+
+@router.patch("/dramas/{drama_id}", response_model=AdminDrama)
+def update_drama(drama_id: str, body: DramaInput, _=Depends(require_admin), drama_store=Depends(get_drama_store),
+                 store=Depends(get_place_store)):
+    row = _found(drama_store, drama_id)
+    sent = {k: v for k, v in admin.clean(body.model_dump(exclude_unset=True)).items() if k in admin.DRAMA_MAX_LEN}
+    new = {**row, **sent}
+    errors = admin.check_drama(new)
+    if errors:
+        _fail(422, {"errors": errors})
+    return _drama_out(_store_call(drama_store.update, new), _store_call(store.rows))
+
+
+def _set_drama_hidden(drama_store, store, drama_id: str, hidden: bool):
+    row = _found(drama_store, drama_id)
+    return _drama_out(_store_call(drama_store.update, {**row, "hidden": hidden}), _store_call(store.rows))
+
+
+@router.post("/dramas/{drama_id}/hide", response_model=AdminDrama)
+def hide_drama(drama_id: str, _=Depends(require_admin), drama_store=Depends(get_drama_store), store=Depends(get_place_store)):
+    return _set_drama_hidden(drama_store, store, drama_id, True)
+
+
+@router.post("/dramas/{drama_id}/show", response_model=AdminDrama)
+def show_drama(drama_id: str, _=Depends(require_admin), drama_store=Depends(get_drama_store), store=Depends(get_place_store)):
+    return _set_drama_hidden(drama_store, store, drama_id, False)
 
 
 # ── 사용자 ──

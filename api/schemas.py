@@ -27,13 +27,27 @@ class Place(BaseModel):
     district: str
     lat: float
     lng: float
-    drama: bool
+    drama: bool  # dramas 가 하나라도 있으면 true. 이미 설치된 옛 앱이 읽는 칸이라 남겨 둠
+    dramas: list[str] = []  # 이 여행지가 촬영지인 드라마 id 들(숨긴 드라마는 빠짐)
     story: str
     stop: StopInfo
 
 
 class PlaceList(BaseModel):
     items: list[Place]
+
+
+class Drama(BaseModel):
+    """촬영지가 있는 드라마. 화면은 사용자가 고른 드라마의 촬영지만 보여 줍니다."""
+
+    id: str
+    title: str  # lang 언어(한국어는 title_ko, 번역이 없으면 영어)
+    title_ko: str
+    places: int  # 보이는 촬영지 수
+
+
+class DramaList(BaseModel):
+    items: list[Drama]
 
 
 class NearStop(BaseModel):

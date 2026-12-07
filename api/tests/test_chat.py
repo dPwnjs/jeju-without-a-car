@@ -330,3 +330,12 @@ def test_check_key_maps_statuses(monkeypatch):
         assert e.value.code == code
     monkeypatch.setattr(chat.httpx, "get", lambda *a, **k: FakeResponse(200))
     chat.check_key("k" * 30)  # 오류 없음
+
+
+def test_places_text_names_the_dramas():
+    """챗봇이 "우리들의 블루스 촬영지는?"에 답할 수 있게 드라마 이름을 함께 넣음(없으면 안 붙임)."""
+    from services.chat import places_text
+
+    base = {"name_en": "A", "name_ko": "가", "district": "D", "story": "S.", "stop": {}}
+    assert "Filming location of: Our Blues, X." in places_text([{**base, "drama_titles": ["Our Blues", "X"]}])
+    assert "Filming" not in places_text([{**base, "drama_titles": []}])

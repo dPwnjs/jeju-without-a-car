@@ -26,8 +26,27 @@ class SpotInput(BaseModel):
     district: str | None = None
     lat: float | None = None
     lng: float | None = None
-    drama: bool | None = None
+    dramas: list[str] | None = None  # 드라마 id 들(drama true/false 는 서버가 여기서 정함)
     story: str | None = None
+
+
+class AdminDrama(BaseModel):
+    id: str
+    title_en: str
+    title_ko: str
+    hidden: bool
+    places: int  # 연결된 여행지 수(숨긴 여행지 포함)
+
+
+class AdminDramaPage(BaseModel):
+    items: list[AdminDrama]
+    next_cursor: str | None
+
+
+class DramaInput(BaseModel):
+    id: str | None = None  # 추가 때만. 없으면 영어 이름으로
+    title_en: str | None = None
+    title_ko: str | None = None
 
 
 class AdminUser(BaseModel):

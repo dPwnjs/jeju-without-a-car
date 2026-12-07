@@ -3,12 +3,12 @@
   실시간 버스 → get_station_fetcher
   챗봇(Gemini) → get_gemini_call, get_key_check
   로그인 · 무료 횟수(Supabase) → get_supabase
-  여행지 저장소(Supabase 표 또는 메모리) → get_place_store
+  여행지 · 드라마 저장소(Supabase 표 또는 메모리) → get_place_store, get_drama_store
 """
 
 from services import arrivals, chat
 from config import settings
-from services.place_store import MemoryStore, SupabaseStore
+from services.place_store import DRAMA_SEARCH, MemoryStore, SupabaseStore, seed_dramas
 from services.supabase import SupabaseClient
 
 
@@ -43,3 +43,16 @@ def get_place_store():
     if _memory is None:
         _memory = MemoryStore()
     return _memory
+
+
+_memory_dramas: MemoryStore | None = None
+
+
+def get_drama_store():
+    """드라마. 여행지와 같은 규칙(Supabase 표 `dramas`, 없으면 dramas.json 을 채운 메모리)."""
+    global _memory_dramas
+    if settings.supabase_ready:
+        return SupabaseStore("dramas", DRAMA_SEARCH)
+    if _memory_dramas is None:
+        _memory_dramas = MemoryStore(seed_dramas(), DRAMA_SEARCH)
+    return _memory_dramas

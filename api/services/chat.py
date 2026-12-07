@@ -108,6 +108,7 @@ def places_text(places: list[dict]) -> str:
         lines.append(
             f"- {p['name_en']} ({p['name_ko']}), {p['district']}. Bus stop: {stop.get('name_en')} "
             f"({stop.get('name_ko')}), {stop.get('walk_m')} m walk. {p['story']}"
+            + (f" Filming location of: {', '.join(p['drama_titles'])}." if p.get("drama_titles") else "")
         )
     return "\n".join(lines)
 

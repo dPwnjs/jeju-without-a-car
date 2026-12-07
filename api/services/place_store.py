@@ -1,4 +1,4 @@
-"""여행지 저장소. 한 줄 = Place(영어) + "hidden".
+"""여행지 · 드라마 저장소. 한 줄 = Place(영어) 또는 드라마 + "hidden". 두 표가 같은 모양(id · data · hidden)이라 같은 코드를 씁니다.
 
 - SupabaseStore: 배포 서버. 관리자가 고친 내용이 남도록 Supabase 표 `places` 에 둡니다(Vercel 은 파일을 못 고침).
 - MemoryStore: Supabase 설정이 없는 로컬 · 테스트. places.json 으로 채우고 메모리에서만 고칩니다(서버를 끄면 사라짐).
@@ -27,15 +27,26 @@ class IdTaken(Exception):
     pass
 
 
+PLACE_SEARCH = ("name_en", "name_ko")
+DRAMA_SEARCH = ("title_en", "title_ko")
+
+
 def _seed() -> list[dict]:
     from services.places import all_places  # 순환 import 를 피해서 여기서
 
     return [{**p, "hidden": False} for p in copy.deepcopy(all_places())]
 
 
+def seed_dramas() -> list[dict]:
+    from services.dramas import all_dramas
+
+    return [{**d, "hidden": False} for d in copy.deepcopy(all_dramas())]
+
+
 class MemoryStore:
-    def __init__(self, rows: list[dict] | None = None):
+    def __init__(self, rows: list[dict] | None = None, search: tuple[str, ...] = PLACE_SEARCH):
         self._rows = {r["id"]: r for r in (rows if rows is not None else _seed())}
+        self._search = search
 
     def rows(self) -> list[dict]:
         return [copy.deepcopy(r) for r in self._rows.values()]
@@ -45,7 +56,7 @@ class MemoryStore:
         return copy.deepcopy(r) if r else None
 
     def page(self, q, after, limit):
-        return admin.page_by_id(self.rows(), q, after, limit)
+        return admin.page_by_id(self.rows(), q, after, limit, self._search)
 
     def insert(self, row: dict) -> dict:
         if row["id"] in self._rows:
@@ -61,7 +72,7 @@ class MemoryStore:
 # 검색어에서 PostgREST 필터 문법에 쓰이는 글자를 뺍니다(검색어로 필터를 바꾸지 못하게).
 _UNSAFE = re.compile(r"[,()*:\"\\.%]")
 
-_cache: tuple[float, list[dict]] | None = None
+_cache: dict[str, tuple[float, list[dict]]] = {}  # 표 이름 → (시각, 줄들)
 
 
 def _to_row(rec: dict) -> dict:
@@ -74,13 +85,17 @@ def _to_rec(row: dict) -> dict:
 
 
 class SupabaseStore:
+    def __init__(self, table: str = "places", search: tuple[str, ...] = PLACE_SEARCH):
+        self.table = table
+        self._search = search
+
     def _req(self, method: str, params: dict | None = None, body=None, prefer: str | None = None) -> httpx.Response:
         headers = {"apikey": settings.supabase_secret_key, "Content-Type": "application/json"}
         if prefer:
             headers["Prefer"] = prefer
         try:
             r = httpx.request(
-                method, f"{settings.supabase_url}/rest/v1/places", headers=headers, params=params, json=body, timeout=TIMEOUT
+                method, f"{settings.supabase_url}/rest/v1/{self.table}", headers=headers, params=params, json=body, timeout=TIMEOUT
             )
         except httpx.HTTPError:
             raise StoreError() from None
@@ -91,12 +106,12 @@ class SupabaseStore:
         return r
 
     def rows(self) -> list[dict]:
-        global _cache
-        if _cache and time.monotonic() - _cache[0] < CACHE_SECONDS:
-            return copy.deepcopy(_cache[1])
+        hit = _cache.get(self.table)
+        if hit and time.monotonic() - hit[0] < CACHE_SECONDS:
+            return copy.deepcopy(hit[1])
         recs = self._req("GET", {"select": "id,data,hidden", "order": "id"}).json()
         rows = [_to_row(r) for r in recs]
-        _cache = (time.monotonic(), rows)
+        _cache[self.table] = (time.monotonic(), rows)
         return copy.deepcopy(rows)
 
     def get(self, place_id: str) -> dict | None:
@@ -110,18 +125,18 @@ class SupabaseStore:
             params["id"] = f"gt.{after}"
         q = _UNSAFE.sub("", (q or "").strip())
         if q:
-            params["or"] = f"(id.ilike.*{q}*,data->>name_en.ilike.*{q}*,data->>name_ko.ilike.*{q}*)"
+            fields = ",".join(f"data->>{f}.ilike.*{q}*" for f in self._search)
+            params["or"] = f"(id.ilike.*{q}*,{fields})"
         recs = self._req("GET", params).json()
         items = [_to_row(r) for r in recs[:limit]]
         return items, (admin.encode_cursor(items[-1]["id"]) if len(recs) > limit else None)
 
     def _write(self, method: str, row: dict, params: dict | None = None) -> dict:
-        global _cache
         rec = _to_rec(row)
         if method == "PATCH":
             rec = {"data": rec["data"], "hidden": rec["hidden"], "updated_at": datetime.now(timezone.utc).isoformat()}
         recs = self._req(method, params, rec, prefer="return=representation").json()
-        _cache = None
+        _cache.pop(self.table, None)
         return _to_row(recs[0])
 
     def insert(self, row: dict) -> dict:
@@ -137,10 +152,14 @@ class SupabaseStore:
 
 
 
-def rows_or_seed(store) -> list[dict]:
-    """일반 화면용. Supabase 가 잠깐 안 되면 places.json 으로 대신 보여 줍니다(여행지 화면이 비지 않게).
+def rows_or_seed(store, seed=_seed) -> list[dict]:
+    """일반 화면용. Supabase 가 잠깐 안 되면 처음 자료(places.json · dramas.json)로 대신 보여 줍니다(화면이 비지 않게).
     그동안은 관리자가 고친 내용 · 숨김이 반영되지 않습니다."""
     try:
         return store.rows()
     except StoreError:
-        return _seed()
+        return seed()
+
+
+def dramas_or_seed(store) -> list[dict]:
+    return rows_or_seed(store, seed_dramas)

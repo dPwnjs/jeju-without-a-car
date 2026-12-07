@@ -12,7 +12,9 @@ AREAS = ("jeju", "seogwipo")
 # 칸 이름 → 최대 글자 수. 화면 칸이 넘치지 않을 만큼(26곳 중 가장 긴 소개는 약 300자).
 MAX_LEN = {"name_en": 80, "name_ko": 40, "say": 80, "district": 40, "story": 600}
 REQUIRED = ("name_en", "name_ko", "area", "district", "lat", "lng", "story")
-FIELDS = ("name_en", "name_ko", "say", "area", "district", "lat", "lng", "drama", "story")
+FIELDS = ("name_en", "name_ko", "say", "area", "district", "lat", "lng", "dramas", "story")
+DRAMA_MAX_LEN = {"title_en": 80, "title_ko": 40}
+MAX_DRAMAS = 20  # 한 여행지에 붙일 수 있는 드라마 수
 
 
 def check_spot(spot: dict) -> dict[str, str]:
@@ -37,6 +39,25 @@ def check_spot(spot: dict) -> dict[str, str]:
             if not 126.1 < lng < 127.0:
                 errors["lng"] = "outside_jeju"
     return errors
+
+
+def check_drama(d: dict) -> dict[str, str]:
+    """드라마 이름 두 칸 검사. 코드는 여행지와 같음."""
+    errors: dict[str, str] = {}
+    for f, n in DRAMA_MAX_LEN.items():
+        v = d.get(f)
+        if v is None or not str(v).strip():
+            errors[f] = "required"
+        elif len(str(v).strip()) > n:
+            errors[f] = "too_long"
+    return errors
+
+
+def check_drama_ids(ids, known: set[str]) -> str | None:
+    """여행지에 붙일 드라마 id 들. 없는 id · 너무 많음은 invalid."""
+    if not isinstance(ids, list) or len(ids) > MAX_DRAMAS or any(i not in known for i in ids):
+        return "invalid"
+    return None
 
 
 def clean(spot: dict) -> dict:
@@ -92,10 +113,12 @@ def matches(q: str | None, *texts: str | None) -> bool:
     return not q or any(q in (t or "").lower() for t in texts)
 
 
-def page_by_id(rows: list[dict], q: str | None, after: str | None, limit: int) -> tuple[list[dict], str | None]:
+def page_by_id(
+    rows: list[dict], q: str | None, after: str | None, limit: int, fields: tuple[str, ...] = ("name_en", "name_ko")
+) -> tuple[list[dict], str | None]:
     """id 순으로 after 다음부터 limit 개. 다음이 있으면 마지막 id 를 커서로. (메모리 저장소용, DB 는 같은 규칙을 쿼리로)"""
     found = sorted(
-        (r for r in rows if matches(q, r["id"], r.get("name_en"), r.get("name_ko")) and (after is None or r["id"] > after)),
+        (r for r in rows if matches(q, r["id"], *(r.get(f) for f in fields)) and (after is None or r["id"] > after)),
         key=lambda r: r["id"],
     )
     items = found[:limit]

@@ -137,7 +137,8 @@ def test_create_spot_fills_id_and_stop(client, sb):
     r = client.post("/admin/spots", headers=ADMIN, json={**NEW, "name_en": "  Test Beach!  "})
     assert r.status_code == 201
     s = r.json()
-    assert s["id"] == "test-beach" and s["name_en"] == "Test Beach!" and s["hidden"] is False and s["drama"] is False
+    assert s["id"] == "test-beach" and s["name_en"] == "Test Beach!" and s["hidden"] is False
+    assert s["drama"] is False and s["dramas"] == []
     assert s["stop"]["ids"] and s["stop"]["walk_m"] is not None
     assert client.get("/places/test-beach").status_code == 200
     assert client.post("/admin/spots", headers=ADMIN, json=NEW).json()["detail"] == "id_taken"
@@ -168,7 +169,7 @@ def test_patch_changes_only_sent_fields(client, sb):
 
 def test_patch_moves_stop_only_when_coordinates_change(client, sb):
     stop = client.get("/places/jeongbang-falls").json()["stop"]
-    client.patch("/admin/spots/jeongbang-falls", headers=ADMIN, json={"drama": True})
+    client.patch("/admin/spots/jeongbang-falls", headers=ADMIN, json={"story": "Still here."})
     assert client.get("/places/jeongbang-falls").json()["stop"] == stop
     moved = client.patch("/admin/spots/jeongbang-falls", headers=ADMIN, json={"lat": 33.5115, "lng": 126.5262}).json()
     assert moved["stop"]["ids"] != stop["ids"]
@@ -213,3 +214,68 @@ def test_slug_and_cursor_round_trip():
     assert admin.slug("Jeongbang Falls!") == "jeongbang-falls"
     assert admin.slug("시험") == ""
     assert admin.decode_cursor(admin.encode_cursor(["2026-12-01", "u1"])) == ["2026-12-01", "u1"]
+
+
+# ── 드라마 ──
+TANGERINES = "when-life-gives-you-tangerines"
+BLUES = {"title_en": "Our Blues", "title_ko": "우리들의 블루스"}
+
+
+def test_non_admin_cannot_touch_dramas(client, sb):
+    assert client.get("/admin/dramas", headers=USER).status_code == 403
+    assert client.post("/admin/dramas", headers=USER, json=BLUES).status_code == 403
+    assert client.post(f"/admin/dramas/{TANGERINES}/hide").status_code == 401
+
+
+def test_add_drama_and_tag_places_with_several_dramas(client, sb):
+    r = client.post("/admin/dramas", headers=ADMIN, json=BLUES)
+    assert r.status_code == 201 and r.json() == {"id": "our-blues", **BLUES, "hidden": False, "places": 0}
+    # 이미 폭싹 속았수다 촬영지인 곳에 우리들의 블루스를 더함(여러 개)
+    tangerine_spot = next(p for p in client.get("/places").json()["items"] if p["dramas"])
+    sp = client.patch(f"/admin/spots/{tangerine_spot['id']}", headers=ADMIN, json={"dramas": [TANGERINES, "our-blues"]})
+    assert sp.json()["dramas"] == [TANGERINES, "our-blues"] and sp.json()["drama"] is True
+    # 새 드라마는 촬영지가 생겨야 공개 목록에 나옴
+    listed = {d["id"]: d for d in client.get("/dramas", params={"lang": "ko"}).json()["items"]}
+    assert listed["our-blues"] == {"id": "our-blues", "title": "우리들의 블루스", "title_ko": "우리들의 블루스", "places": 1}
+    only = client.get("/places", params={"drama_id": "our-blues"}).json()["items"]
+    assert [p["id"] for p in only] == [tangerine_spot["id"]]
+    assert client.get("/admin/dramas", headers=ADMIN, params={"q": "블루스"}).json()["items"][0]["places"] == 1
+
+
+def test_drama_without_places_is_not_public(client, sb):
+    client.post("/admin/dramas", headers=ADMIN, json=BLUES)
+    assert "our-blues" not in [d["id"] for d in client.get("/dramas").json()["items"]]
+
+
+def test_unknown_drama_id_on_place_is_rejected(client, sb):
+    r = client.patch("/admin/spots/jeongbang-falls", headers=ADMIN, json={"dramas": ["nope"]})
+    assert r.status_code == 422 and r.json()["detail"]["errors"] == {"dramas": "invalid"}
+    r = client.post("/admin/spots", headers=ADMIN, json={**NEW, "dramas": ["nope"]})
+    assert r.json()["detail"]["errors"] == {"dramas": "invalid"}
+
+
+def test_hidden_drama_disappears_from_public_but_links_stay(client, sb):
+    assert client.post(f"/admin/dramas/{TANGERINES}/hide", headers=ADMIN).json()["hidden"] is True
+    assert client.get("/dramas").json()["items"] == []
+    assert all(p["dramas"] == [] and p["drama"] is False for p in client.get("/places").json()["items"])
+    assert client.get("/places", params={"drama": "true"}).json()["items"] == []
+    client.post(f"/admin/dramas/{TANGERINES}/show", headers=ADMIN)
+    assert len(client.get("/places", params={"drama_id": TANGERINES}).json()["items"]) == 8
+
+
+def test_drama_form_errors_and_patch(client, sb):
+    r = client.post("/admin/dramas", headers=ADMIN, json={"title_en": " ", "title_ko": "가" * 41})
+    assert r.status_code == 422 and r.json()["detail"]["errors"] == {"title_en": "required", "title_ko": "too_long", "id": "invalid"}
+    assert client.post("/admin/dramas", headers=ADMIN, json={**BLUES, "id": TANGERINES}).json()["detail"] == "id_taken"
+    r = client.patch(f"/admin/dramas/{TANGERINES}", headers=ADMIN, json={"title_en": "Tangerines"})
+    assert r.json()["title_en"] == "Tangerines" and r.json()["title_ko"] == "폭싹 속았수다" and r.json()["places"] == 8
+    assert client.patch("/admin/dramas/nope", headers=ADMIN, json={"title_en": "x"}).status_code == 404
+
+
+def test_legacy_rows_with_drama_flag_still_work(client, sb, place_store):
+    """Supabase 에 이미 저장된 옛 줄("drama": true)도 폭싹 속았수다 촬영지로 읽힘."""
+    row = place_store.get("jeongbang-falls")
+    old = {k: v for k, v in row.items() if k != "dramas"}
+    place_store.update({**old, "drama": True})
+    assert client.get("/places/jeongbang-falls").json()["dramas"] == [TANGERINES]
+    assert client.get("/admin/spots", headers=ADMIN, params={"q": "jeongbang"}).json()["items"][0]["drama"] is True

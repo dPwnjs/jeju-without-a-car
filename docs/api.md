@@ -7,7 +7,8 @@
 |---|---|
 | `GET /health` | 서버가 켜져 있는지 `{"status":"ok"}` |
 | `GET /status` | 여행지 수, 정류장 수, 버스정보 서버 주소 |
-| `GET /places?area=jeju\|seogwipo&drama=true&lang=` | 여행지 목록 `{"items": [Place]}` (조건은 모두 선택) |
+| `GET /places?area=jeju\|seogwipo&drama_id=&drama=true&lang=` | 여행지 목록 `{"items": [Place]}` (조건은 모두 선택). `drama_id` 는 그 드라마 촬영지만 |
+| `GET /dramas?lang=` | 촬영지가 있는 드라마 목록 `{"items": [Drama]}`. 아래 [드라마](#drama) |
 | `GET /places/{id}?lang=` | 여행지 하나. 없으면 404 |
 | `GET /stops/nearest?lat=&lng=&lang=` | 가장 가까운 정류장 `NearStop`. 제주 밖이면 404 |
 | `GET /arrivals?stations=id1,id2` | 정류장(최대 4곳)의 실시간 버스를 합쳐서 `Arrivals`. 버스정보 서버가 안 되면 503 |
@@ -37,7 +38,7 @@
 ```json
 {
   "id": "jeongbang-falls", "name_en": "Jeongbang Falls", "name_ko": "정방폭포", "say": "jung-bang pok-po",
-  "area": "seogwipo", "district": "Seogwipo City", "lat": 33.2448, "lng": 126.5719, "drama": false,
+  "area": "seogwipo", "district": "Seogwipo City", "lat": 33.2448, "lng": 126.5719, "drama": false, "dramas": [],
   "story": "One of the few waterfalls in Asia that drops straight into the sea. …",
   "stop": {
     "ids": ["406001505", "406001506", "406001747"], "name_ko": "서복전시관", "name_en": "Seobok Exhibition",
@@ -48,6 +49,19 @@
 
 - `stop.ids`: 같은 이름으로 250m 안에 있는 정류장(길 양쪽). 실시간 버스는 이 번호들로 묻습니다.
 - `stop.walk_m`: 정류장 → 여행지 직선 거리. 배를 타야 하는 우도는 없고 `note` 에 안내가 있습니다.
+
+- `dramas`: 이 여행지가 촬영지인 드라마 id 들(숨긴 드라마는 빠짐). 여러 개일 수 있습니다. 이름은 `GET /dramas` 에서 얻습니다.
+- `drama`: `dramas` 가 하나라도 있으면 `true`. **이미 설치된 옛 앱**이 읽는 칸이라 남겨 둡니다(새 화면은 `dramas` 를 씀).
+
+## Drama
+
+```json
+{ "id": "when-life-gives-you-tangerines", "title": "When Life Gives You Tangerines", "title_ko": "폭싹 속았수다", "places": 8 }
+```
+
+- `title` 은 `lang` 언어(한국어는 `title_ko`, 번역이 없으면 영어). `places` 는 보이는 촬영지 수.
+- 숨긴 드라마 · 보이는 촬영지가 없는 드라마는 목록에 나오지 않습니다. 촬영지가 많은 순.
+- 화면은 사용자가 **고른 드라마의 촬영지만** 표시합니다(모든 여행지에 드라마 이름을 붙이지 않음).
 
 ## NearStop
 
@@ -156,9 +170,21 @@
 
 `AdminSpot` = `Place` + `"hidden": false`.
 
-추가 · 수정에 보내는 칸: `id`(추가 때만, 없으면 영어 이름으로 만듦, 소문자 · 숫자 · `-` 2~60자) · `name_en` · `name_ko` · `say` · `area`(`jeju` · `seogwipo`) · `district` · `lat` · `lng` · `drama` · `story`.
+추가 · 수정에 보내는 칸: `id`(추가 때만, 없으면 영어 이름으로 만듦, 소문자 · 숫자 · `-` 2~60자) · `name_en` · `name_ko` · `say` · `area`(`jeju` · `seogwipo`) · `district` · `lat` · `lng` · `dramas`(드라마 id 목록, 숨긴 드라마도 됨, 없는 id 는 `invalid`) · `story`. (`drama` 는 `dramas` 에서 서버가 정함)
 - 정류장(`stop`)은 서버가 좌표에서 가장 가까운 정류장으로 채웁니다(수정 때는 좌표가 바뀔 때만 다시).
 - 잘못된 값은 422 `{ "detail": { "errors": { "칸 이름": "코드" } } }`. 코드: `required`(비었음) · `too_long` · `outside_jeju`(좌표가 제주 밖) · `invalid`. 같은 id 가 있으면 409 `id_taken`, 없는 id 는 404 `not_found`.
+
+### 드라마 `/admin/dramas`
+| 주소 | 하는 일 |
+|---|---|
+| `GET /admin/dramas?q=&cursor=&limit=` | 숨긴 것까지 모두. `q` 는 id · 영어 · 한국어 이름에서 찾음 |
+| `POST /admin/dramas` | 추가 `{ "id"?, "title_en", "title_ko" }` → 201 `AdminDrama` |
+| `PATCH /admin/dramas/{id}` | 보낸 칸만 고침 → `AdminDrama` |
+| `POST /admin/dramas/{id}/hide` · `/show` | 숨김 · 다시 보이기. 숨기면 `/dramas` 와 여행지의 `dramas` 에서 빠짐(여행지 쪽 연결은 남아 있어 다시 보이면 돌아옴) |
+
+`AdminDrama` = `{ "id", "title_en", "title_ko", "hidden": false, "places": 8 }` (`places` 는 연결된 여행지 수, 숨긴 여행지 포함)
+- 이름 칸은 영어(80자) · 한국어(40자) 둘. 다른 언어 화면은 영어 이름(처음부터 있던 폭싹 속았수다는 10개 언어 이름이 `api/data/dramas.json` 에 있음).
+- 잘못된 값은 여행지와 같은 422 `errors`, 같은 id 409 `id_taken`, 없는 id 404 `not_found`.
 
 ### 사용자 `/admin/users`
 | 주소 | 하는 일 |
