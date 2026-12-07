@@ -92,7 +92,8 @@
 ## 관리자 모드 + 커서 목록 (2026-12-07, 사용자 결정: 여행지는 Supabase 표로 · 관리자 화면은 웹만 · 문구는 영어+한국어)
 - ✅ ① 서버(aa8a7b5): `routers/admin.py`(`require_admin`, `ADMIN_EMAILS`) · `services/admin.py`(검사 · 커서) · `services/place_store.py`(Supabase 표 / 메모리) · 마이그레이션 `..._admin.sql` 적용 · `tools/seed_places.py` 로 26곳 채움. 일반 `/places` · 챗봇 · `/status` 는 숨긴 곳 뺌. 약속은 docs/api.md "관리자 주소".
 - ✅ ② 웹 `/admin`: `hooks/useAdmin.ts`(권한 확인 · 커서 목록) · `lib/admin.ts`(+test) · `AdminList` · `AdminSpots` · `AdminSpotForm` · `AdminUsers`. 가짜 서버로 폰 폭 확인. 실제 로그인은 ⏳.
-- 다음: ③ `docs/admin-guide.md`(고객용 한 장).
+- ✅ ③ `docs/admin-guide.md`(고객용 한 장).
+- 다음(사용자): `ADMIN_EMAILS` 넣기 → 실제 관리자 로그인으로 `/admin` 확인 · 가입자 정지/해제 실측.
 - ⏳ 사용자: Vercel 서버 프로젝트 + `api/.env` 에 `ADMIN_EMAILS`. 실제 이용 정지는 가입자가 생긴 뒤 확인.
 - 주의: 관리자가 고친 영어 글은 번역 파일(`data/i18n`)이 있는 언어에서는 안 보임(번역이 덮음). 새 여행지는 다른 언어에서 영어로 나감.
 
