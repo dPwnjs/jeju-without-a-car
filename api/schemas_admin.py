@@ -1,6 +1,6 @@
 """관리자 주소의 자료 모양(docs/api.md "관리자 주소"). 웹은 web/src/lib/types.ts 에 같은 모양을 적습니다."""
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from schemas import Place
 
@@ -64,3 +64,21 @@ class AdminUserPage(BaseModel):
 
 class AdminMe(BaseModel):
     email: str
+
+
+class AiPlanInput(BaseModel):
+    message: str = Field(min_length=1, max_length=1000)
+    lang: str = "en"
+
+
+class AiChange(BaseModel):
+    action: str  # add · update · hide · show
+    id: str
+    fields: dict
+    reason: str
+    errors: dict[str, str]  # 비어 있어야 반영할 수 있음
+
+
+class AiPlan(BaseModel):
+    summary: str
+    changes: list[AiChange]

@@ -6,11 +6,12 @@
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 
 from config import settings
-from deps import get_drama_store, get_place_store, get_supabase
+from deps import get_drama_store, get_gemini_call, get_place_store, get_supabase
 from schemas_admin import (
-    AdminDrama, AdminDramaPage, AdminMe, AdminSpot, AdminSpotPage, AdminUser, AdminUserPage, DramaInput, SpotInput,
+    AdminDrama, AdminDramaPage, AdminMe, AiPlan, AiPlanInput, AdminSpot, AdminSpotPage, AdminUser, AdminUserPage, DramaInput, SpotInput,
 )
-from services import admin
+from services import admin, admin_ai
+from services.chat import ChatError
 from services.places import normalize, with_drama_flag
 from services.place_store import IdTaken, StoreError
 from services.supabase import SupabaseError
@@ -197,6 +198,18 @@ def hide_drama(drama_id: str, _=Depends(require_admin), drama_store=Depends(get_
 @router.post("/dramas/{drama_id}/show", response_model=AdminDrama)
 def show_drama(drama_id: str, _=Depends(require_admin), drama_store=Depends(get_drama_store), store=Depends(get_place_store)):
     return _set_drama_hidden(drama_store, store, drama_id, False)
+
+
+# ── AI 에게 시키기: 제안만 만들고 저장하지 않음 ──
+@router.post("/ai/plan", response_model=AiPlan)
+def ai_plan(body: AiPlanInput, _=Depends(require_admin), store=Depends(get_place_store),
+            drama_store=Depends(get_drama_store), call=Depends(get_gemini_call)):
+    spots = [normalize(r) for r in _store_call(store.rows)]
+    dramas = _store_call(drama_store.rows)
+    try:
+        return admin_ai.plan(body.message.strip(), body.lang, call, spots, dramas)
+    except ChatError as e:
+        _fail(e.status, e.code)
 
 
 # ── 사용자 ──

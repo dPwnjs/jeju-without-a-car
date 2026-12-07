@@ -1,0 +1,161 @@
+"""관리자 AI(docs/api.md "AI 에게 시키기"). Gemini 가 여행지 "바꿀 것 목록"만 만들고, 저장은 관리자가 고른 것만 기존 주소로 합니다.
+
+AI 는 좌표 · 설명을 그럴듯하게 지어낼 수 있어서 바로 저장하지 않고, 서버가 여행지 추가 · 수정과 같은 규칙으로
+미리 검사해 칸별 오류를 붙여 돌려줍니다(화면이 오류 있는 제안은 반영 못 하게).
+"""
+
+import json
+import os
+
+from . import admin, i18n
+from .chat import DEFAULT_MODEL, LANG_NAMES, ChatError, GeminiCall, server_key
+
+MAX_CHANGES = 10
+ACTIONS = ("add", "update", "hide", "show")
+
+SYSTEM_PROMPT = """You edit the place list of "Jeju Without a Car", a guide for international travellers visiting Jeju Island by public bus.
+The admin tells you what to add, tidy up or hide. You only PROPOSE changes as JSON; a human reviews them before saving.
+
+Rules:
+- Only places on Jeju Island that are reachable by public bus and worth visiting for travellers.
+- Use real coordinates (WGS84, 6 decimals) of the place's entrance. If you are not sure a place exists or where it is, do not add it and say so in the summary.
+- Never add a place that is already in the list (compare names, not only ids). Never delete; use "hide" for duplicates or places that should not be shown.
+- "add" MUST fill ALL fields: name_en, name_ko, say, area, district, lat, lng, story, dramas. A proposal with a missing field is rejected.
+- "update": fields that do not change are null. Keep ids as they are. "hide"/"show": all fields null.
+- Field rules: name_en (English, max 80), name_ko (Korean, max 40), say (how an English speaker reads name_ko, syllables joined by "-", like "yong-doo-am", max 80), area ("jeju" for the north half / Jeju City, "seogwipo" for the south half / Seogwipo City), district (English, like "Seongsan-eup" or "Jeju City", max 40), story (English, 2-4 friendly sentences for travellers, max 600), dramas (ids from the drama list only).
+- New ids: lowercase English words joined by "-", like "seongsan-ilchulbong".
+- At most {max_changes} changes. If nothing should change, return an empty list and explain why.
+- "summary": one or two short sentences saying what you propose (or why nothing). Do not think aloud.
+- Write "summary" and every "reason" in {language}. Place fields stay in English (except name_ko).
+
+Dramas (id: title):
+{dramas}
+
+Current places (JSON, hidden ones included):
+{places}"""
+
+# Gemini 가 이 모양으로만 답하게 합니다(자유 글이면 고르기 어려움).
+RESPONSE_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "summary": {"type": "STRING"},
+        "changes": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {
+                    "action": {"type": "STRING", "enum": list(ACTIONS)},
+                    "id": {"type": "STRING"},
+                    "reason": {"type": "STRING"},
+                    # 칸을 "선택"으로 두면 가벼운 모델이 좌표 등을 자주 빼먹어서, 모두 필수 + null 허용(null = 안 바꿈)으로 둡니다.
+                    "fields": {
+                        "type": "OBJECT",
+                        "properties": {k: {**v, "nullable": True} for k, v in {
+                            "name_en": {"type": "STRING"}, "name_ko": {"type": "STRING"}, "say": {"type": "STRING"},
+                            "area": {"type": "STRING", "enum": list(admin.AREAS)}, "district": {"type": "STRING"},
+                            "lat": {"type": "NUMBER"}, "lng": {"type": "NUMBER"},
+                            "dramas": {"type": "ARRAY", "items": {"type": "STRING"}}, "story": {"type": "STRING"},
+                        }.items()},
+                        "required": list(admin.FIELDS),
+                        "propertyOrdering": list(admin.FIELDS),
+                    },
+                },
+                "required": ["action", "id", "reason", "fields"],
+                "propertyOrdering": ["action", "id", "fields", "reason"],
+            },
+        },
+    },
+    "required": ["summary", "changes"],
+}
+
+
+def _spot_brief(p: dict) -> dict:
+    """AI 에게 보내는 칸만. 정류장 등은 서버가 채우므로 빼서 입력을 줄입니다."""
+    return {k: p.get(k) for k in ("id", *admin.FIELDS, "hidden")}
+
+
+def build_payload(message: str, lang: str, spots: list[dict], dramas: list[dict]) -> dict:
+    lang = i18n.normalize(lang)
+    system = SYSTEM_PROMPT.format(
+        max_changes=MAX_CHANGES,
+        language=LANG_NAMES[lang],
+        dramas="\n".join(f"- {d['id']}: {d['title_en']}" for d in dramas) or "(none)",
+        places=json.dumps([_spot_brief(p) for p in spots], ensure_ascii=False),
+    )
+    return {
+        "systemInstruction": {"parts": [{"text": system}]},
+        "contents": [{"role": "user", "parts": [{"text": message}]}],
+        "generationConfig": {
+            "temperature": 0.3,
+            "maxOutputTokens": 8000,
+            "responseMimeType": "application/json",
+            "responseSchema": RESPONSE_SCHEMA,
+        },
+    }
+
+
+def parse_plan(data: dict) -> dict:
+    """Gemini 응답 → {"summary", "changes"}. 모양이 틀리면 실패로 봅니다."""
+    try:
+        text = "".join(p.get("text", "") for p in data["candidates"][0]["content"]["parts"])
+        plan = json.loads(text)
+    except (KeyError, IndexError, TypeError, ValueError):
+        raise ChatError(502, "ai_failed") from None
+    if not isinstance(plan, dict) or not isinstance(plan.get("changes"), list):
+        raise ChatError(502, "ai_failed")
+    return {"summary": str(plan.get("summary") or "").strip(), "changes": plan["changes"]}
+
+
+def review(changes: list, spots: list[dict], drama_ids: set[str]) -> list[dict]:
+    """제안마다 저장 주소와 같은 규칙으로 검사해 errors 를 붙입니다. 모양이 틀린 제안은 버립니다."""
+    by_id = {p["id"]: p for p in spots}
+    taken = set(by_id)
+    out = []
+    for c in changes:
+        if not isinstance(c, dict) or c.get("action") not in ACTIONS:
+            continue
+        action = c["action"]
+        fields = c.get("fields") if isinstance(c.get("fields"), dict) else {}
+        fields = admin.clean({k: v for k, v in fields.items() if k in admin.FIELDS and v is not None})
+        spot_id = str(c.get("id") or "").strip()
+        errors: dict[str, str] = {}
+        if action == "add":
+            spot_id = spot_id or admin.slug(fields.get("name_en") or "")
+            fields.setdefault("say", "")
+            fields.setdefault("dramas", [])
+            errors = admin.check_spot(fields)
+            if not admin.ID_RE.match(spot_id):
+                errors["id"] = "invalid"
+            elif spot_id in taken:
+                errors["id"] = "id_taken"
+            taken.add(spot_id)  # 같은 제안 안에서 같은 id 를 두 번 넣지 않게
+        else:
+            row = by_id.get(spot_id)
+            if row is None:
+                errors["id"] = "not_found"
+            elif action == "update":
+                if not fields:
+                    continue  # 바꿀 칸이 없는 수정은 의미가 없음
+                errors = admin.check_spot({**row, **fields})
+            else:
+                fields = {}
+        if "dramas" in fields and admin.check_drama_ids(fields["dramas"], drama_ids):
+            errors["dramas"] = "invalid"
+        out.append({"action": action, "id": spot_id, "fields": fields, "reason": str(c.get("reason") or "").strip(), "errors": errors})
+        if len(out) >= MAX_CHANGES:
+            break
+    return out
+
+
+def plan(message: str, lang: str, call: GeminiCall, spots: list[dict], dramas: list[dict]) -> dict:
+    api_key = server_key()
+    if not api_key:
+        raise ChatError(503, "ai_unavailable")
+    model = os.getenv("GEMINI_MODEL", "").strip() or DEFAULT_MODEL
+    try:
+        data = call(api_key, model, build_payload(message, lang, spots, dramas))
+    except ChatError as e:
+        # 챗봇과 같은 호출 함수라 코드를 관리자용으로 바꿔 돌려줍니다
+        raise ChatError(e.status, "ai_busy" if e.status == 429 else "ai_failed") from None
+    result = parse_plan(data)
+    return {"summary": result["summary"], "changes": review(result["changes"], spots, {d["id"] for d in dramas})}

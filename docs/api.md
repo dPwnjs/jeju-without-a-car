@@ -196,6 +196,27 @@
 - 정지는 Supabase 의 `ban_duration` 입니다. 정지된 계정은 로그인 · 로그인 연장이 안 됩니다.
 - **자기 자신은 정지할 수 없습니다** → 400 `cannot_suspend_self`(관리자가 스스로 잠기지 않게).
 
+### AI 에게 시키기 `POST /admin/ai/plan`
+관리자가 말로 시키면(예: "성산 근처 오름 2곳 추가해 줘", "소개글을 짧게 정리해 줘") Gemini 가 **바꿀 것 목록(제안)만** 만듭니다. 이 주소는 아무것도 저장하지 않습니다. 화면이 제안을 보여 주고, 관리자가 고른 것만 위의 여행지 주소(`POST /admin/spots` · `PATCH` · `/hide` · `/show`)로 반영합니다. AI 는 좌표 · 설명을 틀리게 지어낼 수 있어서 사람이 확인하게 하려는 것입니다.
+
+보내기 `{ "message": "…", "lang": "ko" }` (`message` 1~1000자, `lang` 은 요약 · 이유를 쓸 언어, 모르는 값은 영어)
+
+받기
+```json
+{
+  "summary": "오름 2곳을 추가하고 1곳 소개를 줄였습니다.",
+  "changes": [
+    { "action": "add", "id": "darangshi-oreum", "fields": { "name_en": "…", "name_ko": "…", "say": "…", "area": "jeju", "district": "…", "lat": 33.47, "lng": 126.82, "dramas": [], "story": "…" }, "reason": "…", "errors": {} },
+    { "action": "update", "id": "jeongbang-falls", "fields": { "story": "…" }, "reason": "…", "errors": {} },
+    { "action": "hide", "id": "…", "fields": {}, "reason": "중복", "errors": {} }
+  ]
+}
+```
+- `action`: `add` · `update`(바꿀 칸만) · `hide` · `show`. 지우기는 없습니다.
+- 서버가 각 제안을 여행지 추가 · 수정과 **같은 규칙으로 미리 검사**해 `errors` 에 칸별 코드(`required` · `too_long` · `outside_jeju` · `invalid`, 그리고 `id`: `id_taken` · `not_found`)를 넣습니다. `errors` 가 빈 것만 반영할 수 있습니다.
+- 한 번에 최대 10개. 바꿀 것이 없으면 `changes` 는 빈 목록이고 `summary` 에 이유가 있습니다.
+- 서버 키(`GEMINI_API_KEY`)만 씁니다. 키 없음 503 `ai_unavailable` · 한도 넘음 429 `ai_busy` · 실패 502 `ai_failed`.
+
 ### `GET /admin/me`
 관리자면 200 `{ "email": "…" }`, 아니면 위와 같은 401 · 403. 웹 `/admin` 이 들어갈 수 있는지 먼저 물어볼 때 씁니다.
 
