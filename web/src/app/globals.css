@@ -20,6 +20,9 @@
   --color-land-seogwipo: #e7ebda;
   --color-coast: #8fa7a6;
   --color-me: #1f6feb; /* 내 위치 */
+  /* 사진 위 출처 글자: 사진이 바탕이라 어두운 화면에서도 같은 값 */
+  --color-photo-scrim: rgb(0 0 0 / 0.5);
+  --color-photo-ink: #ffffff;
 
   --font-sans: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-ko: "Gothic A1", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useT } from "@/hooks/useLanguage";
 import { fmtKm, fmtM, walkMinutes } from "@/lib/format";
 import { kakaoMapUrl, naverMapUrl } from "@/lib/links";
-import type { Place } from "@/lib/types";
+import type { Photo, Place } from "@/lib/types";
 import { LiveBuses } from "./LiveBuses";
 import { Say } from "./Say";
 
@@ -59,6 +59,8 @@ export function PlaceCard({ place: p, distanceKm, flash, onShowOnMap, onCopy, on
         </div>
       </div>
 
+      {p.photo && <PlacePhoto key={p.photo.url} photo={p.photo} alt={p.name_en} />}
+
       <div className="px-[18px] pt-4 pb-[18px]">
         {dramaTitle && (
           <span dir="auto" className="mb-2.5 inline-block rounded-md border-[1.5px] border-sea px-2 py-px text-[13px] font-semibold text-sea">📺 {dramaTitle}</span>
@@ -110,5 +112,24 @@ export function PlaceCard({ place: p, distanceKm, flash, onShowOnMap, onCopy, on
         )}
       </div>
     </article>
+  );
+}
+
+/** 여행지 사진 1장 + 사진 위 오른쪽(끝) 아래에 아주 작은 출처. 주소만 저장하는 사진이라 원래 사이트가 지우면 깨지므로,
+ *  못 불러오면 사진 자리를 통째로 숨깁니다. next/image 는 호스트를 미리 적어야 해서 <img> 를 씁니다. */
+function PlacePhoto({ photo, alt }: { photo: Photo; alt: string }) {
+  const [broken, setBroken] = useState(false);
+  if (broken) return null;
+  return (
+    <figure className="relative m-0">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={photo.url} alt={alt} loading="lazy" onError={() => setBroken(true)} className="block aspect-[16/9] w-full object-cover" />
+      {/* dir="auto" 는 안쪽 글자에만: figcaption 에 달면 끝(end) 위치가 글자 방향을 따라가 아랍어 화면에서도 오른쪽에 붙음 */}
+      <figcaption className="absolute end-1.5 bottom-1.5 max-w-[calc(100%-12px)] truncate rounded bg-photo-scrim px-1.5 py-px text-[10px] leading-[1.4] text-photo-ink">
+        <span dir="auto">
+          {photo.credit} · {photo.license}
+        </span>
+      </figcaption>
+    </figure>
   );
 }
