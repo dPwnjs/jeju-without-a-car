@@ -29,6 +29,7 @@ export const PRIVACY: PrivacyDoc[] = [
           "[이용 중 전송, 저장 안 함] '내 위치' 좌표 — 가장 가까운 정류장을 찾을 때만 서버에 보내고 저장하지 않습니다.",
           "[기기에만 저장] 본인 Gemini 키 — 이용자의 브라우저 · 폰에만 저장하고, 질문할 때만 서버를 거쳐 Google 로 전달하며 저장 · 기록하지 않습니다.",
           "[자동 수집] 접속 기록(IP 주소, 접속 시각, 요청 주소) — 서버를 운영하는 호스팅 업체(Vercel)의 운영 기록에 남습니다.",
+          "[지도를 볼 때 전송, 서비스는 받지 않음] 접속 정보(IP 주소, 브라우저 · 앱 정보) — 지도 그림 · 글꼴은 이용자 기기가 OpenFreeMap 에서, 아랍어 지도 글자 도구는 아랍어 화면에서만 unpkg 에서 직접 받습니다.",
         ],
       },
       {
@@ -44,7 +45,10 @@ export const PRIVACY: PrivacyDoc[] = [
       },
       {
         title: "4. 처리 위탁 및 국외 이전",
-        body: ["서비스는 아래 업체에 처리를 맡깁니다. 이용할 때 네트워크로 전송되며, 각 업체의 보관 기간과 정책을 따릅니다."],
+        body: [
+          "서비스는 아래 업체에 처리를 맡깁니다. 이용할 때 네트워크로 전송되며, 각 업체의 보관 기간과 정책을 따릅니다.",
+          "지도는 OpenStreetMap 자료를 OpenFreeMap(openfreemap.org)이 무료로 내주는 것을 쓰며, 아랍어 지도 글자 도구는 unpkg(unpkg.com)에서 받습니다. 이 두 곳에는 이용자 기기가 직접 접속하므로 IP 주소 등 접속 정보가 전달되고, 서비스는 그 정보를 받거나 저장하지 않습니다. 각 업체의 정책을 따릅니다.",
+        ],
         table: {
           head: ["받는 곳", "맡기는 일", "항목", "위치"],
           rows: [
@@ -113,6 +117,7 @@ export const PRIVACY: PrivacyDoc[] = [
           "[Sent, not stored] Your “my location” coordinates — sent only to find the nearest bus stop, not stored.",
           "[Kept on your device only] Your own Gemini key — stored only in your browser or phone, passed through our server to Google only when you ask a question, never stored or logged.",
           "[Collected automatically] Access logs (IP address, time, requested address) — kept in the hosting provider’s (Vercel) operation logs.",
+          "[Sent when you view the map, not received by us] Connection information (IP address, browser/app details) — your device loads map images and fonts directly from OpenFreeMap, and the Arabic map-text tool from unpkg only on the Arabic screen.",
         ],
       },
       {
@@ -128,7 +133,10 @@ export const PRIVACY: PrivacyDoc[] = [
       },
       {
         title: "4. Processors and transfers abroad",
-        body: ["We use the companies below. Data is sent over the network when you use the Service, and each company’s own retention and policies apply."],
+        body: [
+          "We use the companies below. Data is sent over the network when you use the Service, and each company’s own retention and policies apply.",
+          "The map uses OpenStreetMap data served free by OpenFreeMap (openfreemap.org), and the Arabic map-text tool is loaded from unpkg (unpkg.com). Your device connects to these two directly, so connection information such as your IP address reaches them; the Service does not receive or store it. Their own policies apply.",
+        ],
         table: {
           head: ["Recipient", "What they do", "Data", "Location"],
           rows: [
