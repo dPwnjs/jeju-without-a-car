@@ -381,6 +381,43 @@ class AdminDramasController extends ChangeNotifier with SafeNotifier {
   }
 }
 
+/// 사용자 탭(web AdminUsers): 이메일 검색 · 이용 정지/해제. 지우지 않습니다(되돌릴 수 있게).
+/// 자기 계정은 화면에 단추가 없고, 서버도 cannot_suspend_self 로 막습니다.
+class AdminUsersController extends ChangeNotifier with SafeNotifier {
+  AdminUsersController(this._api, this._getToken) {
+    list = CursorListController<AdminUser>(getToken: _getToken, fetch: _api.adminUsers, idOf: (u) => u.id);
+    list.addListener(notifyListeners);
+  }
+
+  final ApiClient _api;
+  final Future<String?> Function() _getToken;
+  late final CursorListController<AdminUser> list;
+
+  String? busy;
+  ({String id, String key})? rowError;
+
+  /// 정지 확인은 화면이 먼저 받습니다(여기는 서버에 보내기만).
+  Future<void> toggleSuspended(AdminUser u) async {
+    busy = u.id;
+    rowError = null;
+    notifyListeners();
+    try {
+      list.replace(await _api.setUserSuspended(await _getToken() ?? '', u.id, !u.suspended));
+    } catch (e) {
+      rowError = (id: u.id, key: adminErrorKey(e));
+    }
+    busy = null;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    list.removeListener(notifyListeners);
+    list.dispose();
+    super.dispose();
+  }
+}
+
 /// 드라마 추가 · 수정 폼(web DramaEditor). 규칙은 SpotFormController 와 같음.
 class DramaFormController extends ChangeNotifier with SafeNotifier {
   DramaFormController(this._api, this._getToken, {this.drama}) : form = drama == null ? {} : dramaFormFrom(drama);

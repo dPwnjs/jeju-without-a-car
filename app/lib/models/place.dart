@@ -118,6 +118,23 @@ class AdminDrama {
       );
 }
 
+/// 관리자 사용자 목록 한 줄(web types.ts AdminUser). 날짜는 ISO 글자 그대로 받아 화면에서 고른 언어로 씁니다.
+class AdminUser {
+  const AdminUser({required this.id, required this.email, required this.createdAt, required this.lastSignInAt, required this.suspended});
+  final String id, email;
+  final DateTime createdAt;
+  final DateTime? lastSignInAt; // 한 번도 로그인 안 했으면 null
+  final bool suspended;
+
+  factory AdminUser.fromJson(Map<String, dynamic> j) => AdminUser(
+        id: j['id'] as String,
+        email: (j['email'] ?? '') as String,
+        createdAt: DateTime.parse(j['created_at'] as String),
+        lastSignInAt: j['last_sign_in_at'] == null ? null : DateTime.parse(j['last_sign_in_at'] as String),
+        suspended: j['suspended'] == true,
+      );
+}
+
 /// 커서 목록 한 번 분. [nextCursor] 를 다음 요청에 그대로 보내고, null 이면 끝.
 class CursorPage<T> {
   const CursorPage(this.items, this.nextCursor);

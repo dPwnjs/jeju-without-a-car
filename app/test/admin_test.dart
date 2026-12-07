@@ -7,6 +7,9 @@ import 'package:jeju_without_a_car/api/api_client.dart';
 import 'package:jeju_without_a_car/controllers/admin_controller.dart';
 import 'package:jeju_without_a_car/i18n.dart';
 import 'package:jeju_without_a_car/models/place.dart';
+import 'package:jeju_without_a_car/screens/admin_screen.dart' show adminDate;
+
+import 'support.dart';
 
 final spot = AdminSpot.fromJson({
   'id': 'jeongbang-falls', 'name_en': 'Jeongbang Falls', 'name_ko': '정방폭포', 'say': 'jung-bang pok-po', 'area': 'seogwipo',
@@ -168,6 +171,30 @@ void main() {
       await pumpEventQueue();
       expect(list.items, ['new1']);
       expect(list.hasMore, isFalse);
+    });
+  });
+
+  group('사용자 탭(web AdminUsers)', () {
+    test('AdminUser: 로그인 안 한 사람은 lastSignInAt null, 날짜는 2026-12-07 꼴', () {
+      final u = AdminUser.fromJson({'id': 'u', 'email': 'g@x.co', 'created_at': '2026-12-07T03:00:00Z', 'last_sign_in_at': null, 'suspended': true});
+      expect(u.lastSignInAt, isNull);
+      expect(u.suspended, isTrue);
+      expect(adminDate(DateTime(2026, 1, 5)), '2026-01-05');
+    });
+
+    test('정지 · 해제는 그 줄만 바꿔 끼우고, 자기 계정 정지는 그 줄에 cannotSelf 오류', () async {
+      final server = FakeServer()..admin = true;
+      final ctl = AdminUsersController(server.client(), () async => 'saved-access');
+      await pumpEventQueue();
+      expect(ctl.list.items.map((u) => u.email), ['a@b.co', 'guest@x.co']);
+      await ctl.toggleSuspended(ctl.list.items[1]);
+      expect(ctl.list.items[1].suspended, isTrue);
+      expect(ctl.rowError, isNull);
+      await ctl.toggleSuspended(ctl.list.items[0]);
+      expect(ctl.rowError, (id: 'u-me', key: 'admin.users.cannotSelf'));
+      expect(ctl.list.items[0].suspended, isFalse);
+      expect(ctl.busy, isNull);
+      ctl.dispose();
     });
   });
 }

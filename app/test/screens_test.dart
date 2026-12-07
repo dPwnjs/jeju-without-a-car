@@ -676,6 +676,50 @@ void main() {
     expect(jsonDecode(patch.body), {'story': 'New story.'});
   });
 
+  // ── 관리자 D: 사용자 탭(web AdminUsers) ──
+  testWidgets('관리자 사용자 탭: 자기 계정은 「You」만 · 단추 없음, 정지는 확인 뒤(취소하면 안 보냄) · 해제는 바로 · 검색', (tester) async {
+    final server = FakeServer()..admin = true;
+    await openAdmin(tester, server);
+    await tester.tap(find.byKey(const Key('admin-tab-2')));
+    await tester.pumpAndSettle();
+    final me = find.byKey(const Key('user-u-me'));
+    final guest = find.byKey(const Key('user-u-2'));
+    expect(find.descendant(of: me, matching: find.text('You')), findsOneWidget);
+    expect(find.descendant(of: me, matching: find.byType(OutlinedButton)), findsNothing);
+    expect(find.descendant(of: guest, matching: find.textContaining('Never signed in')), findsOneWidget);
+    expect(find.descendant(of: me, matching: find.textContaining('Last sign-in 2026-12-0')), findsOneWidget);
+
+    // 정지 → 확인 창에서 취소 → 안 보냄
+    await tester.tap(find.descendant(of: guest, matching: find.text('Suspend')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Suspend guest@x.co?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(server.calls.where((u) => u.path.contains('/suspend')), isEmpty);
+
+    // 정지 → 확인 → 정지됨, 단추는 해제로
+    await tester.tap(find.descendant(of: guest, matching: find.text('Suspend')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Suspend')));
+    await tester.pumpAndSettle();
+    expect(server.calls.last.path, '/admin/users/u-2/suspend');
+    expect(find.descendant(of: guest, matching: find.text('Suspended')), findsOneWidget);
+
+    // 해제는 묻지 않고 바로
+    await tester.tap(find.descendant(of: guest, matching: find.text('Lift suspension')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(server.calls.last.path, '/admin/users/u-2/unsuspend');
+    expect(find.descendant(of: guest, matching: find.text('Active')), findsOneWidget);
+
+    // 검색
+    await tester.enterText(find.byKey(const Key('admin-search')).last, 'guest');
+    await tester.tap(find.widgetWithText(FilledButton, 'Search').last);
+    await tester.pumpAndSettle();
+    expect(server.calls.last.queryParameters['q'], 'guest');
+    expect(find.byKey(const Key('user-u-me')), findsNothing);
+  });
+
   // ── 관리자 C: 드라마 탭(web AdminDramas) ──
   testWidgets('관리자 드라마 탭: 목록 · 거르기 · 숨기기 · 추가(같은 id 안내) · 수정은 바뀐 제목만 · 탭을 오가도 여행지 검색이 남음', (tester) async {
     final server = FakeServer()..admin = true;

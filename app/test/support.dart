@@ -104,6 +104,12 @@ class FakeServer {
     {'id': 'our-blues', 'title_en': 'Our Blues', 'title_ko': '우리들의 블루스', 'hidden': true, 'places': 0},
   ];
 
+  // 관리자 사용자(로그인한 관리자 a@b.co 자신 + 다른 한 명, 한 번도 로그인 안 함).
+  final adminUsers = <Map<String, dynamic>>[
+    {'id': 'u-me', 'email': 'a@b.co', 'created_at': '2026-12-01T00:00:00Z', 'last_sign_in_at': '2026-12-06T00:00:00Z', 'suspended': false},
+    {'id': 'u-2', 'email': 'guest@x.co', 'created_at': '2026-12-02T00:00:00Z', 'last_sign_in_at': null, 'suspended': false},
+  ];
+
   Object? _admin(http.Request req, bool authed) {
     final path = req.url.path;
     if (!path.startsWith('/admin/')) return null;
@@ -186,6 +192,21 @@ class FakeServer {
       if (i < 0) return const _Err(404, 'not_found');
       adminSpots[i] = {...adminSpots[i], 'hidden': m[2] == 'hide'};
       return adminSpots[i];
+    }
+    if (path == '/admin/users' && req.method == 'GET') {
+      final words = (req.url.queryParameters['q'] ?? '').toLowerCase();
+      return {
+        'items': [for (final u in adminUsers) if ('${u['email']}'.contains(words)) u],
+        'next_cursor': null,
+      };
+    }
+    final sus = RegExp(r'^/admin/users/([^/]+)/(suspend|unsuspend)$').firstMatch(path);
+    if (sus != null) {
+      final i = adminUsers.indexWhere((u) => u['id'] == sus[1]);
+      if (i < 0) return const _Err(404, 'not_found');
+      if (adminUsers[i]['email'] == 'a@b.co') return const _Err(400, 'cannot_suspend_self');
+      adminUsers[i] = {...adminUsers[i], 'suspended': sus[2] == 'suspend'};
+      return adminUsers[i];
     }
     if (path.startsWith('/admin/ai/translate/')) {
       return {'langs': ['ko', 'ja', 'zh-Hans', 'zh-Hant', 'ru', 'ar', 'id', 'hi', 'mn']};

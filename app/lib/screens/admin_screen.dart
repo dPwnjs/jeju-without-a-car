@@ -80,13 +80,13 @@ class _AdminBodyState extends State<_AdminBody> {
           TextButton(onPressed: AppScope.of(context).auth.signOut, child: Text(t.t('admin.signOut'))),
         ]),
       ),
-      // 탭(web 과 같은 이름). 사용자 · AI 탭은 다음 단위에서 더합니다.
+      // 탭(web 과 같은 이름). AI 탭은 다음 단위에서 더합니다.
       // IndexedStack: 탭을 오가도 검색어 · 거르기 · 불러온 목록이 남게(web 은 숨김으로 둠)
       Container(
         decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
         padding: const EdgeInsetsDirectional.only(start: 8),
         child: Row(children: [
-          for (final (i, key) in ['admin.tabs.spots', 'admin.tabs.dramas'].indexed)
+          for (final (i, key) in ['admin.tabs.spots', 'admin.tabs.dramas', 'admin.tabs.users'].indexed)
             InkWell(
               key: Key('admin-tab-$i'),
               onTap: () => setState(() => _tab = i),
@@ -102,7 +102,7 @@ class _AdminBodyState extends State<_AdminBody> {
             ),
         ]),
       ),
-      Expanded(child: IndexedStack(index: _tab, children: const [AdminSpotsView(), AdminDramasView()])),
+      Expanded(child: IndexedStack(index: _tab, children: [const AdminSpotsView(), const AdminDramasView(), AdminUsersView(myEmail: email)])),
     ]);
   }
 }
@@ -186,8 +186,8 @@ class AdminListSection<T> extends StatelessWidget {
     super.key,
     required this.list,
     required this.query,
-    required this.addLabel,
-    required this.onAdd,
+    this.addLabel = '',
+    this.onAdd,
     required this.searchHint,
     required this.filters,
     required this.row,
@@ -195,7 +195,7 @@ class AdminListSection<T> extends StatelessWidget {
   final CursorListController<T> list;
   final TextEditingController query;
   final String addLabel, searchHint;
-  final VoidCallback onAdd;
+  final VoidCallback? onAdd; // 없으면 추가 단추를 안 그림(사용자 탭)
   final List<Widget> filters;
   final Widget Function(T) row;
 
@@ -206,11 +206,13 @@ class AdminListSection<T> extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: FilledButton(onPressed: onAdd, child: Text('+ $addLabel')),
-        ),
-        const SizedBox(height: 12),
+        if (onAdd != null) ...[
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FilledButton(onPressed: onAdd, child: Text('+ $addLabel')),
+          ),
+          const SizedBox(height: 12),
+        ],
         Row(children: [
           Expanded(
             child: TextField(
@@ -226,7 +228,7 @@ class AdminListSection<T> extends StatelessWidget {
           FilledButton(onPressed: () => list.search(query.text), child: Text(t.t('admin.search'))),
         ]),
         const SizedBox(height: 8),
-        Wrap(spacing: 16, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: filters),
+        if (filters.isNotEmpty) Wrap(spacing: 16, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: filters),
         const SizedBox(height: 8),
         if (list.status == ListStatus.loading) const LoadingView(),
         if (list.status == ListStatus.error) ErrorView(message: t.t(list.errorKey ?? 'admin.error.failed'), onRetry: list.reload),
@@ -456,6 +458,128 @@ class _DramaRow extends StatelessWidget {
           ]),
         ]),
       ),
+    );
+  }
+}
+
+/// 사용자 탭(web AdminUsers): 이메일 검색 · 이용 정지/해제. 자기 계정은 「나」 표시만 하고 단추를 두지 않습니다.
+class AdminUsersView extends StatefulWidget {
+  const AdminUsersView({super.key, required this.myEmail});
+  final String myEmail;
+
+  @override
+  State<AdminUsersView> createState() => _AdminUsersViewState();
+}
+
+class _AdminUsersViewState extends State<AdminUsersView> {
+  AdminUsersController? _ctl;
+  final _q = TextEditingController();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scope = AppScope.of(context);
+    _ctl ??= AdminUsersController(scope.api, scope.auth.getToken);
+  }
+
+  @override
+  void dispose() {
+    _ctl?.dispose();
+    _q.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctl = _ctl!;
+    return ListenableBuilder(
+      listenable: ctl,
+      builder: (context, _) => AdminListSection<AdminUser>(
+        list: ctl.list,
+        query: _q,
+        searchHint: context.tr.t('admin.search.users'),
+        filters: const [],
+        row: (u) => _UserRow(user: u, ctl: ctl, me: u.email.toLowerCase() == widget.myEmail.toLowerCase()),
+      ),
+    );
+  }
+}
+
+/// 날짜는 언어와 상관없이 2026-12-07 꼴(앱에 intl 이 없어서. web 은 Intl 로 고른 언어 꼴).
+String adminDate(DateTime d) {
+  final l = d.toLocal();
+  return '${l.year}-${'${l.month}'.padLeft(2, '0')}-${'${l.day}'.padLeft(2, '0')}';
+}
+
+class _UserRow extends StatelessWidget {
+  const _UserRow({required this.user, required this.ctl, required this.me});
+  final AdminUser user;
+  final AdminUsersController ctl;
+  final bool me;
+
+  Future<void> _toggle(BuildContext context) async {
+    final t = context.tr;
+    if (!user.suspended) {
+      // 정지는 그 사람이 바로 로그인 못 하게 되므로 한 번 더 묻습니다(해제는 바로).
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          content: Text(t.t('admin.users.confirmSuspend', {'email': user.email})),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t.t('admin.form.cancel'))),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t.t('admin.users.suspend'))),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+    await ctl.toggleSuspended(user);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tr;
+    final c = context.palette;
+    final u = user;
+    final error = ctl.rowError?.id == u.id ? ctl.rowError!.key : null;
+    final seen = u.lastSignInAt == null
+        ? t.t('admin.users.never')
+        : t.t('admin.users.lastSignIn', {'date': adminDate(u.lastSignInAt!)});
+    return Padding(
+      key: Key('user-${u.id}'),
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              // 이메일은 늘 왼쪽→오른쪽 글자
+              Text(u.email, textDirection: TextDirection.ltr, style: TextStyle(fontWeight: FontWeight.w600, color: c.basalt)),
+              if (me)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(color: c.mist, borderRadius: BorderRadius.circular(6)),
+                  child: Text(t.t('admin.users.you'), style: TextStyle(fontSize: 12, color: c.stone)),
+                ),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(color: u.suspended ? c.tangerine : c.mist, borderRadius: BorderRadius.circular(99)),
+            child: Text(t.t(u.suspended ? 'admin.users.suspended' : 'admin.users.active'),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: u.suspended ? Colors.white : c.sea)),
+          ),
+        ]),
+        Text('${t.t('admin.users.joined', {'date': adminDate(u.createdAt)})} · $seen', style: TextStyle(fontSize: 13, color: c.stone)),
+        if (error != null) Text(t.t(error), style: TextStyle(fontSize: 13, color: c.tangerine)),
+        if (!me) ...[
+          const SizedBox(height: 8),
+          OutlinedButton(
+            onPressed: ctl.busy == u.id ? null : () => _toggle(context),
+            child: Text(t.t(u.suspended ? 'admin.users.unsuspend' : 'admin.users.suspend')),
+          ),
+        ],
+      ]),
     );
   }
 }

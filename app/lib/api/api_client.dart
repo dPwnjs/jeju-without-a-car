@@ -160,6 +160,17 @@ class ApiClient {
           as Map<String, dynamic>);
 
   /// AI 로 9개 언어 번역 → 번역해 저장한 언어 목록.
+  /// 사용자 목록(이메일 검색). 지우기는 없고 정지 · 해제만(docs/api.md).
+  Future<CursorPage<AdminUser>> adminUsers(String token, String q, String? cursor) async {
+    final j = await _get('/admin/users', query: listQuery(q, cursor), headers: _auth(token, null)) as Map<String, dynamic>;
+    return CursorPage([for (final u in j['items'] as List) AdminUser.fromJson(u as Map<String, dynamic>)], j['next_cursor'] as String?);
+  }
+
+  /// 자기 자신이면 서버가 400 cannot_suspend_self.
+  Future<AdminUser> setUserSuspended(String token, String id, bool suspended) async => AdminUser.fromJson(
+      await _post('/admin/users/${Uri.encodeComponent(id)}/${suspended ? 'suspend' : 'unsuspend'}', body: '{}', headers: _auth(token, null))
+          as Map<String, dynamic>);
+
   Future<List<String>> aiTranslate(String token, String id) async {
     final j = await _post('/admin/ai/translate/${Uri.encodeComponent(id)}', body: '{}', headers: _auth(token, null))
         as Map<String, dynamic>;
