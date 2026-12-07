@@ -8,12 +8,20 @@ import '../map_view.dart';
 class Nav {
   static void chooseFilter(BuildContext context, PlaceFilter f) {
     final scope = AppScope.of(context);
-    scope.places.setFilter(f);
+    final places = scope.places;
+    places.setFilter(f);
+    // 드라마는 고른 뒤에 그 촬영지로 옮김(고르기 전에는 섬 전체)
     scope.shell.focusMap(
-      f == PlaceFilter.all
+      f == PlaceFilter.all || (f == PlaceFilter.drama && places.dramaId == null)
           ? const FocusAll()
-          : FocusPlaces([for (final p in scope.places.places) if (matchesFilter(p, f)) p.id]),
+          : FocusPlaces([for (final p in places.places) if (places.matches(p)) p.id]),
     );
+  }
+
+  static void chooseDrama(BuildContext context, String id) {
+    final scope = AppScope.of(context);
+    scope.places.setDrama(id);
+    scope.shell.focusMap(FocusPlaces([for (final p in scope.places.places) if (scope.places.matches(p)) p.id]));
   }
 
   static void showOnMap(BuildContext context, String id) {

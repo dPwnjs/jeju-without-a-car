@@ -1,19 +1,12 @@
 import 'package:flutter/foundation.dart';
 
 import '../api/api_client.dart';
+import '../drama_filter.dart';
 import '../geo.dart';
 import '../models/place.dart';
 import 'safe_notifier.dart';
 
-/// 여행지 필터. web 의 Filter("all" | "jeju" | "seogwipo" | "drama") 와 같습니다.
-enum PlaceFilter { all, jeju, seogwipo, drama }
-
-bool matchesFilter(Place p, PlaceFilter f) => switch (f) {
-      PlaceFilter.all => true,
-      PlaceFilter.drama => p.drama,
-      PlaceFilter.jeju => p.area == 'jeju',
-      PlaceFilter.seogwipo => p.area == 'seogwipo',
-    };
+export '../drama_filter.dart' show PlaceFilter, matchesFilter, dramaBadge;
 
 enum LoadStatus { loading, error, ok }
 
@@ -35,6 +28,22 @@ class PlacesController extends ChangeNotifier with SafeNotifier {
   List<Place> places = const [];
   PlaceFilter filter = PlaceFilter.all;
   String? selectedId;
+
+  /// 드라마 목록(web useDramas). "드라마 촬영지"를 처음 누를 때 받고, 그 뒤 언어를 바꾸면 다시 받습니다. null 이면 아직 안 받음.
+  LoadStatus? dramasStatus;
+  List<Drama> dramas = const [];
+  String? _dramaId;
+  int _dramaRequest = 0;
+
+  /// 사용자가 고른 드라마(목록에 없어졌으면 null).
+  Drama? get drama => pickedDrama(dramas, _dramaId);
+  String? get dramaId => drama?.id;
+
+  /// 필터에 맞는지(고른 드라마 포함).
+  bool matches(Place p) => matchesFilter(p, filter, dramaId);
+
+  /// 고른 드라마의 촬영지(바다색 핀). 드라마 필터가 아니거나 고르지 않았으면 비어 있음.
+  Set<String> get dramaIds => filter == PlaceFilter.drama ? {for (final p in places) if (matches(p)) p.id} : const {};
 
   Place? get selected => _byId(selectedId);
   Place? _byId(String? id) {
@@ -59,6 +68,7 @@ class PlacesController extends ChangeNotifier with SafeNotifier {
       places = list;
       status = LoadStatus.ok;
       stale = false;
+      if (dramasStatus != null) loadDramas(); // 언어를 바꿨으면 드라마 제목도 그 언어로
     } on ApiException catch (e) {
       if (isDisposed || request != _request) return;
       if (hadPlaces) {
@@ -72,14 +82,38 @@ class PlacesController extends ChangeNotifier with SafeNotifier {
     notifyListeners();
   }
 
+  Future<void> loadDramas() async {
+    final request = ++_dramaRequest;
+    if (dramasStatus != LoadStatus.ok) {
+      dramasStatus = LoadStatus.loading; // 언어만 바꿀 때는 앞 언어 칩을 그대로 둠
+      notifyListeners();
+    }
+    try {
+      final list = await _api.dramas(lang: _lang());
+      if (isDisposed || request != _dramaRequest) return;
+      dramas = list;
+      dramasStatus = LoadStatus.ok;
+    } on ApiException {
+      if (isDisposed || request != _dramaRequest) return;
+      dramasStatus = LoadStatus.error;
+    }
+    notifyListeners();
+  }
+
   /// 필터에 맞는 곳. 내 위치를 알면 가까운 순.
   List<Place> shown(LatLng? me) {
-    final list = places.where((p) => matchesFilter(p, filter)).toList();
+    final list = places.where(matches).toList();
     return me == null ? list : sortByDistance(list, me);
   }
 
   void setFilter(PlaceFilter f) {
     filter = f;
+    notifyListeners();
+    if (f == PlaceFilter.drama && dramasStatus != LoadStatus.ok && dramasStatus != LoadStatus.loading) loadDramas();
+  }
+
+  void setDrama(String id) {
+    _dramaId = id;
     notifyListeners();
   }
 

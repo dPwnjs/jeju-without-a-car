@@ -39,7 +39,9 @@ class StopInfo extends LatLng {
 
 class Place extends LatLng {
   final String id, nameEn, nameKo, say, area, district, story;
-  final bool drama;
+  final bool drama; // 옛 칸. 새 화면은 dramas 를 씀
+  /// 이 여행지가 촬영지인 드라마 id 들. 드라마 여러 개 이전 서버에는 없어서 빈 목록.
+  final List<String> dramas;
   final StopInfo stop;
 
   const Place({
@@ -52,6 +54,7 @@ class Place extends LatLng {
     required double lat,
     required double lng,
     required this.drama,
+    this.dramas = const [],
     required this.story,
     required this.stop,
   }) : super(lat, lng);
@@ -66,8 +69,23 @@ class Place extends LatLng {
         lat: _d(j['lat']),
         lng: _d(j['lng']),
         drama: j['drama'] == true,
+        dramas: [for (final d in (j['dramas'] as List?) ?? const []) d as String],
         story: (j['story'] ?? '') as String,
         stop: StopInfo.fromJson(j['stop'] as Map<String, dynamic>),
+      );
+}
+
+/// 촬영지가 있는 드라마(GET /dramas). [title] 은 고른 언어.
+class Drama {
+  final String id, title, titleKo;
+  final int places;
+  const Drama({required this.id, required this.title, required this.titleKo, required this.places});
+
+  factory Drama.fromJson(Map<String, dynamic> j) => Drama(
+        id: j['id'] as String,
+        title: j['title'] as String,
+        titleKo: (j['title_ko'] ?? '') as String,
+        places: (j['places'] as num?)?.round() ?? 0,
       );
 }
 

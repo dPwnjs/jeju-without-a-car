@@ -1,6 +1,7 @@
 // 제주 지도. OpenStreetMap 자료를 OpenFreeMap 이 무료로 내주는 벡터 지도(positron, 어두운 화면은 dark)를
 // MapLibre 로 그립니다. (web components/JejuMap.tsx) 끌기 · 확대는 지도 엔진이 하고, 카메라 계산은 map_camera.dart,
 // 글자 언어는 map_labels.dart(둘 다 테스트 있음). 지도 엔진은 AppScope 로 주입해서 테스트에서는 가짜를 씁니다.
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
@@ -18,6 +19,7 @@ class JejuMap extends StatefulWidget {
     super.key,
     required this.places,
     required this.shownIds,
+    this.dramaIds = const {},
     required this.selectedId,
     required this.onSelect,
     required this.me,
@@ -28,6 +30,7 @@ class JejuMap extends StatefulWidget {
 
   final List<Place> places;
   final Set<String> shownIds; // 필터에 맞는 곳 (나머지는 흐리게)
+  final Set<String> dramaIds; // 고른 드라마의 촬영지(바다색 핀). 드라마를 고르지 않으면 비어 있음
   final String? selectedId;
   final ValueChanged<String> onSelect;
   final LatLng? me;
@@ -60,7 +63,7 @@ class _JejuMapState extends State<JejuMap> {
     return MapLayers(
       pins: [
         for (final p in w.places)
-          MapPin(id: p.id, name: p.nameEn, at: p, dim: !w.shownIds.contains(p.id), sel: p.id == w.selectedId, drama: p.drama),
+          MapPin(id: p.id, name: p.nameEn, at: p, dim: !w.shownIds.contains(p.id), sel: p.id == w.selectedId, drama: w.dramaIds.contains(p.id)),
       ],
       walk: selected != null && selected.stop.walkM != null ? (selected.stop, selected) : null,
       stops: [?selected?.stop, ?w.myStop],
@@ -85,6 +88,7 @@ class _JejuMapState extends State<JejuMap> {
     final w = widget;
     if (w.places != old.places ||
         w.shownIds != old.shownIds ||
+        !setEquals(w.dramaIds, old.dramaIds) ||
         w.selectedId != old.selectedId ||
         w.me != old.me ||
         w.myStop != old.myStop) {

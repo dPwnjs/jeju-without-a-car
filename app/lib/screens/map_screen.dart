@@ -11,6 +11,7 @@ import '../links.dart';
 import '../map_view.dart';
 import '../models/place.dart';
 import '../theme.dart';
+import '../widgets/drama_chips.dart';
 import '../widgets/filter_chips.dart';
 import '../widgets/jeju_map.dart';
 import '../widgets/live_buses.dart';
@@ -96,7 +97,7 @@ class _MapScreenState extends State<MapScreen> {
     final c = context.palette;
     final tr = context.tr;
     final me = loc.me;
-    final shownIds = {for (final p in places.places) if (matchesFilter(p, places.filter)) p.id};
+    final shownIds = {for (final p in places.places) if (places.matches(p)) p.id};
     final selected = places.selected;
     final status = locationStatusText(loc, places.places, tr);
     return [
@@ -106,11 +107,16 @@ class _MapScreenState extends State<MapScreen> {
       Text(tr.t('map.help'), style: TextStyle(color: c.stone, fontSize: 16)),
       const SizedBox(height: 14),
       FilterChips(value: places.filter, onChanged: (f) => Nav.chooseFilter(context, f)),
+      if (places.filter == PlaceFilter.drama) ...[
+        const SizedBox(height: 12),
+        DramaChips(places: places, onPick: (id) => Nav.chooseDrama(context, id)),
+      ],
       const SizedBox(height: 14),
       JejuMap(
         key: _mapKey,
         places: places.places,
         shownIds: shownIds,
+        dramaIds: places.dramaIds,
         selectedId: places.selectedId,
         onSelect: places.select,
         me: loc.status == LocationStatus.found && loc.onIsland ? me : null,
@@ -119,7 +125,7 @@ class _MapScreenState extends State<MapScreen> {
         focusN: shell.focusN,
       ),
       const SizedBox(height: 10),
-      const _Legend(),
+      _Legend(drama: places.filter == PlaceFilter.drama ? places.drama?.title : null),
       const SizedBox(height: 12),
       Align(
         alignment: AlignmentDirectional.centerStart,
@@ -201,7 +207,8 @@ class _Hero extends StatelessWidget {
 }
 
 class _Legend extends StatelessWidget {
-  const _Legend();
+  const _Legend({required this.drama});
+  final String? drama; // 고른 드라마 제목. 없으면 드라마 줄을 그리지 않음
 
   @override
   Widget build(BuildContext context) {
@@ -218,7 +225,7 @@ class _Legend extends StatelessWidget {
       runSpacing: 4,
       children: [
         item(dot(c.tangerine), tr.t('legend.place')),
-        item(dot(c.sea), tr.t('legend.drama', {'drama': tr.t('drama.title')})),
+        if (drama != null) item(dot(c.sea), tr.t('legend.drama', {'drama': drama!})),
         item(dot(c.me), tr.t('legend.you')),
         item(
           Container(

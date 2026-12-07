@@ -18,6 +18,7 @@ Map<String, dynamic> placeJson({
   double lat = 33.2448,
   double lng = 126.5719,
   bool drama = false,
+  List<String> dramas = const [],
   int? walkM = 138,
   String? note,
 }) =>
@@ -31,6 +32,7 @@ Map<String, dynamic> placeJson({
       'lat': lat,
       'lng': lng,
       'drama': drama,
+      'dramas': dramas,
       'story': 'One of the few waterfalls in Asia that drops straight into the sea.',
       'stop': {
         'ids': ['406001505', '406001506'],
@@ -45,8 +47,10 @@ Map<String, dynamic> placeJson({
     };
 
 /// 제주시 1곳(드라마) + 서귀포 2곳.
+const tangerines = 'when-life-gives-you-tangerines';
+
 List<Map<String, dynamic>> threePlaces() => [
-      placeJson(id: 'dongmun-market', nameEn: 'Dongmun Market', nameKo: '동문재래시장', area: 'jeju', lat: 33.5115, lng: 126.5262, drama: true),
+      placeJson(id: 'dongmun-market', nameEn: 'Dongmun Market', nameKo: '동문재래시장', area: 'jeju', lat: 33.5115, lng: 126.5262, drama: true, dramas: [tangerines]),
       placeJson(),
       placeJson(id: 'udo', nameEn: 'Udo Island', nameKo: '우도', lat: 33.5, lng: 126.95, walkM: null, note: 'Take the ferry from Seongsan Port.'),
     ];
@@ -142,6 +146,11 @@ class FakeServer {
     if (chat != null) return http.Response.bytes(utf8.encode(jsonEncode(chat)), 200, headers: {'content-type': 'application/json'});
     final body = switch (req.url.path) {
       '/places' => {'items': placesByLang[req.url.queryParameters['lang']] ?? places ?? threePlaces()},
+      '/dramas' => {
+          'items': [
+            {'id': tangerines, 'title': req.url.queryParameters['lang'] == 'ko' ? '폭싹 속았수다' : 'When Life Gives You Tangerines', 'title_ko': '폭싹 속았수다', 'places': 1},
+          ],
+        },
       '/stops/nearest' => nearest ?? nearStopJson(),
       '/arrivals' => arrivals ?? arrivalsJson(),
       _ => null,

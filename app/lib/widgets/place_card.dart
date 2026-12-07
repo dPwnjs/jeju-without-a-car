@@ -12,8 +12,18 @@ import 'say.dart';
 /// 여행지 카드: 영어 이름(크게) · 한국어 이름과 읽는 법 · 이야기 · 내릴 정류장 · 실시간 버스 · 지도 앱으로 넘기기.
 /// (web components/PlaceCard.tsx)
 class PlaceCard extends StatefulWidget {
-  const PlaceCard({super.key, required this.place, required this.distanceKm, required this.onShowOnMap, this.flash = false});
+  const PlaceCard({
+    super.key,
+    required this.place,
+    required this.distanceKm,
+    required this.onShowOnMap,
+    this.flash = false,
+    this.dramaTitle,
+  });
   final Place place;
+
+  /// 사용자가 고른 드라마의 촬영지일 때만 그 드라마 제목(drama_filter.dart dramaBadge).
+  final String? dramaTitle;
   final double? distanceKm;
   final VoidCallback onShowOnMap;
   final bool flash; // 지도에서 "Read about it" 으로 왔을 때 잠깐 테두리를 칠합니다
@@ -90,7 +100,7 @@ class _PlaceCardState extends State<PlaceCard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (p.drama)
+                if (widget.dramaTitle case final title?)
                   Container(
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
@@ -100,7 +110,11 @@ class _PlaceCardState extends State<PlaceCard> {
                       children: [
                         Icon(Icons.live_tv, size: 15, color: c.sea),
                         const SizedBox(width: 6),
-                        Flexible(child: Text(tr.t('drama.title'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.sea))),
+                        Flexible(
+                          child: Text(title,
+                              textDirection: autoDirection(title),
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.sea)),
+                        ),
                       ],
                     ),
                   ),

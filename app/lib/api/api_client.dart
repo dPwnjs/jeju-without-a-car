@@ -43,6 +43,12 @@ class ApiClient {
   }
 
   /// 가장 가까운 정류장. 제주 밖이면 404 → ApiException.
+  /// 촬영지가 있는 드라마. 제목은 [lang] 언어(docs/api.md "Drama").
+  Future<List<Drama>> dramas({String lang = 'en'}) async {
+    final json = await _get('/dramas', query: {'lang': lang}) as Map<String, dynamic>;
+    return [for (final d in json['items'] as List) Drama.fromJson(d as Map<String, dynamic>)];
+  }
+
   Future<NearStop> nearestStop(double lat, double lng, {String lang = 'en'}) async => NearStop.fromJson(
       await _get('/stops/nearest', query: {'lat': lat.toStringAsFixed(5), 'lng': lng.toStringAsFixed(5), 'lang': lang})
           as Map<String, dynamic>);

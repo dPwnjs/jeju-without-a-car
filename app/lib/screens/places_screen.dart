@@ -6,6 +6,7 @@ import '../format.dart';
 import '../geo.dart';
 import '../i18n_scope.dart';
 import '../theme.dart';
+import '../widgets/drama_chips.dart';
 import '../widgets/filter_chips.dart';
 import '../widgets/place_card.dart';
 import '../widgets/state_views.dart';
@@ -50,6 +51,10 @@ class PlacesScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 14),
                         FilterChips(value: places.filter, onChanged: (f) => Nav.chooseFilter(context, f)),
+                        if (places.filter == PlaceFilter.drama) ...[
+                          const SizedBox(height: 12),
+                          DramaChips(places: places, onPick: (id) => Nav.chooseDrama(context, id)),
+                        ],
                       ],
                     ),
                   );
@@ -60,6 +65,7 @@ class PlacesScreen extends StatelessWidget {
                   key: ValueKey(p.id),
                   place: p,
                   distanceKm: me == null ? null : km(me, p),
+                  dramaTitle: dramaBadge(p, places.filter, places.drama),
                   onShowOnMap: () => Nav.showOnMap(context, p.id),
                 );
               },

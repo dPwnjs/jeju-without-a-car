@@ -20,7 +20,14 @@ void main() {
 
     c.setFilter(PlaceFilter.seogwipo);
     expect(c.shown(null).map((p) => p.id), ['jeongbang-falls', 'udo']);
+    // 드라마 촬영지: 드라마를 고르기 전에는 아무것도 안 보임(무분별하게 다 보여 주지 않음)
     c.setFilter(PlaceFilter.drama);
+    expect(c.shown(null), isEmpty);
+    await pumpEventQueue();
+    expect(c.dramasStatus, LoadStatus.ok);
+    expect(c.dramas.map((d) => d.id), [tangerines]);
+    c.setDrama(tangerines);
+    expect(c.drama?.title, 'When Life Gives You Tangerines');
     expect(c.shown(null).map((p) => p.id), ['dongmun-market']);
 
     // 우도 근처에 있으면 우도가 먼저
