@@ -1,4 +1,4 @@
-// web lib/admin.test.ts 와 같은 경우(폼 검사 · 보낼 값 · 목록 거르기 · 더 보기 · 오류 문구). 드라마 폼은 C 단위에서.
+// web lib/admin.test.ts 와 같은 경우(폼 검사 · 보낼 값 · 드라마 폼 · 목록 거르기 · 더 보기 · 오류 문구).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_without_a_car/admin.dart';
 import 'package:jeju_without_a_car/api/api_client.dart';
@@ -54,6 +54,19 @@ void main() {
       expect(changedFields(spot, SpotForm.fromSpot(spot).withDramas(['b', 'a'])), isEmpty);
       expect(changedFields(spot, SpotForm.fromSpot(spot).withDramas(toggleId(['a', 'b'], 'a'))), {'dramas': ['b']});
       expect(toggleId(['b'], 'c'), ['b', 'c']);
+    });
+  });
+
+  group('드라마 폼 (서버 check_drama 와 같은 규칙)', () {
+    const d = AdminDrama(id: 'our-blues', titleEn: 'Our Blues', titleKo: '우리들의 블루스', hidden: false, places: 0);
+    test('빈 제목 · 너무 긴 제목 · 잘못된 id', () {
+      expect(checkDrama({}), {'title_en': 'required', 'title_ko': 'required'});
+      expect(checkDrama({'id': 'Bad', 'title_en': 'x', 'title_ko': '가' * 41}), {'title_ko': 'too_long', 'id': 'invalid'});
+    });
+    test('추가는 빈 id 를 빼고, 수정은 바뀐 제목만', () {
+      expect(dramaInput({'id': '', 'title_en': ' Our Blues ', 'title_ko': '우리들의 블루스'}), {'title_en': 'Our Blues', 'title_ko': '우리들의 블루스'});
+      expect(dramaInput({'id': 'our-blues', 'title_en': 'Our Blues!', 'title_ko': '우리들의 블루스'}, d), {'title_en': 'Our Blues!'});
+      expect(dramaFormFrom(d), {'id': 'our-blues', 'title_en': 'Our Blues', 'title_ko': '우리들의 블루스'});
     });
   });
 

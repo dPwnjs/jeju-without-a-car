@@ -10,6 +10,7 @@ import '../models/place.dart';
 import '../theme.dart';
 import '../widgets/chat_login.dart';
 import '../widgets/state_views.dart';
+import 'admin_drama_form_screen.dart';
 import 'admin_spot_form_screen.dart';
 
 class AdminScreen extends StatelessWidget {
@@ -54,12 +55,20 @@ class AdminScreen extends StatelessWidget {
   }
 }
 
-class _AdminBody extends StatelessWidget {
+class _AdminBody extends StatefulWidget {
   const _AdminBody({required this.email});
   final String email;
 
   @override
+  State<_AdminBody> createState() => _AdminBodyState();
+}
+
+class _AdminBodyState extends State<_AdminBody> {
+  int _tab = 0;
+
+  @override
   Widget build(BuildContext context) {
+    final email = widget.email;
     final t = context.tr;
     final c = context.palette;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -71,8 +80,29 @@ class _AdminBody extends StatelessWidget {
           TextButton(onPressed: AppScope.of(context).auth.signOut, child: Text(t.t('admin.signOut'))),
         ]),
       ),
-      // 탭(드라마 · 사용자 · AI)은 다음 단위에서 더합니다.
-      const Expanded(child: AdminSpotsView()),
+      // 탭(web 과 같은 이름). 사용자 · AI 탭은 다음 단위에서 더합니다.
+      // IndexedStack: 탭을 오가도 검색어 · 거르기 · 불러온 목록이 남게(web 은 숨김으로 둠)
+      Container(
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+        padding: const EdgeInsetsDirectional.only(start: 8),
+        child: Row(children: [
+          for (final (i, key) in ['admin.tabs.spots', 'admin.tabs.dramas'].indexed)
+            InkWell(
+              key: Key('admin-tab-$i'),
+              onTap: () => setState(() => _tab = i),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 44),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  border: Border(bottom: BorderSide(color: _tab == i ? c.tangerine : Colors.transparent, width: 3)),
+                ),
+                child: Text(t.t(key), style: TextStyle(fontWeight: FontWeight.w600, color: _tab == i ? c.basalt : c.stone)),
+              ),
+            ),
+        ]),
+      ),
+      Expanded(child: IndexedStack(index: _tab, children: const [AdminSpotsView(), AdminDramasView()])),
     ]);
   }
 }
@@ -118,89 +148,120 @@ class _AdminSpotsViewState extends State<AdminSpotsView> {
   Widget build(BuildContext context) {
     final ctl = _ctl!;
     final t = context.tr;
-    final c = context.palette;
     return ListenableBuilder(
       listenable: ctl,
-      builder: (context, _) {
-        final list = ctl.list;
-        return ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: FilledButton(onPressed: () => openSpotForm(context, ctl), child: Text('+ ${t.t('admin.spots.add')}')),
+      builder: (context, _) => AdminListSection<AdminSpot>(
+        list: ctl.list,
+        query: _q,
+        addLabel: t.t('admin.spots.add'),
+        onAdd: () => openSpotForm(context, ctl),
+        searchHint: t.t('admin.search.spots'),
+        filters: [
+          _Filter<HiddenChoice>(
+            label: t.t('admin.filter.status'),
+            value: ctl.shown,
+            options: {
+              HiddenChoice.all: t.t('admin.filter.all'),
+              HiddenChoice.visible: t.t('admin.spots.visible'),
+              HiddenChoice.hidden: t.t('admin.spots.hidden'),
+            },
+            onChanged: ctl.setShown,
+          ),
+          _Filter<String>(
+            label: t.t('admin.filter.area'),
+            value: ctl.area,
+            options: {'all': t.t('admin.filter.all'), 'jeju': t.t('area.jeju'), 'seogwipo': t.t('area.seogwipo')},
+            onChanged: ctl.setArea,
+          ),
+        ],
+        row: (s) => _SpotRow(spot: s, ctl: ctl),
+      ),
+    );
+  }
+}
+
+/// 커서 목록 화면 한 벌(web AdminList): 추가 단추 · 검색 · 거르기 · 불러오는 중/오류/결과 없음 · 줄들 · 더 보기.
+class AdminListSection<T> extends StatelessWidget {
+  const AdminListSection({
+    super.key,
+    required this.list,
+    required this.query,
+    required this.addLabel,
+    required this.onAdd,
+    required this.searchHint,
+    required this.filters,
+    required this.row,
+  });
+  final CursorListController<T> list;
+  final TextEditingController query;
+  final String addLabel, searchHint;
+  final VoidCallback onAdd;
+  final List<Widget> filters;
+  final Widget Function(T) row;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tr;
+    final c = context.palette;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FilledButton(onPressed: onAdd, child: Text('+ $addLabel')),
+        ),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: TextField(
+              key: const Key('admin-search'),
+              controller: query,
+              maxLength: 100,
+              textInputAction: TextInputAction.search,
+              onSubmitted: list.search,
+              decoration: InputDecoration(hintText: searchHint, counterText: '', isDense: true, border: const OutlineInputBorder()),
             ),
-            const SizedBox(height: 12),
-            Row(children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('admin-search'),
-                  controller: _q,
-                  maxLength: 100,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: list.search,
-                  decoration: InputDecoration(hintText: t.t('admin.search.spots'), counterText: '', isDense: true, border: const OutlineInputBorder()),
-                ),
-              ),
-              const SizedBox(width: 8),
-              FilledButton(onPressed: () => list.search(_q.text), child: Text(t.t('admin.search'))),
+          ),
+          const SizedBox(width: 8),
+          FilledButton(onPressed: () => list.search(query.text), child: Text(t.t('admin.search'))),
+        ]),
+        const SizedBox(height: 8),
+        Wrap(spacing: 16, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: filters),
+        const SizedBox(height: 8),
+        if (list.status == ListStatus.loading) const LoadingView(),
+        if (list.status == ListStatus.error) ErrorView(message: t.t(list.errorKey ?? 'admin.error.failed'), onRetry: list.reload),
+        if (list.status == ListStatus.ready && list.items.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 40),
+            child: Text(t.t('admin.empty'), textAlign: TextAlign.center, style: TextStyle(color: c.stone)),
+          ),
+        if (list.status == ListStatus.ready && list.items.isNotEmpty) ...[
+          DecoratedBox(
+            decoration: BoxDecoration(color: c.paper, border: Border.all(color: c.line), borderRadius: BorderRadius.circular(16)),
+            child: Column(children: [
+              for (final (i, item) in list.items.indexed) ...[
+                if (i > 0) Divider(height: 1, color: c.line),
+                row(item),
+              ],
             ]),
-            const SizedBox(height: 8),
-            Wrap(spacing: 16, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              _Filter<HiddenChoice>(
-                label: t.t('admin.filter.status'),
-                value: ctl.shown,
-                options: {
-                  HiddenChoice.all: t.t('admin.filter.all'),
-                  HiddenChoice.visible: t.t('admin.spots.visible'),
-                  HiddenChoice.hidden: t.t('admin.spots.hidden'),
-                },
-                onChanged: ctl.setShown,
-              ),
-              _Filter<String>(
-                label: t.t('admin.filter.area'),
-                value: ctl.area,
-                options: {'all': t.t('admin.filter.all'), 'jeju': t.t('area.jeju'), 'seogwipo': t.t('area.seogwipo')},
-                onChanged: ctl.setArea,
-              ),
-            ]),
-            const SizedBox(height: 8),
-            if (list.status == ListStatus.loading) const LoadingView(),
-            if (list.status == ListStatus.error) ErrorView(message: t.t(list.errorKey ?? 'admin.error.failed'), onRetry: list.reload),
-            if (list.status == ListStatus.ready && list.items.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 40),
-                child: Text(t.t('admin.empty'), textAlign: TextAlign.center, style: TextStyle(color: c.stone)),
-              ),
-            if (list.status == ListStatus.ready && list.items.isNotEmpty) ...[
-              DecoratedBox(
-                decoration: BoxDecoration(color: c.paper, border: Border.all(color: c.line), borderRadius: BorderRadius.circular(16)),
-                child: Column(children: [
-                  for (final (i, s) in list.items.indexed) ...[
-                    if (i > 0) Divider(height: 1, color: c.line),
-                    _SpotRow(spot: s, ctl: ctl),
-                  ],
-                ]),
-              ),
-              if (list.moreStatus == MoreStatus.error)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(t.t(list.errorKey ?? 'admin.error.failed'), textAlign: TextAlign.center, style: TextStyle(color: c.tangerine)),
+          ),
+          if (list.moreStatus == MoreStatus.error)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(t.t(list.errorKey ?? 'admin.error.failed'), textAlign: TextAlign.center, style: TextStyle(color: c.tangerine)),
+            ),
+          if (list.hasMore)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Center(
+                child: OutlinedButton(
+                  onPressed: list.moreStatus == MoreStatus.loading ? null : list.loadMore,
+                  child: Text(t.t(list.moreStatus == MoreStatus.loading ? 'admin.loadingMore' : 'admin.more')),
                 ),
-              if (list.hasMore)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Center(
-                    child: OutlinedButton(
-                      onPressed: list.moreStatus == MoreStatus.loading ? null : list.loadMore,
-                      child: Text(t.t(list.moreStatus == MoreStatus.loading ? 'admin.loadingMore' : 'admin.more')),
-                    ),
-                  ),
-                ),
-            ],
-          ],
-        );
-      },
+              ),
+            ),
+        ],
+      ],
     );
   }
 }
@@ -275,6 +336,122 @@ class _SpotRow extends StatelessWidget {
             OutlinedButton(
               onPressed: ctl.busy == spot.id ? null : () => ctl.toggleHidden(spot),
               child: Text(t.t(spot.hidden ? 'admin.spots.show' : 'admin.spots.hide')),
+            ),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+/// 드라마 폼을 열고, 저장하면 그 줄만 바꿔 끼우거나(수정) 맨 앞에 넣음(추가).
+Future<void> openDramaForm(BuildContext context, AdminDramasController ctl, [AdminDrama? drama]) async {
+  final saved = await Navigator.of(context).push<AdminDrama>(MaterialPageRoute(builder: (_) => AdminDramaFormScreen(drama: drama)));
+  if (saved == null) return;
+  if (drama == null) {
+    ctl.list.prepend(saved);
+  } else {
+    ctl.list.replace(saved);
+  }
+}
+
+/// 드라마 탭: 추가 · 수정 · 검색 · 상태 거르기 · 숨김/다시 보이기. 촬영지 연결은 여행지 폼에서 합니다(여행지마다 여러 개).
+class AdminDramasView extends StatefulWidget {
+  const AdminDramasView({super.key});
+
+  @override
+  State<AdminDramasView> createState() => _AdminDramasViewState();
+}
+
+class _AdminDramasViewState extends State<AdminDramasView> {
+  AdminDramasController? _ctl;
+  final _q = TextEditingController();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scope = AppScope.of(context);
+    _ctl ??= AdminDramasController(scope.api, scope.auth.getToken);
+  }
+
+  @override
+  void dispose() {
+    _ctl?.dispose();
+    _q.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctl = _ctl!;
+    final t = context.tr;
+    return ListenableBuilder(
+      listenable: ctl,
+      builder: (context, _) => AdminListSection<AdminDrama>(
+        list: ctl.list,
+        query: _q,
+        addLabel: t.t('admin.dramas.add'),
+        onAdd: () => openDramaForm(context, ctl),
+        searchHint: t.t('admin.search.dramas'),
+        filters: [
+          _Filter<HiddenChoice>(
+            label: t.t('admin.filter.status'),
+            value: ctl.shown,
+            options: {
+              HiddenChoice.all: t.t('admin.filter.all'),
+              HiddenChoice.visible: t.t('admin.spots.visible'),
+              HiddenChoice.hidden: t.t('admin.spots.hidden'),
+            },
+            onChanged: ctl.setShown,
+          ),
+        ],
+        row: (d) => _DramaRow(drama: d, ctl: ctl),
+      ),
+    );
+  }
+}
+
+class _DramaRow extends StatelessWidget {
+  const _DramaRow({required this.drama, required this.ctl});
+  final AdminDrama drama;
+  final AdminDramasController ctl;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tr;
+    final c = context.palette;
+    final d = drama;
+    final error = ctl.rowError?.id == d.id ? ctl.rowError!.key : null;
+    return Opacity(
+      opacity: d.hidden ? 0.7 : 1,
+      child: Padding(
+        key: Key('drama-${d.id}'),
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Text.rich(TextSpan(children: [
+                TextSpan(text: d.titleEn, style: TextStyle(fontWeight: FontWeight.w600, color: c.basalt)),
+                const TextSpan(text: ' '),
+                TextSpan(text: d.titleKo, locale: const Locale('ko'), style: TextStyle(color: c.stone)),
+              ])),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(color: d.hidden ? c.basalt : c.mist, borderRadius: BorderRadius.circular(99)),
+              child: Text(t.t(d.hidden ? 'admin.spots.hidden' : 'admin.spots.visible'),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: d.hidden ? c.mist : c.sea)),
+            ),
+          ]),
+          Text('${d.id} · ${t.t('admin.dramas.places', {'n': '${d.places}'})}', style: TextStyle(fontSize: 13, color: c.stone)),
+          if (error != null) Text(t.t(error), style: TextStyle(fontSize: 13, color: c.tangerine)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            OutlinedButton(onPressed: () => openDramaForm(context, ctl, d), child: Text(t.t('admin.spots.edit'))),
+            OutlinedButton(
+              onPressed: ctl.busy == d.id ? null : () => ctl.toggleHidden(d),
+              child: Text(t.t(d.hidden ? 'admin.spots.show' : 'admin.spots.hide')),
             ),
           ]),
         ]),

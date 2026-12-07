@@ -675,4 +675,77 @@ void main() {
     expect(patch.url.path, '/admin/spots/jeongbang-falls');
     expect(jsonDecode(patch.body), {'story': 'New story.'});
   });
+
+  // ── 관리자 C: 드라마 탭(web AdminDramas) ──
+  testWidgets('관리자 드라마 탭: 목록 · 거르기 · 숨기기 · 추가(같은 id 안내) · 수정은 바뀐 제목만 · 탭을 오가도 여행지 검색이 남음', (tester) async {
+    final server = FakeServer()..admin = true;
+    await openAdmin(tester, server);
+    // 여행지 탭에서 검색해 두고 드라마 탭으로
+    await tester.enterText(find.byKey(const Key('admin-search')), '정방');
+    await tester.tap(find.widgetWithText(FilledButton, 'Search'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('admin-tab-1')));
+    await tester.pumpAndSettle();
+    final ours = find.byKey(const Key('drama-our-blues'));
+    expect(find.byKey(const Key('drama-$tangerines')), findsOneWidget);
+    expect(find.descendant(of: ours, matching: find.text('Hidden')), findsOneWidget);
+    expect(find.text('$tangerines · Filming spots: 1'), findsOneWidget);
+
+    await tester.tap(find.descendant(of: ours, matching: find.text('Show again')));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: ours, matching: find.text('Visible')), findsOneWidget);
+    expect(server.calls.last.path, '/admin/dramas/our-blues/show');
+
+    // 숨긴 것만 → 없음 → 전체로
+    await tester.tap(find.text('All').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hidden').last);
+    await tester.pumpAndSettle();
+    expect(server.calls.last.queryParameters['hidden'], 'true');
+    expect(find.text('Nothing found.'), findsOneWidget);
+    await tester.tap(find.text('Hidden').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All').last);
+    await tester.pumpAndSettle();
+
+    // 추가: 빈 칸 → 같은 id → 새 id 로 저장 → 맨 앞
+    await tester.tap(find.text('+ Add a drama'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Please fill this in.'), findsNWidgets(2));
+    await tester.enterText(find.byKey(const Key('drama-form-title_en')), 'Our Blues');
+    await tester.enterText(find.byKey(const Key('drama-form-title_ko')), '우리들의 블루스');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('A place with this ID already exists. Please change the ID.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('drama-form-id')), 'the-remarried-empress');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('drama-the-remarried-empress')), findsOneWidget);
+    expect(tester.getTopLeft(find.byKey(const Key('drama-the-remarried-empress'))).dy,
+        lessThan(tester.getTopLeft(find.byKey(const Key('drama-$tangerines'))).dy));
+
+    // 수정: id 잠김, 서버 칸 오류, 바뀐 제목만 PATCH
+    await tester.tap(find.descendant(of: find.byKey(const Key('drama-$tangerines')), matching: find.text('Edit')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byKey(const Key('drama-form-id'))).enabled, isFalse);
+    await tester.enterText(find.byKey(const Key('drama-form-title_ko')), 'server-bad');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('This is too long.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('drama-form-title_ko')), '폭싹 속았수다!');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final patch = server.requests.lastWhere((r) => r.method == 'PATCH');
+    expect(patch.url.path, '/admin/dramas/$tangerines');
+    expect(jsonDecode(patch.body), {'title_ko': '폭싹 속았수다!'});
+    expect(find.textContaining('폭싹 속았수다!'), findsOneWidget);
+
+    // 여행지 탭으로 돌아가면 검색 결과가 그대로
+    await tester.tap(find.byKey(const Key('admin-tab-0')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('spot-jeongbang-falls')), findsOneWidget);
+    expect(find.byKey(const Key('spot-udo')), findsNothing);
+  });
 }

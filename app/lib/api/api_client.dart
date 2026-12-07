@@ -139,11 +139,25 @@ class ApiClient {
       await _send('PATCH', '/admin/spots/${Uri.encodeComponent(id)}', body: jsonEncode(input), headers: _auth(token, null))
           as Map<String, dynamic>);
 
-  /// 숨긴 것까지 모든 드라마를 20개씩(폼의 "촬영지인 드라마" 체크칸용).
-  Future<CursorPage<AdminDrama>> adminDramas(String token, String q, String? cursor) async {
-    final j = await _get('/admin/dramas', query: listQuery(q, cursor), headers: _auth(token, null)) as Map<String, dynamic>;
+  /// 숨긴 것까지 모든 드라마를 20개씩(드라마 탭 · 여행지 폼의 체크칸). [hidden] 이 null 이면 거르지 않음.
+  Future<CursorPage<AdminDrama>> adminDramas(String token, String q, String? cursor, {bool? hidden}) async {
+    final j = await _get('/admin/dramas', query: listQuery(q, cursor, hidden: hidden), headers: _auth(token, null)) as Map<String, dynamic>;
     return CursorPage([for (final d in j['items'] as List) AdminDrama.fromJson(d as Map<String, dynamic>)], j['next_cursor'] as String?);
   }
+
+  /// 드라마 추가 → 201. 같은 id 는 detail id_taken.
+  Future<AdminDrama> createDrama(String token, Map<String, Object?> input) async =>
+      AdminDrama.fromJson(await _send('POST', '/admin/dramas', body: jsonEncode(input), headers: _auth(token, null)) as Map<String, dynamic>);
+
+  /// 드라마 수정: 보낸 칸만.
+  Future<AdminDrama> updateDrama(String token, String id, Map<String, Object?> input) async => AdminDrama.fromJson(
+      await _send('PATCH', '/admin/dramas/${Uri.encodeComponent(id)}', body: jsonEncode(input), headers: _auth(token, null))
+          as Map<String, dynamic>);
+
+  /// 드라마 숨김 · 다시 보이기 → 바뀐 드라마.
+  Future<AdminDrama> setDramaHidden(String token, String id, bool hidden) async => AdminDrama.fromJson(
+      await _post('/admin/dramas/${Uri.encodeComponent(id)}/${hidden ? 'hide' : 'show'}', body: '{}', headers: _auth(token, null))
+          as Map<String, dynamic>);
 
   /// AI 로 9개 언어 번역 → 번역해 저장한 언어 목록.
   Future<List<String>> aiTranslate(String token, String id) async {

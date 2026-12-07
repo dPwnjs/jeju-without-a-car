@@ -334,3 +334,100 @@ class SpotFormController extends ChangeNotifier with SafeNotifier {
     return saved;
   }
 }
+
+/// 드라마 탭(web AdminDramas): 상태 거르기 · 숨김/다시 보이기. 지우지 않습니다(숨기면 손님 화면에서만 빠지고 여행지 연결은 남음).
+class AdminDramasController extends ChangeNotifier with SafeNotifier {
+  AdminDramasController(this._api, this._getToken) {
+    list = CursorListController<AdminDrama>(getToken: _getToken, fetch: _fetchFor(), idOf: (d) => d.id);
+    list.addListener(notifyListeners);
+  }
+
+  final ApiClient _api;
+  final Future<String?> Function() _getToken;
+  late final CursorListController<AdminDrama> list;
+
+  HiddenChoice shown = HiddenChoice.all;
+  String? busy;
+  ({String id, String key})? rowError;
+
+  PageFetch<AdminDrama> _fetchFor() {
+    final hidden = hiddenFrom(shown);
+    return (token, q, cursor) => _api.adminDramas(token, q, cursor, hidden: hidden);
+  }
+
+  void setShown(HiddenChoice v) {
+    shown = v;
+    list.setFetch(_fetchFor());
+  }
+
+  Future<void> toggleHidden(AdminDrama d) async {
+    busy = d.id;
+    rowError = null;
+    notifyListeners();
+    try {
+      list.replace(await _api.setDramaHidden(await _getToken() ?? '', d.id, !d.hidden));
+    } catch (e) {
+      rowError = (id: d.id, key: adminErrorKey(e));
+    }
+    busy = null;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    list.removeListener(notifyListeners);
+    list.dispose();
+    super.dispose();
+  }
+}
+
+/// 드라마 추가 · 수정 폼(web DramaEditor). 규칙은 SpotFormController 와 같음.
+class DramaFormController extends ChangeNotifier with SafeNotifier {
+  DramaFormController(this._api, this._getToken, {this.drama}) : form = drama == null ? {} : dramaFormFrom(drama);
+
+  final ApiClient _api;
+  final Future<String?> Function() _getToken;
+  final AdminDrama? drama; // null 이면 추가
+
+  final Map<String, String> form;
+  Map<String, String> errors = {};
+  String? formErrorKey;
+  bool saving = false;
+
+  void setText(String k, String v) => form[k] = v;
+
+  /// 저장한 드라마. 수정인데 바뀐 것이 없으면 원래 드라마(닫기만), 실패하면 null.
+  Future<AdminDrama?> save() async {
+    if (saving) return null;
+    errors = checkDrama(form);
+    if (errors.isNotEmpty) {
+      formErrorKey = 'admin.form.fixErrors';
+      notifyListeners();
+      return null;
+    }
+    final d = drama;
+    final input = dramaInput(form, d);
+    if (d != null && input.isEmpty) return d;
+    saving = true;
+    formErrorKey = null;
+    notifyListeners();
+    AdminDrama? saved;
+    try {
+      final token = await _getToken() ?? '';
+      saved = d == null ? await _api.createDrama(token, input) : await _api.updateDrama(token, d.id, input);
+    } catch (e) {
+      if (e is ApiException && e.errors != null) {
+        errors = e.errors!;
+        formErrorKey = 'admin.form.fixErrors';
+      } else if (e is ApiException && e.detail == 'id_taken') {
+        errors = {'id': 'invalid'};
+        formErrorKey = 'admin.spots.idTaken';
+      } else {
+        formErrorKey = adminErrorKey(e);
+      }
+    }
+    saving = false;
+    notifyListeners();
+    return saved;
+  }
+}

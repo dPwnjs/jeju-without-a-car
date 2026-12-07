@@ -98,6 +98,12 @@ class FakeServer {
     for (final p in threePlaces()) {...p, 'hidden': p['id'] == 'udo'},
   ];
 
+  // 관리자 드라마(숨긴 것까지). 기본은 폭싹 속았수다 + 숨긴 우리들의 블루스.
+  final adminDramas = <Map<String, dynamic>>[
+    {'id': tangerines, 'title_en': 'When Life Gives You Tangerines', 'title_ko': '폭싹 속았수다', 'hidden': false, 'places': 1},
+    {'id': 'our-blues', 'title_en': 'Our Blues', 'title_ko': '우리들의 블루스', 'hidden': true, 'places': 0},
+  ];
+
   Object? _admin(http.Request req, bool authed) {
     final path = req.url.path;
     if (!path.startsWith('/admin/')) return null;
@@ -119,14 +125,42 @@ class FakeServer {
       final more = start + page.length < hit.length;
       return {'items': page, 'next_cursor': more ? page.last['id'] : null};
     }
-    if (path == '/admin/dramas') {
+    if (path == '/admin/dramas' && req.method == 'GET') {
+      final q = req.url.queryParameters;
+      final words = (q['q'] ?? '').toLowerCase();
       return {
         'items': [
-          {'id': tangerines, 'title_en': 'When Life Gives You Tangerines', 'title_ko': '폭싹 속았수다', 'hidden': false, 'places': 1},
-          {'id': 'our-blues', 'title_en': 'Our Blues', 'title_ko': '우리들의 블루스', 'hidden': true, 'places': 0},
+          for (final d in adminDramas)
+            if ((q['hidden'] == null || '${d['hidden']}' == q['hidden']) &&
+                (words.isEmpty || '${d['id']} ${d['title_en']} ${d['title_ko']}'.toLowerCase().contains(words)))
+              d,
         ],
         'next_cursor': null,
       };
+    }
+    if (path == '/admin/dramas' && req.method == 'POST') {
+      final body = jsonDecode(req.body) as Map<String, dynamic>;
+      final id = (body['id'] ?? (body['title_en'] as String).toLowerCase().replaceAll(' ', '-')) as String;
+      if (adminDramas.any((d) => d['id'] == id)) return const _Err(409, 'id_taken');
+      final row = {...body, 'id': id, 'hidden': false, 'places': 0};
+      adminDramas.insert(0, row);
+      return row;
+    }
+    final dEdit = RegExp(r'^/admin/dramas/([^/]+)$').firstMatch(path);
+    if (dEdit != null && req.method == 'PATCH') {
+      final body = jsonDecode(req.body) as Map<String, dynamic>;
+      if ('${body['title_ko']}'.contains('server-bad')) return const _Fields({'title_ko': 'too_long'});
+      final i = adminDramas.indexWhere((d) => d['id'] == dEdit[1]);
+      if (i < 0) return const _Err(404, 'not_found');
+      adminDramas[i] = {...adminDramas[i], ...body};
+      return adminDramas[i];
+    }
+    final dHide = RegExp(r'^/admin/dramas/([^/]+)/(hide|show)$').firstMatch(path);
+    if (dHide != null) {
+      final i = adminDramas.indexWhere((d) => d['id'] == dHide[1]);
+      if (i < 0) return const _Err(404, 'not_found');
+      adminDramas[i] = {...adminDramas[i], 'hidden': dHide[2] == 'hide'};
+      return adminDramas[i];
     }
     // 추가 · 수정: 서버 규칙 중 화면이 먼저 못 잡는 것만 흉내(같은 id, 서버 쪽 칸 오류).
     if (path == '/admin/spots' && req.method == 'POST') {

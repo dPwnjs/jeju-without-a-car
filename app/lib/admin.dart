@@ -167,3 +167,31 @@ String fieldErrorKey(String code) => switch (code) {
       'outside_jeju' => 'admin.field.outsideJeju',
       _ => 'admin.field.invalid',
     };
+
+// ── 드라마 폼(web lib/admin.ts DramaForm, 서버 check_drama 와 같은 규칙) ──
+const _dramaMax = {'title_en': 80, 'title_ko': 40};
+
+/// 열쇠: id · title_en · title_ko.
+Map<String, String> dramaFormFrom(AdminDrama d) => {'id': d.id, 'title_en': d.titleEn, 'title_ko': d.titleKo};
+
+Map<String, String> checkDrama(Map<String, String> f) {
+  final errors = <String, String>{};
+  _dramaMax.forEach((k, n) {
+    final v = (f[k] ?? '').trim();
+    if (v.isEmpty) {
+      errors[k] = 'required';
+    } else if (v.length > n) {
+      errors[k] = 'too_long';
+    }
+  });
+  final id = (f['id'] ?? '').trim();
+  if (id.isNotEmpty && !_idRe.hasMatch(id)) errors['id'] = 'invalid';
+  return errors;
+}
+
+/// 추가는 모든 칸(빈 id 는 빼서 서버가 영어 제목으로 만듦), 수정([original] 있음)은 바뀐 제목만.
+Map<String, Object?> dramaInput(Map<String, String> f, [AdminDrama? original]) {
+  final en = (f['title_en'] ?? '').trim(), ko = (f['title_ko'] ?? '').trim(), id = (f['id'] ?? '').trim();
+  if (original == null) return {'title_en': en, 'title_ko': ko, if (id.isNotEmpty) 'id': id};
+  return {if (en != original.titleEn) 'title_en': en, if (ko != original.titleKo) 'title_ko': ko};
+}
