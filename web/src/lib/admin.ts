@@ -1,0 +1,130 @@
+// 관리자 화면의 계산(docs/api.md "관리자 주소"). 화면 없이 테스트하려고 순수 함수로 둡니다.
+// 값 검사는 서버(api/services/admin.py check_spot)와 같은 규칙입니다. 화면에서 먼저 알려 주고, 서버가 다시 막습니다.
+import { ApiError } from "./api";
+import type { MessageKey } from "./i18n";
+import type { AdminSpot, SpotInput } from "./types";
+
+/** 폼 칸은 글자로 둡니다(좌표를 고치는 중에 "33." 처럼 숫자가 아닌 순간이 있어서). */
+export type SpotForm = {
+  id: string;
+  name_en: string;
+  name_ko: string;
+  say: string;
+  area: "jeju" | "seogwipo" | "";
+  district: string;
+  lat: string;
+  lng: string;
+  drama: boolean;
+  story: string;
+};
+export type SpotField = keyof SpotForm;
+export type FieldErrors = Partial<Record<SpotField, string>>;
+
+export const MAX_LEN: Partial<Record<SpotField, number>> = { name_en: 80, name_ko: 40, say: 80, district: 40, story: 600 };
+const REQUIRED: SpotField[] = ["name_en", "name_ko", "area", "district", "lat", "lng", "story"];
+const LAT = [33.1, 33.6] as const;
+const LNG = [126.1, 127.0] as const;
+
+export const EMPTY_FORM: SpotForm = {
+  id: "", name_en: "", name_ko: "", say: "", area: "", district: "", lat: "", lng: "", drama: false, story: "",
+};
+
+export function formFromSpot(s: AdminSpot): SpotForm {
+  return {
+    id: s.id, name_en: s.name_en, name_ko: s.name_ko, say: s.say, area: s.area, district: s.district,
+    lat: String(s.lat), lng: String(s.lng), drama: s.drama, story: s.story,
+  };
+}
+
+function num(v: string): number | null {
+  const t = v.trim();
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+/** 잘못된 칸 → 코드(required · too_long · outside_jeju · invalid). 비었으면 통과. */
+export function checkSpot(f: SpotForm): FieldErrors {
+  const errors: FieldErrors = {};
+  for (const k of REQUIRED) if (String(f[k]).trim() === "") errors[k] = "required";
+  for (const [k, n] of Object.entries(MAX_LEN) as [SpotField, number][]) {
+    if (!errors[k] && String(f[k]).trim().length > n) errors[k] = "too_long";
+  }
+  const range = { lat: LAT, lng: LNG } as const;
+  for (const k of ["lat", "lng"] as const) {
+    if (errors[k]) continue;
+    const n = num(f[k]);
+    if (n === null || Number.isNaN(n)) errors[k] = "invalid";
+    else if (!(n > range[k][0] && n < range[k][1])) errors[k] = "outside_jeju";
+  }
+  if (f.id.trim() && !/^[a-z0-9-]{2,60}$/.test(f.id.trim())) errors.id = "invalid";
+  return errors;
+}
+
+/** 추가용: 모든 칸. id 를 비워 두면 서버가 영어 이름으로 만듭니다. */
+export function toInput(f: SpotForm): SpotInput {
+  const input: SpotInput = {
+    name_en: f.name_en.trim(), name_ko: f.name_ko.trim(), say: f.say.trim(), district: f.district.trim(),
+    story: f.story.trim(), drama: f.drama, lat: Number(f.lat), lng: Number(f.lng),
+  };
+  if (f.area) input.area = f.area;
+  if (f.id.trim()) input.id = f.id.trim();
+  return input;
+}
+
+/** 수정용: 원래 값과 다른 칸만(서버도 보낸 칸만 고침). id 는 바꾸지 않습니다. */
+export function changedFields(original: AdminSpot, f: SpotForm): SpotInput {
+  const all = toInput(f);
+  delete all.id;
+  const out: SpotInput = {};
+  for (const [k, v] of Object.entries(all) as [keyof SpotInput, unknown][]) {
+    if (original[k] !== v) (out as Record<string, unknown>)[k] = v;
+  }
+  return out;
+}
+
+/** "더 보기"로 받은 것을 뒤에 붙입니다. 이미 있는 id 는 새 값으로 바꾸고 다시 붙이지 않습니다. */
+export function appendPage<T extends { id: string }>(items: T[], more: T[]): T[] {
+  const fresh = new Map(more.map((m) => [m.id, m]));
+  const kept = items.map((i) => fresh.get(i.id) ?? i);
+  const seen = new Set(items.map((i) => i.id));
+  return [...kept, ...more.filter((m) => !seen.has(m.id))];
+}
+
+export function replaceItem<T extends { id: string }>(items: T[], item: T): T[] {
+  return items.map((i) => (i.id === item.id ? item : i));
+}
+
+export function fieldErrorKey(code: string): MessageKey {
+  switch (code) {
+    case "required":
+      return "admin.field.required";
+    case "too_long":
+      return "admin.field.tooLong";
+    case "outside_jeju":
+      return "admin.field.outsideJeju";
+    default:
+      return "admin.field.invalid";
+  }
+}
+
+/** 서버 오류 → 화면 문구. */
+export function adminErrorKey(e: unknown): MessageKey {
+  if (!(e instanceof ApiError) || e.status === 0) return "admin.error.offline";
+  switch (e.detail) {
+    case "login_required":
+      return "admin.error.login";
+    case "admin_only":
+      return "admin.notAdmin";
+    case "admin_unavailable":
+      return "admin.error.unavailable";
+    case "cannot_suspend_self":
+      return "admin.users.cannotSelf";
+    case "id_taken":
+      return "admin.spots.idTaken";
+    case "not_found":
+      return "admin.error.notFound";
+    default:
+      return "admin.error.failed";
+  }
+}

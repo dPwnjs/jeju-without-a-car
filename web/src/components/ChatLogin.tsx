@@ -12,9 +12,12 @@ type Props = {
   sendEmail: (email: string, consent: string) => Promise<void>;
   /** 위에 먼저 보여 줄 안내(링크 만료 · 로그인 만료). */
   notice: MessageKey | null;
+  /** 제목 · 설명을 바꿀 때(관리자 화면). 없으면 챗봇 문구. */
+  title?: MessageKey;
+  why?: MessageKey;
 };
 
-export function ChatLogin({ sendEmail, notice }: Props) {
+export function ChatLogin({ sendEmail, notice, title = "chat.login.title", why = "chat.login.why" }: Props) {
   const { t } = useT();
   const [email, setEmail] = useState("");
   const [phase, setPhase] = useState<"idle" | "sending" | "sent">("idle");
@@ -57,8 +60,8 @@ export function ChatLogin({ sendEmail, notice }: Props) {
           {t(notice)}
         </p>
       )}
-      <h3 className="text-base font-semibold text-basalt">{t("chat.login.title")}</h3>
-      <p className="text-sm text-stone">{t("chat.login.why")}</p>
+      <h3 className="text-base font-semibold text-basalt">{t(title)}</h3>
+      <p className="text-sm text-stone">{t(why)}</p>
 
       {phase === "sent" ? (
         <div className="space-y-2" role="status">

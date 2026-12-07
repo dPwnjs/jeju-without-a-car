@@ -89,6 +89,13 @@
 - ✅ 앱: MapLibre(`maplibre_gl` 0.28.0) · `lib/map_camera.dart` · `lib/map_labels.dart` · `lib/map_surface.dart`(주입) · `widgets/maplibre_surface.dart`. iOS 최소 15.5. iOS 시뮬레이터 확인.
 - 다음: 안드로이드 에뮬레이터 확인(JDK 21 필요), 실제 iPhone, 지도 정류장 모양(범례 네모와 맞추기), 옛 `coast` · `map_view` 정리 여부.
 
+## 관리자 모드 + 커서 목록 (2026-12-07, 사용자 결정: 여행지는 Supabase 표로 · 관리자 화면은 웹만 · 문구는 영어+한국어)
+- ✅ ① 서버(aa8a7b5): `routers/admin.py`(`require_admin`, `ADMIN_EMAILS`) · `services/admin.py`(검사 · 커서) · `services/place_store.py`(Supabase 표 / 메모리) · 마이그레이션 `..._admin.sql` 적용 · `tools/seed_places.py` 로 26곳 채움. 일반 `/places` · 챗봇 · `/status` 는 숨긴 곳 뺌. 약속은 docs/api.md "관리자 주소".
+- ✅ ② 웹 `/admin`: `hooks/useAdmin.ts`(권한 확인 · 커서 목록) · `lib/admin.ts`(+test) · `AdminList` · `AdminSpots` · `AdminSpotForm` · `AdminUsers`. 가짜 서버로 폰 폭 확인. 실제 로그인은 ⏳.
+- 다음: ③ `docs/admin-guide.md`(고객용 한 장).
+- ⏳ 사용자: Vercel 서버 프로젝트 + `api/.env` 에 `ADMIN_EMAILS`. 실제 이용 정지는 가입자가 생긴 뒤 확인.
+- 주의: 관리자가 고친 영어 글은 번역 파일(`data/i18n`)이 있는 언어에서는 안 보임(번역이 덮음). 새 여행지는 다른 언어에서 영어로 나감.
+
 ## 주의할 점
 - 아랍어는 오른쪽→왼쪽(RTL): 웹 `dir="rtl"` + 왼쪽/오른쪽 대신 시작/끝(logical) 속성, 앱 Directionality + `EdgeInsetsDirectional`. 지도 · 숫자 · 화살표 · 아래 탭 순서를 화면으로 확인.
 - 한자는 언어마다 글꼴 모양이 달라 글자에 언어(locale)를 지정. Pretendard 에 없는 글자(아랍 · 데바나가리 · 키릴 등)는 시스템 글꼴로 넘어가는지 확인.

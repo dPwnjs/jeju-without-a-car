@@ -48,3 +48,20 @@ export type Bus = {
 export type Arrivals = { stations: string[]; updated: string; buses: Bus[] };
 
 export type LatLng = { lat: number; lng: number };
+
+// ── 관리자(docs/api.md "관리자 주소") — api/schemas_admin.py 와 같은 모양 ──
+export type AdminSpot = Place & { hidden: boolean };
+
+export type AdminUser = {
+  id: string;
+  email: string;
+  created_at: string;
+  last_sign_in_at: string | null;
+  suspended: boolean;
+};
+
+/** 커서 목록 한 번 분. next_cursor 를 다음 요청에 그대로 보내고, null 이면 끝. */
+export type CursorPage<T> = { items: T[]; next_cursor: string | null };
+
+/** 추가 · 수정에 보내는 칸. 수정은 바뀐 칸만 보냅니다. */
+export type SpotInput = Partial<Pick<Place, "id" | "name_en" | "name_ko" | "say" | "area" | "district" | "lat" | "lng" | "drama" | "story">>;

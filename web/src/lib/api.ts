@@ -2,7 +2,7 @@
 // 화면은 fetch 를 직접 부르지 않고 여기 함수만 씁니다. 주소·응답 모양은 docs/api.md 를 따릅니다.
 import { resolveApiUrl } from "./apiUrl";
 import type { Lang } from "./i18n";
-import type { Arrivals, NearStop, Place } from "./types";
+import type { AdminSpot, AdminUser, Arrivals, CursorPage, NearStop, Place, SpotInput } from "./types";
 
 export const API_URL = resolveApiUrl(process.env.NEXT_PUBLIC_API_URL);
 
@@ -10,11 +10,13 @@ export const API_URL = resolveApiUrl(process.env.NEXT_PUBLIC_API_URL);
 export class ApiError extends Error {
   status: number; // 서버에 닿지 못했으면 0
   detail: string | null; // 서버가 정한 오류 이름(docs/api.md 챗봇 표). 없으면 null
-  constructor(status: number, message: string, detail: string | null = null) {
+  errors: Record<string, string> | null; // 관리자 추가 · 수정 422: 칸 이름 → 코드
+  constructor(status: number, message: string, detail: string | null = null, errors: Record<string, string> | null = null) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.detail = detail;
+    this.errors = errors;
   }
 }
 
@@ -27,13 +29,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (!response.ok) {
     let detail: string | null = null;
+    let errors: Record<string, string> | null = null;
     try {
       const body = (await response.json()) as { detail?: unknown };
       if (typeof body.detail === "string") detail = body.detail;
+      const e = (body.detail as { errors?: unknown } | null)?.errors;
+      if (e && typeof e === "object") errors = e as Record<string, string>;
     } catch {
       detail = null;
     }
-    throw new ApiError(response.status, `The server answered ${response.status}.`, detail);
+    throw new ApiError(response.status, `The server answered ${response.status}.`, detail, errors);
   }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
@@ -70,7 +75,37 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: refreshToken }),
     }),
+  admin: {
+    me: (token: string) => request<{ email: string }>("/admin/me", { headers: authHeaders(token) }),
+    spots: (token: string, q: string, cursor: string | null) =>
+      request<CursorPage<AdminSpot>>(`/admin/spots?${listQuery(q, cursor)}`, { headers: authHeaders(token) }),
+    createSpot: (token: string, spot: SpotInput) => send<AdminSpot>("POST", "/admin/spots", token, spot),
+    /** 바뀐 칸만 보냅니다(서버도 보낸 칸만 고침). */
+    updateSpot: (token: string, id: string, changes: SpotInput) =>
+      send<AdminSpot>("PATCH", `/admin/spots/${encodeURIComponent(id)}`, token, changes),
+    setHidden: (token: string, id: string, hidden: boolean) =>
+      send<AdminSpot>("POST", `/admin/spots/${encodeURIComponent(id)}/${hidden ? "hide" : "show"}`, token),
+    users: (token: string, q: string, cursor: string | null) =>
+      request<CursorPage<AdminUser>>(`/admin/users?${listQuery(q, cursor)}`, { headers: authHeaders(token) }),
+    setSuspended: (token: string, id: string, suspended: boolean) =>
+      send<AdminUser>("POST", `/admin/users/${encodeURIComponent(id)}/${suspended ? "suspend" : "unsuspend"}`, token),
+  },
 };
+
+function listQuery(q: string, cursor: string | null): string {
+  const p = new URLSearchParams({ limit: "20" });
+  if (q.trim()) p.set("q", q.trim());
+  if (cursor) p.set("cursor", cursor);
+  return p.toString();
+}
+
+function send<T>(method: string, path: string, token: string, body?: unknown): Promise<T> {
+  return request<T>(path, {
+    method,
+    headers: { "Content-Type": "application/json", ...authHeaders(token) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
 
 function authHeaders(token: string, ownKey?: string | null): Record<string, string> {
   const h: Record<string, string> = { Authorization: `Bearer ${token}` };
