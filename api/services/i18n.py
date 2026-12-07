@@ -41,11 +41,12 @@ def _overlay(target: dict, source: dict, fields: dict) -> None:
             target[field] = source[key]
 
 
-def place(item: dict, lang: str | None) -> dict:
-    """여행지 하나를 그 언어로. 한 번 읽어 둔(캐시) 원본은 건드리지 않게 복사해서 바꿉니다."""
+def place(item: dict, lang: str | None, extra: dict | None = None) -> dict:
+    """여행지 하나를 그 언어로. 한 번 읽어 둔(캐시) 원본은 건드리지 않게 복사해서 바꿉니다.
+    extra = 표 place_i18n 의 {id: 글}(관리자 AI 번역). 파일 번역 위에 칸별로 덮습니다."""
     t = table(normalize(lang))
     out = copy.deepcopy(item)
-    tp = t["places"].get(item["id"], {})
+    tp = {**t["places"].get(item["id"], {}), **{k: v for k, v in (extra or {}).get(item["id"], {}).items() if v}}
     _overlay(out, tp, PLACE_FIELDS)
     _overlay(out["stop"], t["stops"].get(item["stop"]["name_ko"], {}), STOP_FIELDS)
     if out["stop"].get("note") and tp.get("note"):  # 영어 안내가 있는 곳만 (없던 칸이 생기지 않게)

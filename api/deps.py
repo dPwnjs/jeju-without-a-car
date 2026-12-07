@@ -4,10 +4,12 @@
   챗봇(Gemini) → get_gemini_call, get_key_check
   로그인 · 무료 횟수(Supabase) → get_supabase
   여행지 · 드라마 저장소(Supabase 표 또는 메모리) → get_place_store, get_drama_store
+  여행지 번역 저장소 → get_i18n_store
 """
 
 from services import arrivals, chat
 from config import settings
+from services.place_i18n import MemoryI18nStore, SupabaseI18nStore
 from services.place_store import DRAMA_SEARCH, MemoryStore, SupabaseStore, seed_dramas
 from services.supabase import SupabaseClient
 
@@ -56,3 +58,16 @@ def get_drama_store():
     if _memory_dramas is None:
         _memory_dramas = MemoryStore(seed_dramas(), DRAMA_SEARCH)
     return _memory_dramas
+
+
+_memory_i18n: MemoryI18nStore | None = None
+
+
+def get_i18n_store():
+    """여행지 번역(관리자 AI 가 만듦). Supabase 표 `place_i18n`, 없으면 메모리."""
+    global _memory_i18n
+    if settings.supabase_ready:
+        return SupabaseI18nStore()
+    if _memory_i18n is None:
+        _memory_i18n = MemoryI18nStore()
+    return _memory_i18n

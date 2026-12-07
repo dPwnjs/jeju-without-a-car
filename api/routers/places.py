@@ -4,9 +4,10 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from deps import get_drama_store, get_place_store
+from deps import get_drama_store, get_i18n_store, get_place_store
 from schemas import DramaList, Place, PlaceList
 from services import dramas, places
+from services.place_i18n import overlay_or_empty
 from services.place_store import dramas_or_seed, rows_or_seed
 
 router = APIRouter(tags=["여행지"])
@@ -21,16 +22,20 @@ def list_places(
     lang: str = LANG,
     store=Depends(get_place_store),
     drama_store=Depends(get_drama_store),
+    i18n_store=Depends(get_i18n_store),
 ):
     shown = dramas.visible_ids(dramas_or_seed(drama_store))
-    items = places.list_places(rows_or_seed(store), shown, area=area, drama=drama, drama_id=drama_id, lang=lang)
+    items = places.list_places(
+        rows_or_seed(store), shown, area=area, drama=drama, drama_id=drama_id, lang=lang, extra=overlay_or_empty(i18n_store, lang)
+    )
     return {"items": items}
 
 
 @router.get("/places/{place_id}", response_model=Place)
-def get_place(place_id: str, lang: str = LANG, store=Depends(get_place_store), drama_store=Depends(get_drama_store)):
+def get_place(place_id: str, lang: str = LANG, store=Depends(get_place_store), drama_store=Depends(get_drama_store),
+              i18n_store=Depends(get_i18n_store)):
     shown = dramas.visible_ids(dramas_or_seed(drama_store))
-    place = places.get_place(rows_or_seed(store), shown, place_id, lang=lang)
+    place = places.get_place(rows_or_seed(store), shown, place_id, lang=lang, extra=overlay_or_empty(i18n_store, lang))
     if place is None:
         raise HTTPException(status_code=404, detail="그런 여행지가 없습니다.")
     return place

@@ -161,3 +161,74 @@ def plan(message: str, lang: str, call: GeminiCall, spots: list[dict], dramas: l
         raise ChatError(e.status, "ai_busy" if e.status == 429 else "ai_failed") from None
     result = parse_plan(data)
     return {"summary": result["summary"], "changes": review(result["changes"], spots, {d["id"] for d in dramas})}
+
+
+# ── 번역: 영어 여행지 하나를 9개 언어로 ──
+TRANSLATE_LANGS = tuple(l for l in i18n.LANGS if l != i18n.DEFAULT)
+TRANSLATE_MAX = {"name": 120, "district": 80, "say": 120, "story": 1200}  # 영어 한도보다 넉넉히(언어마다 길이가 다름)
+
+TRANSLATE_PROMPT = """Translate one place of "Jeju Without a Car" (a bus guide for international travellers) from English into these languages: {langs}.
+Fields per language: name (place name), district (area name), story (keep the friendly tone and meaning, do not add facts), say.
+"say" = how a speaker of that language reads the Korean name "{name_ko}": Japanese uses katakana; every other language uses a Latin-letter romanization with syllables joined by "-" (like "yong-doo-am").
+For "ko", name is the Korean name "{name_ko}" and say is "". Return every requested language exactly once.
+
+English source:
+name: {name_en}
+district: {district}
+story: {story}"""
+
+TRANSLATE_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {"translations": {"type": "ARRAY", "items": {
+        "type": "OBJECT",
+        "properties": {"lang": {"type": "STRING", "enum": list(TRANSLATE_LANGS)}, **{k: {"type": "STRING"} for k in TRANSLATE_MAX}},
+        "required": ["lang", *TRANSLATE_MAX],
+        "propertyOrdering": ["lang", *TRANSLATE_MAX],
+    }}},
+    "required": ["translations"],
+}
+
+
+def build_translate_payload(spot: dict) -> dict:
+    prompt = TRANSLATE_PROMPT.format(
+        langs=", ".join(f"{l} ({LANG_NAMES[l]})" for l in TRANSLATE_LANGS),
+        name_ko=spot["name_ko"], name_en=spot["name_en"], district=spot["district"], story=spot["story"],
+    )
+    return {
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 12000, "responseMimeType": "application/json", "responseSchema": TRANSLATE_SCHEMA},
+    }
+
+
+def parse_translations(data: dict) -> dict[str, dict]:
+    """Gemini 응답 → {lang: {name, district, say, story}}. 모르는 언어 · 글자가 아닌 칸 · 너무 긴 글은 버리고, 하나도 없으면 실패."""
+    try:
+        text = "".join(p.get("text", "") for p in data["candidates"][0]["content"]["parts"])
+        items = json.loads(text)["translations"]
+    except (KeyError, IndexError, TypeError, ValueError):
+        raise ChatError(502, "ai_failed") from None
+    out: dict[str, dict] = {}
+    for it in items if isinstance(items, list) else []:
+        if not isinstance(it, dict) or it.get("lang") not in TRANSLATE_LANGS:
+            continue
+        vals = {k: it.get(k) for k in TRANSLATE_MAX}
+        if not all(isinstance(v, str) and len(v.strip()) <= TRANSLATE_MAX[k] for k, v in vals.items()):
+            continue
+        vals = {k: v.strip() for k, v in vals.items()}
+        if vals["name"] and vals["story"]:  # 이름 · 소개가 빈 번역은 쓸모없어 버림(영어가 대신 나감)
+            out[it["lang"]] = vals
+    if not out:
+        raise ChatError(502, "ai_failed")
+    return out
+
+
+def translate(spot: dict, call: GeminiCall) -> dict[str, dict]:
+    api_key = server_key()
+    if not api_key:
+        raise ChatError(503, "ai_unavailable")
+    model = os.getenv("GEMINI_MODEL", "").strip() or DEFAULT_MODEL
+    try:
+        data = call(api_key, model, build_translate_payload(spot))
+    except ChatError as e:
+        raise ChatError(e.status, "ai_busy" if e.status == 429 else "ai_failed") from None
+    return parse_translations(data)

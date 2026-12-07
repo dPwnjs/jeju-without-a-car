@@ -54,6 +54,7 @@ def list_places(
     drama: bool | None = None,
     drama_id: str | None = None,
     lang: str | None = None,
+    extra: dict | None = None,
 ) -> list[dict]:
     """지역 · 드라마 촬영지 여부(옛 앱) · 어느 드라마의 촬영지인지로 거릅니다. 없으면 전부. 글은 lang 언어로."""
     items = visible(rows, shown_dramas)
@@ -63,9 +64,9 @@ def list_places(
         items = [p for p in items if p["drama"] == drama]
     if drama_id:
         items = [p for p in items if drama_id in p["dramas"]]
-    return [i18n.place(p, lang) for p in items]
+    return [i18n.place(p, lang, extra) for p in items]
 
 
-def get_place(rows: list[dict], shown_dramas: set[str], place_id: str, lang: str | None = None) -> dict | None:
+def get_place(rows: list[dict], shown_dramas: set[str], place_id: str, lang: str | None = None, extra: dict | None = None) -> dict | None:
     found = next((p for p in visible(rows, shown_dramas) if p["id"] == place_id), None)
-    return i18n.place(found, lang) if found else None
+    return i18n.place(found, lang, extra) if found else None

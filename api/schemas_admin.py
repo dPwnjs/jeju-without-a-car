@@ -83,3 +83,7 @@ class AiChange(BaseModel):
 class AiPlan(BaseModel):
     summary: str
     changes: list[AiChange]
+
+
+class AiTranslated(BaseModel):
+    langs: list[str]  # 저장한 언어

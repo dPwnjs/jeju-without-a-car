@@ -117,3 +117,63 @@ def test_null_fields_mean_unchanged():
     nulls = {k: None for k in ("name_en", "name_ko", "say", "area", "district", "lat", "lng", "dramas")}
     out = admin_ai.review([{"action": "update", "id": "s1", "fields": {**nulls, "story": "new"}}], spots, set())
     assert out[0]["fields"] == {"story": "new"} and out[0]["errors"] == {}
+
+
+# ── 번역 ──
+def tr_json(**langs):
+    items = [{"lang": lg, "name": f"{lg}-name", "district": f"{lg}-d", "say": f"{lg}-say", "story": f"{lg}-story", **v} for lg, v in langs.items()]
+    return gemini_json({"translations": items})
+
+
+def translate(client, spot_id="jeongbang-falls", headers=ADMIN):
+    return client.post(f"/admin/ai/translate/{spot_id}", headers=headers)
+
+
+def test_translate_only_admin_and_found(client, sb, gemini):
+    assert translate(client, headers={}).status_code == 401
+    assert translate(client, headers=USER).status_code == 403
+    assert translate(client, "no-such").status_code == 404
+
+
+def test_translate_saves_and_overlays(client, sb, gemini, i18n_store):
+    gemini["reply"] = tr_json(ja={"name": "正房瀑布"}, ko={"name": "정방폭포", "say": ""})
+    r = translate(client)
+    assert r.status_code == 200 and r.json() == {"langs": ["ja", "ko"]}
+    assert "jeongbang-falls" in i18n_store.table("ja")
+    # 영어 원문이 AI 에게 갔는지
+    assert "Jeongbang" in gemini["sent"]["contents"][0]["parts"][0]["text"]
+    # 일반 화면 응답이 번역을 쓰고, 번역 안 된 언어는 그대로
+    ja = client.get("/places/jeongbang-falls?lang=ja").json()
+    assert ja["name_en"] == "正房瀑布" and ja["story"] == "ja-story" and ja["district"] == "ja-d"
+    assert client.get("/places/jeongbang-falls?lang=en").json()["name_en"] != "正房瀑布"
+    assert client.get("/places?lang=ja").json()["items"][0]["name_en"] != ""
+
+
+def test_translate_drops_bad_items(client, sb, gemini, i18n_store):
+    gemini["reply"] = gemini_json({"translations": [
+        {"lang": "ja", "name": "A", "district": "d", "say": "s", "story": "ok"},
+        {"lang": "fr", "name": "A", "district": "d", "say": "s", "story": "ok"},        # 모르는 언어
+        {"lang": "ru", "name": "A", "district": "d", "say": "s", "story": ""},           # 빈 소개
+        {"lang": "ar", "name": "A", "district": "d", "say": "s", "story": "x" * 1201},   # 너무 김
+        {"lang": "id", "name": 5, "district": "d", "say": "s", "story": "ok"},           # 글자 아님
+    ]})
+    assert translate(client).json() == {"langs": ["ja"]}
+
+
+@pytest.mark.parametrize("reply,status,code", [
+    (gemini_json({"translations": []}), 502, "ai_failed"),
+    ({"candidates": []}, 502, "ai_failed"),
+    (ChatError(429, "x"), 429, "ai_busy"),
+    (ChatError(503, "x"), 503, "ai_failed"),
+])
+def test_translate_failures(client, sb, gemini, i18n_store, reply, status, code):
+    gemini["reply"] = reply
+    r = translate(client)
+    assert (r.status_code, r.json()["detail"]) == (status, code)
+    assert i18n_store.table("ja") == {}
+
+
+def test_translate_needs_key(client, sb, gemini, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    r = translate(client)
+    assert r.status_code == 503 and r.json()["detail"] == "ai_unavailable"

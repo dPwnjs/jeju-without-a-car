@@ -6,9 +6,9 @@
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 
 from config import settings
-from deps import get_drama_store, get_gemini_call, get_place_store, get_supabase
+from deps import get_drama_store, get_gemini_call, get_i18n_store, get_place_store, get_supabase
 from schemas_admin import (
-    AdminDrama, AdminDramaPage, AdminMe, AiPlan, AiPlanInput, AdminSpot, AdminSpotPage, AdminUser, AdminUserPage, DramaInput, SpotInput,
+    AdminDrama, AdminDramaPage, AdminMe, AiPlan, AiPlanInput, AdminSpot, AdminSpotPage, AdminUser, AdminUserPage, AiTranslated, DramaInput, SpotInput,
 )
 from services import admin, admin_ai
 from services.chat import ChatError
@@ -210,6 +210,19 @@ def ai_plan(body: AiPlanInput, _=Depends(require_admin), store=Depends(get_place
         return admin_ai.plan(body.message.strip(), body.lang, call, spots, dramas)
     except ChatError as e:
         _fail(e.status, e.code)
+
+
+@router.post("/ai/translate/{spot_id}", response_model=AiTranslated)
+def ai_translate(spot_id: str, _=Depends(require_admin), store=Depends(get_place_store),
+                 i18n_store=Depends(get_i18n_store), call=Depends(get_gemini_call)):
+    """영어 여행지 하나를 9개 언어로 번역해 저장(다시 눌러도 같은 칸을 덮음). 영어를 고친 뒤 관리자가 눌러 갱신합니다."""
+    spot = normalize(_found(store, spot_id))
+    try:
+        found = admin_ai.translate(spot, call)
+    except ChatError as e:
+        _fail(e.status, e.code)
+    _store_call(i18n_store.put_many, spot_id, found)
+    return {"langs": sorted(found)}
 
 
 # ── 사용자 ──
