@@ -84,6 +84,7 @@
 
 ## 지도 교체 (2026-12-07, 사용자 결정: MapLibre + OpenFreeMap positron)
 - ✅ 웹: `components/JejuMap.tsx` 를 MapLibre 로(props · FocusRequest 그대로), 카메라 계산 `lib/mapCamera.ts`. 옛 `coast.ts` · `mapView.ts` 는 앱과 맞추려고 남겨 둠(앱도 바꾸면 정리).
+- ✅ 웹: 바탕 지도 글자를 고른 언어로(`lib/mapLabels.ts`, 없으면 영어). 아랍어는 RTL 플러그인을 unpkg 에서 필요할 때만 받음.
 - 다음: 앱 지도 교체(`maplibre_gl` 패키지 — 설치 전 확인), 개인정보 처리방침에 OpenFreeMap 넣을지 사용자에게 묻기, 지도 정류장 모양(범례 네모와 맞추기).
 
 ## 주의할 점

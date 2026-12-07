@@ -5,9 +5,10 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource, Map as MlMap } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useT } from "@/hooks/useLanguage";
+import { useLanguage, useT } from "@/hooks/useLanguage";
 import { scaleBar } from "@/lib/format";
 import { JEJU_BOUNDS, MAX_BOUNDS, POINT_ZOOM, centerAt, fitLatLngs, kmPerPx, type Camera } from "@/lib/mapCamera";
+import { labelField } from "@/lib/mapLabels";
 import type { LatLng, NearStop, Place } from "@/lib/types";
 
 /** 바깥에서 "여기를 보여 줘"라고 할 때 쓰는 요청. n 이 바뀔 때마다 한 번 움직입니다. */
@@ -20,6 +21,8 @@ export type MapFocus = FocusRequest & { n: number };
 
 const STYLE = (dark: boolean) => `https://tiles.openfreemap.org/styles/${dark ? "dark" : "positron"}`;
 const DARK = "(prefers-color-scheme: dark)";
+// MapLibre 공식 예제가 쓰는 판(0.3.0). 1.x 는 아직 MapLibre 가 권하지 않음.
+const RTL_PLUGIN = "https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js";
 
 /** 요청 → 카메라 */
 function cameraFor(req: FocusRequest, zoom: number, byId: Map<string, Place>): Camera {
@@ -67,6 +70,7 @@ const collection = (features: unknown[]) => ({ type: "FeatureCollection", featur
 export default function JejuMap({ places, shownIds, selectedId, onSelect, me, myStop, focus }: Props) {
   const tr = useT();
   const { t } = tr;
+  const { lang } = useLanguage();
   const boxRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const [ready, setReady] = useState(0); // 지도 스타일이 (다시) 준비될 때마다 1씩 늘어 층을 다시 채웁니다
@@ -89,7 +93,12 @@ export default function JejuMap({ places, shownIds, selectedId, onSelect, me, my
     let map: MlMap | undefined;
     const mq = window.matchMedia(DARK);
     // maplibre-gl 은 브라우저에서만 돌아서, 서버에서 그릴 때 불러오지 않도록 여기서 불러옵니다.
-    import("maplibre-gl").then(({ Map: MapCtor, AttributionControl }) => {
+    import("maplibre-gl").then(({ Map: MapCtor, AttributionControl, getRTLTextPluginStatus, setRTLTextPlugin }) => {
+      // 아랍어 지명은 글자를 잇고 오른쪽→왼쪽으로 놓는 플러그인이 있어야 바르게 그려집니다.
+      // 지도에 아랍어 글자가 처음 나올 때만 받습니다(lazy). 한 번만 등록할 수 있어 상태를 봅니다.
+      if (getRTLTextPluginStatus() === "unavailable") {
+        setRTLTextPlugin(RTL_PLUGIN, true).catch((e) => console.warn("아랍어 지도 글자 플러그인 실패", e));
+      }
       if (cancelled || !boxRef.current) return;
       map = new MapCtor({
         container: boxRef.current,
@@ -177,6 +186,25 @@ export default function JejuMap({ places, shownIds, selectedId, onSelect, me, my
     set("me", collection(me ? [point(me)] : []));
   }, [ready, places, shownIds, selectedId, byId, me, myStop]);
 
+  // ---- 바탕 지도 글자를 고른 언어로(스타일을 다시 불러오면 ready 가 바뀌어 다시 적용) ----
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const field = labelField(lang);
+    for (const layer of map.getStyle().layers) {
+      if (layer.type !== "symbol" || OUR_LAYERS.has(layer.id)) continue;
+      const cur = map.getLayoutProperty(layer.id, "text-field");
+      // 이름을 쓰는 글자만 바꿉니다(도로 번호 같은 ref 표지는 그대로).
+      if (cur && JSON.stringify(cur).includes("name")) map.setLayoutProperty(layer.id, "text-field", field);
+    }
+  }, [ready, lang]);
+
+  // 축척 글자(km · m)도 언어를 바꾸면 바로 다시 씁니다(지도를 움직일 때만 바뀌던 문제).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map && ready) setScale(scaleBar(kmPerPx(map.getCenter().lat, map.getZoom()), tr));
+  }, [ready, tr]);
+
   // ---- 바깥의 요청(필터, "Show on map", 내 위치)이 오면 카메라 옮기기 ----
   const seenFocus = useRef(focus.n);
   useEffect(() => {
@@ -230,6 +258,8 @@ export default function JejuMap({ places, shownIds, selectedId, onSelect, me, my
     </div>
   );
 }
+
+const OUR_LAYERS = new Set(["walk", "stops", "pins", "pin-labels", "me-halo", "me"]);
 
 /** 지도 위 층(비어 있는 채로 만들고, 데이터는 effect 에서 채움). 그리는 순서: 걷는 길 → 정류장 → 핀 → 이름 → 내 위치 */
 function addLayers(map: MlMap) {
