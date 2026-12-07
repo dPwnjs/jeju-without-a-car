@@ -85,7 +85,9 @@
 ## 지도 교체 (2026-12-07, 사용자 결정: MapLibre + OpenFreeMap positron)
 - ✅ 웹: `components/JejuMap.tsx` 를 MapLibre 로(props · FocusRequest 그대로), 카메라 계산 `lib/mapCamera.ts`. 옛 `coast.ts` · `mapView.ts` 는 앱과 맞추려고 남겨 둠(앱도 바꾸면 정리).
 - ✅ 웹: 바탕 지도 글자를 고른 언어로(`lib/mapLabels.ts`, 없으면 영어). 아랍어는 RTL 플러그인을 unpkg 에서 필요할 때만 받음.
-- 다음: 앱 지도 교체(`maplibre_gl` 패키지 — 설치 전 확인), 개인정보 처리방침에 OpenFreeMap 넣을지 사용자에게 묻기, 지도 정류장 모양(범례 네모와 맞추기).
+- ✅ 처리방침에 OpenFreeMap · unpkg 안내(버전은 그대로, 사용자 결정).
+- ✅ 앱: MapLibre(`maplibre_gl` 0.28.0) · `lib/map_camera.dart` · `lib/map_labels.dart` · `lib/map_surface.dart`(주입) · `widgets/maplibre_surface.dart`. iOS 최소 15.5. iOS 시뮬레이터 확인.
+- 다음: 안드로이드 에뮬레이터 확인(JDK 21 필요), 실제 iPhone, 지도 정류장 모양(범례 네모와 맞추기), 옛 `coast` · `map_view` 정리 여부.
 
 ## 주의할 점
 - 아랍어는 오른쪽→왼쪽(RTL): 웹 `dir="rtl"` + 왼쪽/오른쪽 대신 시작/끝(logical) 속성, 앱 Directionality + `EdgeInsetsDirectional`. 지도 · 숫자 · 화살표 · 아래 탭 순서를 화면으로 확인.

@@ -1,9 +1,12 @@
 // 테스트에서 함께 쓰는 가짜 자료와 가짜 서버.
 import 'dart:convert';
 
+import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:jeju_without_a_car/api/api_client.dart';
+import 'package:jeju_without_a_car/map_camera.dart';
+import 'package:jeju_without_a_car/map_surface.dart';
 import 'package:jeju_without_a_car/privacy.dart';
 
 /// docs/api.md 의 Place 모양.
@@ -159,4 +162,50 @@ class _Err {
   const _Err(this.status, this.detail);
   final int status;
   final String detail;
+}
+
+/// 가짜 지도 엔진. 진짜 지도(폰의 지도 화면)는 flutter test 에서 그릴 수 없어서, 받은 층과 카메라를 기록하고
+/// 핀을 누를 수 있는 단추로만 그립니다(`pin-<id>` 키).
+class FakeMap extends ChangeNotifier implements MapSurface {
+  MapLayers layers = const MapLayers();
+  final List<Camera> cameras = [];
+  final List<double> zooms = [];
+  final List<String> langs = []; // 지도에 넘어간 글자 언어(바뀔 때마다)
+  MapSurfaceArgs? args;
+
+  Widget build(MapSurfaceArgs a) {
+    if (langs.isEmpty || langs.last != a.lang) langs.add(a.lang);
+    final first = args == null;
+    args = a;
+    // 진짜 지도처럼 스타일이 준비되면 한 번 알려 줍니다(그리는 중이 아니라 다음 차례에).
+    if (first) Future.microtask(() => a.onReady(this));
+    return _FakeMapView(map: this);
+  }
+
+  @override
+  Future<void> show(MapLayers l) async {
+    layers = l;
+    notifyListeners();
+  }
+  @override
+  Future<void> move(Camera camera, {bool animate = true}) async => cameras.add(camera);
+  @override
+  Future<void> zoomBy(double delta) async => zooms.add(delta);
+}
+
+class _FakeMapView extends StatelessWidget {
+  const _FakeMapView({required this.map});
+  final FakeMap map;
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: map,
+      builder: (context, _) => Wrap(children: [
+        for (final p in map.layers.pins)
+          GestureDetector(
+            key: ValueKey('pin-${p.id}'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => map.args!.onPinTap(p.id),
+            child: const SizedBox(width: 20, height: 20),
+          ),
+      ]));
 }

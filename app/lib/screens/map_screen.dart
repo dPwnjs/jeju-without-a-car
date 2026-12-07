@@ -64,7 +64,7 @@ class _MapScreenState extends State<MapScreen> {
     final loc = _scope.location;
     if (loc.revision == _seenLocation) return;
     _seenLocation = loc.revision;
-    if (loc.status == LocationStatus.found && loc.onIsland) _scope.shell.focusMap(FocusPoint(project(loc.me!)));
+    if (loc.status == LocationStatus.found && loc.onIsland) _scope.shell.focusMap(FocusPoint(loc.me!));
   }
 
   @override

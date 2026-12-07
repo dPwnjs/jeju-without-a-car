@@ -6,7 +6,9 @@ import 'controllers/chat_controller.dart';
 import 'controllers/language_controller.dart';
 import 'controllers/location_controller.dart';
 import 'controllers/places_controller.dart';
+import 'map_surface.dart';
 import 'map_view.dart';
+import 'widgets/maplibre_surface.dart';
 
 /// 탭 이동과 "지도에서 여기 보여 줘" 요청을 맡는 작은 컨트롤러.
 class ShellController extends ChangeNotifier {
@@ -47,6 +49,7 @@ class AppScope extends InheritedWidget {
     required this.language,
     required this.auth,
     required this.chat,
+    this.mapSurface = maplibreSurface,
     required super.child,
   });
 
@@ -57,6 +60,8 @@ class AppScope extends InheritedWidget {
   final LanguageController language;
   final AuthController auth;
   final ChatController chat;
+  /// 지도 엔진. 진짜는 MapLibre, 테스트는 가짜(폰의 지도 화면은 flutter test 에서 못 그림).
+  final MapSurfaceBuilder mapSurface;
 
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();

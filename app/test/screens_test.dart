@@ -6,6 +6,7 @@ import 'package:jeju_without_a_car/app.dart';
 import 'package:jeju_without_a_car/controllers/language_controller.dart';
 import 'package:jeju_without_a_car/controllers/location_controller.dart';
 import 'package:jeju_without_a_car/i18n.dart';
+import 'package:jeju_without_a_car/map_camera.dart';
 import 'package:jeju_without_a_car/models/place.dart';
 import 'package:jeju_without_a_car/screens/driver_screen.dart';
 import 'package:jeju_without_a_car/widgets/jeju_map.dart';
@@ -15,12 +16,15 @@ import 'support.dart';
 
 /// 화면 전체를 가짜 서버로 켜서, web 과 같은 흐름이 앱에서도 되는지 봅니다.
 void main() {
+  late FakeMap map;
+
   Future<void> boot(WidgetTester tester, ApiClient api,
       {Locator? locator,
       Size size = const Size(420, 2400),
       LanguageStore? languageStore,
       List<String>? deviceLangs,
       Map<String, Messages>? messages}) async {
+    map = FakeMap();
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -30,6 +34,7 @@ void main() {
       languageStore: languageStore,
       deviceLangs: deviceLangs ?? const ['en-US'],
       messages: messages,
+      mapSurface: map.build,
     ));
     await tester.pumpAndSettle();
   }
@@ -166,13 +171,48 @@ void main() {
 
   testWidgets('지도에서 핀을 누르면 그곳이 선택된다', (tester) async {
     await boot(tester, FakeServer().client());
-    // 우도 핀 위치를 지도 크기에서 계산해 누릅니다(섬 전체 보기).
-    final box = tester.getRect(find.byType(JejuMap));
-    final udo = Offset(box.left + (126.95 - 126.13) * 1150 * 0.83501 * box.width / 835.6, box.top + (33.6 - 33.5) * 1150 * box.width / 835.6);
-    await tester.tapAt(udo);
+    expect(map.cameras.first, const FitBounds(jejuBounds)); // 처음엔 섬 전체
+    expect(map.layers.pins.map((p) => p.id), ['dongmun-market', 'jeongbang-falls', 'udo']);
+    await tester.tap(find.byKey(const ValueKey('pin-udo')));
     await tester.pumpAndSettle();
     expect(find.text('Udo Island'), findsOneWidget);
     expect(find.textContaining('Take the ferry'), findsOneWidget);
+    // 지도에도: 고른 핀 · 내릴 정류장, 배를 타야 해서 걷는 길은 없음
+    expect(map.layers.pins.singleWhere((p) => p.sel).id, 'udo');
+    expect(map.layers.walk, isNull);
+  });
+
+  testWidgets('Show on map: 지도가 그곳으로 당기고, 내릴 정류장 · 걷는 길을 그림 / 필터는 흐리게 + 범위 맞춤 / 섬 전체 단추', (tester) async {
+    await boot(tester, FakeServer().client());
+    await tester.tap(find.text('Places').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show on map').at(1)); // 정방폭포
+    await tester.pumpAndSettle();
+    expect(map.cameras.last, const CenterAt(33.2448, 126.5719, placeZoom));
+    final sel = map.layers.pins.singleWhere((p) => p.sel);
+    expect(sel.id, 'jeongbang-falls');
+    expect(map.layers.walk, isNotNull);
+    expect(map.layers.stops, hasLength(greaterThanOrEqualTo(1)));
+
+    await tester.tap(find.text('Jeju City area'));
+    await tester.pumpAndSettle();
+    expect(map.cameras.last, const CenterAt(33.5115, 126.5262, placeZoom)); // 제주시 쪽은 한 곳뿐
+    expect(map.layers.pins.where((p) => !p.dim).map((p) => p.id), ['dongmun-market']);
+
+    await tester.tap(find.byTooltip('Show the whole island'));
+    await tester.pumpAndSettle();
+    expect(map.cameras.last, const FitBounds(jejuBounds));
+    await tester.tap(find.byTooltip('Zoom in'));
+    expect(map.zooms, [1]);
+  });
+
+  testWidgets('언어를 바꾸면 지도 글자 언어도 바뀜', (tester) async {
+    await boot(tester, FakeServer().client());
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('日本語'));
+    await tester.pumpAndSettle();
+    expect(map.langs, ['en', 'ja']);
   });
 
   testWidgets('Naver Map 탭: 세팅 4단계', (tester) async {

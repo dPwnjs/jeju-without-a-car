@@ -20,6 +20,7 @@ dependencies:
   shared_preferences: ^2.5.6
   # 챗봇 로그인 토큰 · 본인 Gemini 키를 폰 보안 저장소(iOS 키체인 · Android Keystore)에 두는 데 씁니다(web 은 localStorage).
   flutter_secure_storage: ^11.2.0
+  maplibre_gl: 0.28.0
 
 dev_dependencies:
   flutter_test:

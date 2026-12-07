@@ -11,12 +11,14 @@ import 'controllers/location_controller.dart';
 import 'controllers/places_controller.dart';
 import 'i18n.dart';
 import 'i18n_scope.dart';
+import 'map_surface.dart';
 import 'screens/home_shell.dart';
 import 'theme.dart';
+import 'widgets/maplibre_surface.dart';
 
 /// 앱의 뿌리. api · 위치 함수 · 언어 저장소를 밖에서 받으므로 테스트에서 가짜를 넣을 수 있습니다.
 class JejuApp extends StatefulWidget {
-  const JejuApp({super.key, required this.api, required this.locator, this.languageStore, this.secretStore, this.deviceLangs, this.messages});
+  const JejuApp({super.key, required this.api, required this.locator, this.languageStore, this.secretStore, this.deviceLangs, this.messages, this.mapSurface});
   final ApiClient api;
   final Locator locator;
 
@@ -31,6 +33,9 @@ class JejuApp extends StatefulWidget {
 
   /// 화면 문구 사전. 없으면 웹과 같은 messages.g.dart(테스트에서 가짜 번역을 넣을 때 씀).
   final Map<String, Messages>? messages;
+
+  /// 지도 엔진(없으면 MapLibre). 테스트에서 가짜로 바꿉니다.
+  final MapSurfaceBuilder? mapSurface;
 
   @override
   State<JejuApp> createState() => _JejuAppState();
@@ -85,6 +90,7 @@ class _JejuAppState extends State<JejuApp> {
       language: _language,
       auth: _auth,
       chat: _chat,
+      mapSurface: widget.mapSurface ?? maplibreSurface,
       child: ListenableBuilder(
         listenable: _language,
         builder: (context, _) => MaterialApp(

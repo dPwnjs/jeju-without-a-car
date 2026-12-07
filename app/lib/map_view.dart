@@ -2,6 +2,8 @@
 import 'dart:math' as math;
 
 import 'coast.dart';
+import 'geo.dart';
+import 'models/place.dart';
 
 /// 지도에서 지금 보이는 사각형(지도 좌표). web 의 SVG viewBox 와 같은 뜻.
 class MapView {
@@ -108,7 +110,7 @@ class FocusPlace extends FocusRequest {
 
 class FocusPoint extends FocusRequest {
   const FocusPoint(this.at);
-  final ({double x, double y}) at; // 이미 지도 좌표로 바꾼 점
+  final LatLng at; // 위도 · 경도(지도는 이제 MapLibre 라 투영하지 않고 그대로 넘김)
 }
 
 /// 요청 → 새 보기 범위. [points] 는 여행지 id → 지도 좌표.
@@ -117,5 +119,5 @@ MapView viewFor(FocusRequest req, MapView current, Map<String, ({double x, doubl
       FocusPlaces(:final ids) => fitPoints([for (final id in ids) ?points[id]]),
       FocusPlace(:final id) =>
         points[id] == null ? current : centerOn(points[id]!.x, points[id]!.y, math.min(current.w, mapW / 9)),
-      FocusPoint(:final at) => centerOn(at.x, at.y, mapW / 2.2),
+      FocusPoint(:final at) => centerOn(project(at).x, project(at).y, mapW / 2.2),
     };
