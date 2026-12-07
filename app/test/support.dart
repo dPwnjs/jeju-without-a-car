@@ -119,6 +119,33 @@ class FakeServer {
       final more = start + page.length < hit.length;
       return {'items': page, 'next_cursor': more ? page.last['id'] : null};
     }
+    if (path == '/admin/dramas') {
+      return {
+        'items': [
+          {'id': tangerines, 'title_en': 'When Life Gives You Tangerines', 'title_ko': '폭싹 속았수다', 'hidden': false, 'places': 1},
+          {'id': 'our-blues', 'title_en': 'Our Blues', 'title_ko': '우리들의 블루스', 'hidden': true, 'places': 0},
+        ],
+        'next_cursor': null,
+      };
+    }
+    // 추가 · 수정: 서버 규칙 중 화면이 먼저 못 잡는 것만 흉내(같은 id, 서버 쪽 칸 오류).
+    if (path == '/admin/spots' && req.method == 'POST') {
+      final body = jsonDecode(req.body) as Map<String, dynamic>;
+      final id = (body['id'] ?? (body['name_en'] as String).toLowerCase().replaceAll(' ', '-')) as String;
+      if (adminSpots.any((s) => s['id'] == id)) return const _Err(409, 'id_taken');
+      final row = {...threePlaces()[1], ...body, 'id': id, 'drama': (body['dramas'] as List).isNotEmpty, 'hidden': false};
+      adminSpots.insert(0, row);
+      return row;
+    }
+    final edit = RegExp(r'^/admin/spots/([^/]+)$').firstMatch(path);
+    if (edit != null && req.method == 'PATCH') {
+      final body = jsonDecode(req.body) as Map<String, dynamic>;
+      if ('${body['story']}'.contains('server-bad')) return const _Fields({'story': 'too_long'});
+      final i = adminSpots.indexWhere((s) => s['id'] == edit[1]);
+      if (i < 0) return const _Err(404, 'not_found');
+      adminSpots[i] = {...adminSpots[i], ...body};
+      return adminSpots[i];
+    }
     final m = RegExp(r'^/admin/spots/([^/]+)/(hide|show)$').firstMatch(path);
     if (m != null) {
       final i = adminSpots.indexWhere((s) => s['id'] == m[1]);
@@ -187,6 +214,7 @@ class FakeServer {
     final chat = _chat(req);
     if (chat is _NoContent) return http.Response('', 204);
     if (chat is _Err) return http.Response(jsonEncode({'detail': chat.detail}), chat.status);
+    if (chat is _Fields) return http.Response(jsonEncode({'detail': {'errors': chat.errors}}), 422);
     if (chat != null) return http.Response.bytes(utf8.encode(jsonEncode(chat)), 200, headers: {'content-type': 'application/json'});
     final body = switch (req.url.path) {
       '/places' => {'items': placesByLang[req.url.queryParameters['lang']] ?? places ?? threePlaces()},
@@ -209,6 +237,12 @@ ApiClient deadServer() => ApiClient(baseUrl: 'http://test', client: MockClient((
 
 class _NoContent {
   const _NoContent();
+}
+
+/// 관리자 추가 · 수정의 422 칸 오류.
+class _Fields {
+  const _Fields(this.errors);
+  final Map<String, String> errors;
 }
 
 class _Err {

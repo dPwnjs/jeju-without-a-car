@@ -10,6 +10,7 @@ import '../models/place.dart';
 import '../theme.dart';
 import '../widgets/chat_login.dart';
 import '../widgets/state_views.dart';
+import 'admin_spot_form_screen.dart';
 
 class AdminScreen extends StatelessWidget {
   const AdminScreen({super.key});
@@ -76,7 +77,18 @@ class _AdminBody extends StatelessWidget {
   }
 }
 
-/// 여행지 탭: 검색 · 상태/지역 거르기 · 더 보기 · 숨김/다시 보이기 · 번역.
+/// 폼을 열고, 저장하면 목록에서 그 줄만 바꿔 끼우거나(수정) 맨 앞에 넣음(추가). 다시 받지 않습니다.
+Future<void> openSpotForm(BuildContext context, AdminSpotsController ctl, [AdminSpot? spot]) async {
+  final saved = await Navigator.of(context).push<AdminSpot>(MaterialPageRoute(builder: (_) => AdminSpotFormScreen(spot: spot)));
+  if (saved == null) return;
+  if (spot == null) {
+    ctl.list.prepend(saved);
+  } else {
+    ctl.list.replace(saved);
+  }
+}
+
+/// 여행지 탭: 추가 · 수정 · 검색 · 상태/지역 거르기 · 더 보기 · 숨김/다시 보이기 · 번역.
 class AdminSpotsView extends StatefulWidget {
   const AdminSpotsView({super.key});
 
@@ -114,6 +126,11 @@ class _AdminSpotsViewState extends State<AdminSpotsView> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilledButton(onPressed: () => openSpotForm(context, ctl), child: Text('+ ${t.t('admin.spots.add')}')),
+            ),
+            const SizedBox(height: 12),
             Row(children: [
               Expanded(
                 child: TextField(
@@ -250,6 +267,7 @@ class _SpotRow extends StatelessWidget {
           if (error != null) Text(t.t(error), style: TextStyle(fontSize: 13, color: c.tangerine)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 8, children: [
+            OutlinedButton(onPressed: () => openSpotForm(context, ctl, spot), child: Text(t.t('admin.spots.edit'))),
             OutlinedButton(
               onPressed: ctl.translating != null ? null : () => ctl.translate(spot),
               child: Text(t.t(ctl.translating == spot.id ? 'admin.spots.translating' : 'admin.spots.translate')),

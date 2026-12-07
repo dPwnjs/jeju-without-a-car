@@ -102,6 +102,22 @@ class AdminSpot {
   factory AdminSpot.fromJson(Map<String, dynamic> j) => AdminSpot(place: Place.fromJson(j), hidden: j['hidden'] == true);
 }
 
+/// 관리자 드라마(web types.ts AdminDrama): 숨긴 것까지, 이름은 영어 · 한국어 원문.
+class AdminDrama {
+  const AdminDrama({required this.id, required this.titleEn, required this.titleKo, required this.hidden, required this.places});
+  final String id, titleEn, titleKo;
+  final bool hidden;
+  final int places; // 연결된 여행지 수(숨긴 여행지 포함)
+
+  factory AdminDrama.fromJson(Map<String, dynamic> j) => AdminDrama(
+        id: j['id'] as String,
+        titleEn: (j['title_en'] ?? '') as String,
+        titleKo: (j['title_ko'] ?? '') as String,
+        hidden: j['hidden'] == true,
+        places: (j['places'] as num?)?.toInt() ?? 0,
+      );
+}
+
 /// 커서 목록 한 번 분. [nextCursor] 를 다음 요청에 그대로 보내고, null 이면 끝.
 class CursorPage<T> {
   const CursorPage(this.items, this.nextCursor);

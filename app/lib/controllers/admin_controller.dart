@@ -244,3 +244,93 @@ class AdminSpotsController extends ChangeNotifier with SafeNotifier {
     super.dispose();
   }
 }
+
+enum DramasStatus { loading, ready, error }
+
+/// 여행지 추가 · 수정 폼(web AdminSpotForm). 화면에서 먼저 검사하고(admin.dart checkSpot), 서버가 돌려준 칸 오류(422)도 같은 자리에.
+/// 수정은 바뀐 칸만 보냅니다. 정류장은 서버가 좌표로 채웁니다.
+class SpotFormController extends ChangeNotifier with SafeNotifier {
+  SpotFormController(this._api, this._getToken, {this.spot}) : form = spot == null ? SpotForm.empty : SpotForm.fromSpot(spot) {
+    _loadDramas();
+  }
+
+  final ApiClient _api;
+  final Future<String?> Function() _getToken;
+  final AdminSpot? spot; // null 이면 추가
+
+  SpotForm form;
+  Map<String, String> errors = {};
+  String? formErrorKey;
+  bool saving = false;
+  DramasStatus dramasStatus = DramasStatus.loading;
+  List<AdminDrama> dramas = [];
+
+  /// 글자 칸은 화면의 TextEditingController 가 들고 있어 다시 그리지 않음(입력 중 커서가 튀지 않게).
+  void setText(String k, String v) => form = form.withText(k, v);
+
+  void setArea(String v) {
+    form = form.withText('area', v);
+    notifyListeners();
+  }
+
+  void toggleDrama(String id) {
+    form = form.withDramas(toggleId(form.dramas, id));
+    notifyListeners();
+  }
+
+  /// 숨긴 것까지 모든 드라마(web useAllDramas 와 같이 20개씩 10번까지).
+  Future<void> _loadDramas() async {
+    try {
+      final token = await _getToken() ?? '';
+      final all = <AdminDrama>[];
+      String? cursor;
+      for (var i = 0; i < 10; i++) {
+        final page = await _api.adminDramas(token, '', cursor);
+        all.addAll(page.items);
+        cursor = page.nextCursor;
+        if (cursor == null) break;
+      }
+      dramas = all;
+      dramasStatus = DramasStatus.ready;
+    } catch (_) {
+      dramasStatus = DramasStatus.error;
+    }
+    notifyListeners();
+  }
+
+  /// 저장한 여행지를 돌려줌. 수정인데 바뀐 것이 없으면 원래 여행지(닫기만), 실패하면 null(오류는 화면에).
+  Future<AdminSpot?> save() async {
+    if (saving) return null;
+    final found = checkSpot(form);
+    errors = found;
+    if (found.isNotEmpty) {
+      formErrorKey = 'admin.form.fixErrors';
+      notifyListeners();
+      return null;
+    }
+    final s = spot;
+    final changed = s == null ? null : changedFields(s, form);
+    if (s != null && changed!.isEmpty) return s;
+    saving = true;
+    formErrorKey = null;
+    notifyListeners();
+    AdminSpot? saved;
+    try {
+      final token = await _getToken() ?? '';
+      saved = s == null ? await _api.createSpot(token, toInput(form)) : await _api.updateSpot(token, s.id, changed!);
+    } catch (e) {
+      if (e is ApiException && e.errors != null) {
+        errors = e.errors!;
+        formErrorKey = 'admin.form.fixErrors';
+      } else if (e is ApiException && e.detail == 'id_taken') {
+        errors = {'id': 'invalid'};
+        formErrorKey = 'admin.spots.idTaken';
+      } else {
+        formErrorKey = adminErrorKey(e);
+      }
+    }
+    saving = false;
+    notifyListeners();
+    return saved;
+  }
+}

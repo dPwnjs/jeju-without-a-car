@@ -1,10 +1,62 @@
-// web lib/admin.test.ts 의 "목록 거르기" · "더 보기" · "오류 문구" 와 같은 경우(폼 검사는 다음 단위에서).
+// web lib/admin.test.ts 와 같은 경우(폼 검사 · 보낼 값 · 목록 거르기 · 더 보기 · 오류 문구). 드라마 폼은 C 단위에서.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_without_a_car/admin.dart';
 import 'package:jeju_without_a_car/api/api_client.dart';
 import 'package:jeju_without_a_car/i18n.dart';
+import 'package:jeju_without_a_car/models/place.dart';
+
+final spot = AdminSpot.fromJson({
+  'id': 'jeongbang-falls', 'name_en': 'Jeongbang Falls', 'name_ko': '정방폭포', 'say': 'jung-bang pok-po', 'area': 'seogwipo',
+  'district': 'Seogwipo City', 'lat': 33.2448, 'lng': 126.5719, 'drama': true, 'dramas': ['a', 'b'], 'story': 'Falls into the sea.',
+  'hidden': false,
+  'stop': {'ids': ['1'], 'name_ko': '서복전시관', 'name_en': 'Seobok Exhibition', 'say': '', 'lat': 33.245, 'lng': 126.57, 'walk_m': 138, 'note': null},
+});
+const good = SpotForm({
+  'name_en': 'Test Beach', 'name_ko': '시험 해변', 'area': 'jeju', 'district': 'Jeju City', 'lat': '33.5', 'lng': '126.5', 'story': 'Quiet.',
+}, []);
 
 void main() {
+  group('checkSpot (서버 check_spot 과 같은 규칙)', () {
+    test('맞는 값은 통과', () => expect(checkSpot(good), isEmpty));
+    test('빈 제목 · 공백만 있는 칸은 required', () {
+      expect(checkSpot(good.withText('name_en', '   ').withText('story', '')), {'name_en': 'required', 'story': 'required'});
+    });
+    test('빈 폼은 필수 칸을 모두 알려 줌', () {
+      expect(checkSpot(SpotForm.empty).keys.toList()..sort(), ['area', 'district', 'lat', 'lng', 'name_en', 'name_ko', 'story']);
+    });
+    test('제주 밖 좌표 · 숫자 아님', () {
+      expect(checkSpot(good.withText('lat', '37.56').withText('lng', '126.97')), {'lat': 'outside_jeju'});
+      expect(checkSpot(good.withText('lng', '130')), {'lng': 'outside_jeju'});
+      expect(checkSpot(good.withText('lat', '33.5abc')), {'lat': 'invalid'});
+    });
+    test('너무 긴 글 · 잘못된 id', () {
+      expect(checkSpot(good.withText('story', 'a' * 601).withText('id', 'Bad ID')), {'story': 'too_long', 'id': 'invalid'});
+    });
+  });
+
+  group('보낼 값', () {
+    test('추가: 숫자로 바꾸고 빈 id 는 빼서 서버가 만들게', () {
+      final input = toInput(good.withText('name_en', '  Test Beach '));
+      expect(input, containsPair('name_en', 'Test Beach'));
+      expect(input, containsPair('lat', 33.5));
+      expect(input, containsPair('lng', 126.5));
+      expect(input, containsPair('area', 'jeju'));
+      expect(input, containsPair('dramas', <String>[]));
+      expect(input.containsKey('id'), isFalse);
+    });
+    test('수정: 바뀐 칸만, id 는 보내지 않음', () {
+      final form = SpotForm.fromSpot(spot).withText('story', 'New story.').withText('id', 'other');
+      expect(changedFields(spot, form), {'story': 'New story.'});
+      expect(changedFields(spot, SpotForm.fromSpot(spot)), isEmpty);
+      expect(changedFields(spot, SpotForm.fromSpot(spot).withText('lat', '33.25')), {'lat': 33.25});
+    });
+    test('드라마: 순서만 바뀌면 안 보내고, 넣거나 빼면 목록 전체를 보냄', () {
+      expect(changedFields(spot, SpotForm.fromSpot(spot).withDramas(['b', 'a'])), isEmpty);
+      expect(changedFields(spot, SpotForm.fromSpot(spot).withDramas(toggleId(['a', 'b'], 'a'))), {'dramas': ['b']});
+      expect(toggleId(['b'], 'c'), ['b', 'c']);
+    });
+  });
+
   test('목록 거르기: 전체는 보내지 않고, 보이는 것 · 숨긴 것 · 지역만 주소 값으로', () {
     expect(hiddenFrom(HiddenChoice.all), isNull);
     expect(hiddenFrom(HiddenChoice.visible), isFalse);
@@ -40,9 +92,11 @@ void main() {
       for (final d in ['ai_unavailable', 'ai_busy', 'login_required', 'admin_only', null]) aiErrorKey(ApiException('x', statusCode: 503, detail: d)),
     ];
     expect(ai.toSet().length, ai.length);
+    final fields = ['required', 'too_long', 'outside_jeju', 'invalid'].map(fieldErrorKey).toList();
+    expect(fields.toSet().length, 4);
     for (final lang in ['en', 'ko']) {
       final t = Translator(lang);
-      for (final k in [...keys, ...ai]) {
+      for (final k in [...keys, ...ai, ...fields]) {
         expect(t.t(k), isNot(k), reason: '$lang $k');
       }
     }

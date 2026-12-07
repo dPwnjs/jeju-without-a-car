@@ -19,7 +19,10 @@ class ApiException implements Exception {
   /// 서버가 준 정해진 오류 이름(docs/api.md 챗봇 표의 `detail`, 예: login_required). 없으면 null.
   final String? detail;
 
-  const ApiException(this.message, {this.statusCode, this.detail});
+  /// 관리자 추가 · 수정 422 의 칸 오류(칸 이름 → 코드, web ApiError.errors). 없으면 null.
+  final Map<String, String>? errors;
+
+  const ApiException(this.message, {this.statusCode, this.detail, this.errors});
 
   /// web 의 ApiError.status 와 같게: 서버에 닿지 못했으면 0.
   int get status => statusCode ?? 0;
@@ -127,6 +130,21 @@ class ApiClient {
       await _post('/admin/spots/${Uri.encodeComponent(id)}/${hidden ? 'hide' : 'show'}', body: '{}', headers: _auth(token, null))
           as Map<String, dynamic>);
 
+  /// 여행지 추가 → 201 새 여행지. 칸 오류는 ApiException.errors, 같은 id 는 detail id_taken.
+  Future<AdminSpot> createSpot(String token, Map<String, Object?> input) async =>
+      AdminSpot.fromJson(await _send('POST', '/admin/spots', body: jsonEncode(input), headers: _auth(token, null)) as Map<String, dynamic>);
+
+  /// 여행지 수정: 보낸 칸만 고침.
+  Future<AdminSpot> updateSpot(String token, String id, Map<String, Object?> input) async => AdminSpot.fromJson(
+      await _send('PATCH', '/admin/spots/${Uri.encodeComponent(id)}', body: jsonEncode(input), headers: _auth(token, null))
+          as Map<String, dynamic>);
+
+  /// 숨긴 것까지 모든 드라마를 20개씩(폼의 "촬영지인 드라마" 체크칸용).
+  Future<CursorPage<AdminDrama>> adminDramas(String token, String q, String? cursor) async {
+    final j = await _get('/admin/dramas', query: listQuery(q, cursor), headers: _auth(token, null)) as Map<String, dynamic>;
+    return CursorPage([for (final d in j['items'] as List) AdminDrama.fromJson(d as Map<String, dynamic>)], j['next_cursor'] as String?);
+  }
+
   /// AI 로 9개 언어 번역 → 번역해 저장한 언어 목록.
   Future<List<String>> aiTranslate(String token, String id) async {
     final j = await _post('/admin/ai/translate/${Uri.encodeComponent(id)}', body: '{}', headers: _auth(token, null))
@@ -142,6 +160,17 @@ class ApiClient {
     try {
       final d = (jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>)['detail'];
       return d is String ? d : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// 422 의 `{"detail": {"errors": {칸: 코드}}}` 를 꺼냅니다.
+  static Map<String, String>? _errors(http.Response r) {
+    try {
+      final d = (jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>)['detail'];
+      final e = d is Map ? d['errors'] : null;
+      return e is Map ? {for (final x in e.entries) '${x.key}': '${x.value}'} : null;
     } catch (_) {
       return null;
     }
@@ -163,18 +192,23 @@ class ApiClient {
     return jsonDecode(utf8.decode(response.bodyBytes));
   }
 
-  Future<dynamic> _post(String path, {required String body, Map<String, String>? headers}) async {
-    final uri = Uri.parse('$baseUrl$path');
+  Future<dynamic> _post(String path, {required String body, Map<String, String>? headers}) =>
+      _send('POST', path, body: body, headers: headers);
+
+  /// 본문이 있는 요청(POST · PATCH). 관리자 수정이 PATCH 라 방법을 받습니다.
+  Future<dynamic> _send(String method, String path, {required String body, Map<String, String>? headers}) async {
+    final req = http.Request(method, Uri.parse('$baseUrl$path'))
+      ..headers.addAll({'Accept': 'application/json', 'Content-Type': 'application/json', ...?headers})
+      ..body = body;
     final http.Response response;
     try {
-      response = await _client
-          .post(uri, headers: {'Accept': 'application/json', 'Content-Type': 'application/json', ...?headers}, body: body)
-          .timeout(const Duration(seconds: 30));
+      response = await _client.send(req).then(http.Response.fromStream).timeout(const Duration(seconds: 30));
     } catch (_) {
       throw const ApiException('Can\'t reach the server. Please try again in a moment.');
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw ApiException('The server answered ${response.statusCode}.', statusCode: response.statusCode, detail: _detail(response));
+      throw ApiException('The server answered ${response.statusCode}.',
+          statusCode: response.statusCode, detail: _detail(response), errors: _errors(response));
     }
     // 204(로그인 메일)처럼 내용이 없는 답
     if (response.bodyBytes.isEmpty) return null;

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_without_a_car/widgets/state_views.dart';
@@ -575,5 +577,102 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('spot-jeongbang-falls')), findsOneWidget);
+  });
+
+  // ── 관리자 B: 여행지 추가 · 수정 폼(web AdminSpotForm) ──
+  Future<void> openAdmin(WidgetTester tester, FakeServer server) async {
+    await boot(tester, server.client());
+    await signInWithCode(tester, server);
+    await tester.tap(find.widgetWithText(TextButton, 'Admin'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> type(WidgetTester tester, String field, String text) async {
+    final f = find.byKey(Key('spot-form-$field'));
+    await tester.ensureVisible(f);
+    await tester.enterText(f, text);
+  }
+
+  Future<void> tapText(WidgetTester tester, String text) async {
+    await tester.ensureVisible(find.text(text).last);
+    await tester.tap(find.text(text).last);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('관리자 폼: 추가 — 빈 칸 · 제주 밖 · 같은 id 안내, 드라마 골라 저장하면 목록 맨 앞에', (tester) async {
+    final server = FakeServer()..admin = true;
+    await openAdmin(tester, server);
+    await tester.tap(find.text('+ Add a place'));
+    await tester.pumpAndSettle();
+    expect(find.text('New place'), findsOneWidget);
+    expect(find.text('Our Blues 우리들의 블루스 · Hidden'), findsOneWidget); // 숨긴 드라마도 고를 수 있음
+
+    await tapText(tester, 'Save');
+    expect(find.text('Please fix the fields marked below.'), findsOneWidget);
+    expect(find.text('Please fill this in.'), findsWidgets);
+    expect(server.requests.where((r) => r.method == 'POST' && r.url.path == '/admin/spots'), isEmpty); // 서버에 안 보냄
+
+    await type(tester, 'name_en', 'Udo');
+    await type(tester, 'name_ko', '시험 해변');
+    await type(tester, 'district', 'Jeju City');
+    await type(tester, 'lat', '37.5');
+    await type(tester, 'lng', '126.5');
+    await type(tester, 'story', 'Quiet.');
+    await tester.ensureVisible(find.byKey(const Key('spot-form-area')));
+    await tester.tap(find.byKey(const Key('spot-form-area')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Jeju City area').last);
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Save');
+    expect(find.text('This is outside Jeju.'), findsOneWidget);
+
+    // 이름에서 만든 id(udo)가 이미 있음 → 서버 409 → id 칸에 표시
+    await type(tester, 'lat', '33.5');
+    await tapText(tester, 'Save');
+    expect(find.text('A place with this ID already exists. Please change the ID.'), findsOneWidget);
+    expect(find.text('This value isn’t valid.'), findsOneWidget);
+
+    await type(tester, 'id', 'test-beach');
+    await tester.ensureVisible(find.byKey(const Key('spot-form-drama-$tangerines')));
+    await tester.tap(find.byKey(const Key('spot-form-drama-$tangerines')));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Save');
+    expect(find.text('New place'), findsNothing); // 닫힘
+    final sent = jsonDecode(server.requests.lastWhere((r) => r.method == 'POST' && r.url.path == '/admin/spots').body);
+    expect(sent, containsPair('id', 'test-beach'));
+    expect(sent, containsPair('lat', 33.5));
+    expect(sent, containsPair('area', 'jeju'));
+    expect(sent, containsPair('dramas', [tangerines]));
+    expect(find.byKey(const Key('spot-test-beach')), findsOneWidget);
+    expect(tester.getTopLeft(find.byKey(const Key('spot-test-beach'))).dy,
+        lessThan(tester.getTopLeft(find.byKey(const Key('spot-dongmun-market'))).dy)); // 맨 앞
+  });
+
+  testWidgets('관리자 폼: 수정 — 바뀐 칸만 PATCH, id 는 못 고침, 서버 칸 오류는 그 칸에, 그대로 저장하면 닫기만', (tester) async {
+    final server = FakeServer()..admin = true;
+    await openAdmin(tester, server);
+    final row = find.byKey(const Key('spot-jeongbang-falls'));
+    await tester.tap(find.descendant(of: row, matching: find.text('Edit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit: Jeongbang Falls'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byKey(const Key('spot-form-id'))).enabled, isFalse);
+
+    // 아무것도 안 바꾸고 저장 → 서버에 안 보내고 닫힘
+    await tapText(tester, 'Save');
+    expect(find.text('Edit: Jeongbang Falls'), findsNothing);
+    expect(server.requests.where((r) => r.method == 'PATCH'), isEmpty);
+
+    await tester.tap(find.descendant(of: row, matching: find.text('Edit')));
+    await tester.pumpAndSettle();
+    await type(tester, 'story', 'server-bad');
+    await tapText(tester, 'Save');
+    expect(find.text('This is too long.'), findsOneWidget);
+
+    await type(tester, 'story', 'New story.');
+    await tapText(tester, 'Save');
+    expect(find.text('Edit: Jeongbang Falls'), findsNothing);
+    final patch = server.requests.lastWhere((r) => r.method == 'PATCH');
+    expect(patch.url.path, '/admin/spots/jeongbang-falls');
+    expect(jsonDecode(patch.body), {'story': 'New story.'});
   });
 }
