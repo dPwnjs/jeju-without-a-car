@@ -83,5 +83,7 @@ export type AiChange = {
   errors: Record<string, string>;
 };
 export type AiPlan = { summary: string; changes: AiChange[] };
+/** 관리자 목록 거르기(GET /admin/spots · /admin/dramas). 없는 칸은 거르지 않음. */
+export type ListFilter = { hidden?: boolean; area?: "jeju" | "seogwipo" };
 /** POST /admin/ai/translate/{id}: 번역해 저장한 언어. */
 export type AiTranslated = { langs: string[] };

@@ -170,3 +170,10 @@ export function adminErrorKey(e: unknown): MessageKey {
       return "admin.error.failed";
   }
 }
+
+/** 목록 거르기 고르기 칸(전체 · 보이는 것 · 숨긴 것) → 서버에 보낼 hidden 값. */
+export type HiddenChoice = "all" | "visible" | "hidden";
+
+export function hiddenFrom(choice: HiddenChoice): boolean | undefined {
+  return choice === "all" ? undefined : choice === "hidden";
+}

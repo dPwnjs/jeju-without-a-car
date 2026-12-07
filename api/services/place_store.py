@@ -55,8 +55,8 @@ class MemoryStore:
         r = self._rows.get(place_id)
         return copy.deepcopy(r) if r else None
 
-    def page(self, q, after, limit):
-        return admin.page_by_id(self.rows(), q, after, limit, self._search)
+    def page(self, q, after, limit, filters=None):
+        return admin.page_by_id(self.rows(), q, after, limit, self._search, filters)
 
     def insert(self, row: dict) -> dict:
         if row["id"] in self._rows:
@@ -118,9 +118,14 @@ class SupabaseStore:
         recs = self._req("GET", {"select": "id,data,hidden", "id": f"eq.{place_id}"}).json()
         return _to_row(recs[0]) if recs else None
 
-    def page(self, q, after, limit):
-        """id 순 커서. limit+1 개를 받아 하나 더 있으면 다음이 있는 것."""
+    def page(self, q, after, limit, filters=None):
+        """id 순 커서. limit+1 개를 받아 하나 더 있으면 다음이 있는 것. filters 는 hidden(표 칸) · area(data 안) 만."""
         params = {"select": "id,data,hidden", "order": "id", "limit": str(limit + 1)}
+        f = filters or {}
+        if f.get("hidden") is not None:
+            params["hidden"] = f"eq.{str(f['hidden']).lower()}"
+        if f.get("area") in admin.AREAS:  # 정해진 값만 넣어 필터 문법을 바꾸지 못하게
+            params["data->>area"] = f"eq.{f['area']}"
         if after:
             params["id"] = f"gt.{after}"
         q = _UNSAFE.sub("", (q or "").strip())

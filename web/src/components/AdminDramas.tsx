@@ -1,12 +1,12 @@
 "use client";
 // 드라마 탭: 촬영지 드라마를 자유롭게 추가 · 수정 · 숨김. 촬영지 연결은 여행지 탭의 폼에서 합니다(여행지마다 여러 개).
 // 지우지 않습니다: 숨기면 손님 화면에서만 빠지고, 여행지에 붙은 연결은 남아 다시 보이면 돌아옵니다.
-import { useState } from "react";
-import { AdminList } from "@/components/AdminList";
+import { useCallback, useState } from "react";
+import { AdminList, FilterSelect, HIDDEN_OPTIONS } from "@/components/AdminList";
 import { useCursorList } from "@/hooks/useAdmin";
 import { getToken } from "@/hooks/useAuth";
 import { useT } from "@/hooks/useLanguage";
-import { adminErrorKey, checkDrama, dramaFormFrom, dramaInput, EMPTY_DRAMA, fieldErrorKey, type DramaForm } from "@/lib/admin";
+import { adminErrorKey, hiddenFrom, type HiddenChoice, checkDrama, dramaFormFrom, dramaInput, EMPTY_DRAMA, fieldErrorKey, type DramaForm } from "@/lib/admin";
 import { ApiError, api } from "@/lib/api";
 import type { MessageKey } from "@/lib/i18n";
 import type { AdminDrama } from "@/lib/types";
@@ -86,7 +86,12 @@ function DramaEditor({ drama, onSaved, onCancel }: { drama: AdminDrama | null; o
 
 export function AdminDramas() {
   const { t } = useT();
-  const list = useCursorList<AdminDrama>(api.admin.dramas);
+  const [shown, setShown] = useState<HiddenChoice>("all");
+  const fetchPage = useCallback(
+    (token: string, q: string, cursor: string | null) => api.admin.dramas(token, q, cursor, { hidden: hiddenFrom(shown) }),
+    [shown],
+  );
+  const list = useCursorList<AdminDrama>(fetchPage);
   const [editing, setEditing] = useState<AdminDrama | null | undefined>(undefined);
   const [busy, setBusy] = useState<string | null>(null);
   const [rowError, setRowError] = useState<{ id: string; key: MessageKey } | null>(null);
@@ -128,7 +133,9 @@ export function AdminDramas() {
           />
         </div>
       )}
-      <AdminList list={list} placeholder="admin.search.dramas">
+      <AdminList list={list} placeholder="admin.search.dramas" filters={
+        <FilterSelect label="admin.filter.status" value={shown} onChange={(v) => { setShown(v); list.reload(); }} options={HIDDEN_OPTIONS} />
+      }>
         {(d) => (
           <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${d.hidden ? "opacity-70" : ""}`}>
             <div className="min-w-[14em] flex-1">

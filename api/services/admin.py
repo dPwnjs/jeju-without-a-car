@@ -114,11 +114,15 @@ def matches(q: str | None, *texts: str | None) -> bool:
 
 
 def page_by_id(
-    rows: list[dict], q: str | None, after: str | None, limit: int, fields: tuple[str, ...] = ("name_en", "name_ko")
+    rows: list[dict], q: str | None, after: str | None, limit: int, fields: tuple[str, ...] = ("name_en", "name_ko"),
+    filters: dict | None = None,
 ) -> tuple[list[dict], str | None]:
-    """id 순으로 after 다음부터 limit 개. 다음이 있으면 마지막 id 를 커서로. (메모리 저장소용, DB 는 같은 규칙을 쿼리로)"""
+    """id 순으로 after 다음부터 limit 개. 다음이 있으면 마지막 id 를 커서로. (메모리 저장소용, DB 는 같은 규칙을 쿼리로)
+    filters = {칸: 값}(hidden · area). 값이 None 인 칸은 거르지 않습니다."""
+    want = {k: v for k, v in (filters or {}).items() if v is not None}
     found = sorted(
-        (r for r in rows if matches(q, r["id"], *(r.get(f) for f in fields)) and (after is None or r["id"] > after)),
+        (r for r in rows if matches(q, r["id"], *(r.get(f) for f in fields)) and (after is None or r["id"] > after)
+         and all(bool(r.get(k)) == v if k == "hidden" else r.get(k) == v for k, v in want.items())),
         key=lambda r: r["id"],
     )
     items = found[:limit]

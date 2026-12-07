@@ -2,7 +2,7 @@
 // 화면은 fetch 를 직접 부르지 않고 여기 함수만 씁니다. 주소·응답 모양은 docs/api.md 를 따릅니다.
 import { resolveApiUrl } from "./apiUrl";
 import type { Lang } from "./i18n";
-import type { AdminDrama, AdminSpot, AdminUser, AiPlan, AiTranslated, Arrivals, CursorPage, Drama, DramaInput, NearStop, Place, SpotInput } from "./types";
+import type { AdminDrama, AdminSpot, AdminUser, AiPlan, AiTranslated, Arrivals, CursorPage, Drama, DramaInput, ListFilter, NearStop, Place, SpotInput } from "./types";
 
 export const API_URL = resolveApiUrl(process.env.NEXT_PUBLIC_API_URL);
 
@@ -78,16 +78,16 @@ export const api = {
     }),
   admin: {
     me: (token: string) => request<{ email: string }>("/admin/me", { headers: authHeaders(token) }),
-    spots: (token: string, q: string, cursor: string | null) =>
-      request<CursorPage<AdminSpot>>(`/admin/spots?${listQuery(q, cursor)}`, { headers: authHeaders(token) }),
+    spots: (token: string, q: string, cursor: string | null, filter?: ListFilter) =>
+      request<CursorPage<AdminSpot>>(`/admin/spots?${listQuery(q, cursor, filter)}`, { headers: authHeaders(token) }),
     createSpot: (token: string, spot: SpotInput) => send<AdminSpot>("POST", "/admin/spots", token, spot),
     /** 바뀐 칸만 보냅니다(서버도 보낸 칸만 고침). */
     updateSpot: (token: string, id: string, changes: SpotInput) =>
       send<AdminSpot>("PATCH", `/admin/spots/${encodeURIComponent(id)}`, token, changes),
     setHidden: (token: string, id: string, hidden: boolean) =>
       send<AdminSpot>("POST", `/admin/spots/${encodeURIComponent(id)}/${hidden ? "hide" : "show"}`, token),
-    dramas: (token: string, q: string, cursor: string | null) =>
-      request<CursorPage<AdminDrama>>(`/admin/dramas?${listQuery(q, cursor)}`, { headers: authHeaders(token) }),
+    dramas: (token: string, q: string, cursor: string | null, filter?: ListFilter) =>
+      request<CursorPage<AdminDrama>>(`/admin/dramas?${listQuery(q, cursor, filter)}`, { headers: authHeaders(token) }),
     createDrama: (token: string, d: DramaInput) => send<AdminDrama>("POST", "/admin/dramas", token, d),
     updateDrama: (token: string, id: string, changes: DramaInput) =>
       send<AdminDrama>("PATCH", `/admin/dramas/${encodeURIComponent(id)}`, token, changes),
@@ -106,8 +106,16 @@ export const api = {
   },
 };
 
-function listQuery(q: string, cursor: string | null): string {
-  const p = new URLSearchParams({ limit: "20" });
+/** 목록 거르기 → 주소 값. 서버는 "true" · "false" 와 지역 이름만 받습니다. */
+export function filterParams(f: ListFilter): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (f.hidden !== undefined) out.hidden = String(f.hidden);
+  if (f.area) out.area = f.area;
+  return out;
+}
+
+function listQuery(q: string, cursor: string | null, filter: ListFilter = {}): string {
+  const p = new URLSearchParams({ limit: "20", ...filterParams(filter) });
   if (q.trim()) p.set("q", q.trim());
   if (cursor) p.set("cursor", cursor);
   return p.toString();

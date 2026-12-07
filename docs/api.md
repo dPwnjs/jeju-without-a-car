@@ -163,7 +163,7 @@
 ### 여행지 `/admin/spots`
 | 주소 | 하는 일 |
 |---|---|
-| `GET /admin/spots?q=&cursor=&limit=` | 숨긴 것까지 모두. `q` 는 id · 영어 이름 · 한국어 이름에서 찾음 |
+| `GET /admin/spots?q=&hidden=&area=&cursor=&limit=` | 숨긴 것까지 모두. `q` 는 id · 영어 이름 · 한국어 이름에서 찾음. `hidden`(`true` 숨긴 것만 · `false` 보이는 것만) · `area`(`jeju` · `seogwipo`)로 거름, 없으면 전부 |
 | `POST /admin/spots` | 추가 → 201 `AdminSpot` |
 | `PATCH /admin/spots/{id}` | **보낸 칸만** 고침 → `AdminSpot` |
 | `POST /admin/spots/{id}/hide` · `/show` | 숨김 · 다시 보이기 → `AdminSpot` |
@@ -177,7 +177,7 @@
 ### 드라마 `/admin/dramas`
 | 주소 | 하는 일 |
 |---|---|
-| `GET /admin/dramas?q=&cursor=&limit=` | 숨긴 것까지 모두. `q` 는 id · 영어 · 한국어 이름에서 찾음 |
+| `GET /admin/dramas?q=&hidden=&cursor=&limit=` | 숨긴 것까지 모두. `q` 는 id · 영어 · 한국어 이름에서 찾음. `hidden` 은 여행지와 같음 |
 | `POST /admin/dramas` | 추가 `{ "id"?, "title_en", "title_ko" }` → 201 `AdminDrama` |
 | `PATCH /admin/dramas/{id}` | 보낸 칸만 고침 → `AdminDrama` |
 | `POST /admin/dramas/{id}/hide` · `/show` | 숨김 · 다시 보이기. 숨기면 `/dramas` 와 여행지의 `dramas` 에서 빠짐(여행지 쪽 연결은 남아 있어 다시 보이면 돌아옴) |

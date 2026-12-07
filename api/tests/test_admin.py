@@ -109,6 +109,51 @@ def test_spots_search(client, sb):
     assert client.get("/admin/spots", headers=ADMIN, params={"q": "zzz"}).json() == {"items": [], "next_cursor": None}
 
 
+def test_spots_filters(client, sb):
+    def ids(**params):
+        return {s["id"] for s in client.get("/admin/spots", headers=ADMIN, params={"limit": 50, **params}).json()["items"]}
+
+    everything = ids()
+    client.post("/admin/spots/jeongbang-falls/hide", headers=ADMIN)
+    assert ids(hidden="true") == {"jeongbang-falls"}
+    assert ids(hidden="false") == everything - {"jeongbang-falls"}
+    jeju, seogwipo = ids(area="jeju"), ids(area="seogwipo")
+    assert jeju and seogwipo and jeju | seogwipo == everything and not jeju & seogwipo
+    assert ids(area="seogwipo", hidden="true") == {"jeongbang-falls"}  # 검색어 · 거르기는 함께
+    assert ids(area="seogwipo", hidden="true", q="zzz") == set()
+    assert client.get("/admin/spots", headers=ADMIN, params={"area": "seoul"}).status_code == 422
+
+
+def test_dramas_hidden_filter(client, sb, drama_store):
+    first = drama_store.rows()[0]["id"]
+    client.post(f"/admin/dramas/{first}/hide", headers=ADMIN)
+    got = client.get("/admin/dramas", headers=ADMIN, params={"hidden": "true"}).json()["items"]
+    assert [d["id"] for d in got] == [first]
+    assert first not in {d["id"] for d in client.get("/admin/dramas", headers=ADMIN, params={"hidden": "false"}).json()["items"]}
+
+
+def test_supabase_page_sends_filters(monkeypatch):
+    """배포 저장소가 거르기를 PostgREST 조건으로 보내는지(정해진 지역 값만)."""
+    from services.place_store import SupabaseStore
+
+    sent = {}
+
+    class R:
+        def json(self):
+            return []
+
+    def fake_req(self, method, params=None, body=None, prefer=None):
+        sent.update(params)
+        return R()
+
+    monkeypatch.setattr(SupabaseStore, "_req", fake_req)
+    SupabaseStore().page(None, None, 20, {"hidden": True, "area": "jeju"})
+    assert sent["hidden"] == "eq.true" and sent["data->>area"] == "eq.jeju"
+    sent.clear()
+    SupabaseStore().page(None, None, 20, {"hidden": None, "area": "x),or(id.eq.a"})
+    assert "hidden" not in sent and "data->>area" not in sent
+
+
 def test_bad_cursor_is_400(client, sb):
     assert client.get("/admin/spots", headers=ADMIN, params={"cursor": "!!!"}).json()["detail"] == "bad_cursor"
     assert client.get("/admin/users", headers=ADMIN, params={"cursor": admin.encode_cursor("x")}).json()["detail"] == "bad_cursor"

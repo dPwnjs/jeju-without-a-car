@@ -3,6 +3,8 @@
 지우지 않습니다: 여행지는 숨김, 사용자는 이용 정지(되돌릴 수 있고, 가리키는 자료가 깨지지 않음).
 """
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 
 from config import settings
@@ -62,11 +64,12 @@ def me(who=Depends(require_admin)):
 # ── 여행지 ──
 @router.get("/spots", response_model=AdminSpotPage)
 def list_spots(q: str | None = Query(None, max_length=100), cursor: str | None = None, limit: int = LIMIT,
+               hidden: bool | None = None, area: Literal["jeju", "seogwipo"] | None = None,
                _=Depends(require_admin), store=Depends(get_place_store)):
     after = _cursor(cursor)
     if after is not None and not isinstance(after, str):
         _fail(400, "bad_cursor")
-    items, nxt = _store_call(store.page, q, after, limit)
+    items, nxt = _store_call(store.page, q, after, limit, {"hidden": hidden, "area": area})
     return {"items": [_spot_out(r) for r in items], "next_cursor": nxt}
 
 
@@ -148,11 +151,12 @@ def _drama_out(d: dict, place_rows: list[dict]) -> dict:
 
 @router.get("/dramas", response_model=AdminDramaPage)
 def list_dramas(q: str | None = Query(None, max_length=100), cursor: str | None = None, limit: int = LIMIT,
+                hidden: bool | None = None,
                 _=Depends(require_admin), drama_store=Depends(get_drama_store), store=Depends(get_place_store)):
     after = _cursor(cursor)
     if after is not None and not isinstance(after, str):
         _fail(400, "bad_cursor")
-    items, nxt = _store_call(drama_store.page, q, after, limit)
+    items, nxt = _store_call(drama_store.page, q, after, limit, {"hidden": hidden})
     place_rows = _store_call(store.rows)
     return {"items": [_drama_out(d, place_rows) for d in items], "next_cursor": nxt}
 

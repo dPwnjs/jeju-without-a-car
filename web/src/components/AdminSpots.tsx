@@ -1,12 +1,12 @@
 "use client";
 // 여행지 탭: 검색 · 추가 · 수정 · 숨김/다시 보이기. 지우지 않습니다: 찜 · 일정 같은 자료가 id 로 가리키므로 지우면 깨지고, 숨김은 되돌릴 수 있습니다.
-import { useState } from "react";
-import { AdminList } from "@/components/AdminList";
+import { useCallback, useState } from "react";
+import { AdminList, FilterSelect, HIDDEN_OPTIONS } from "@/components/AdminList";
 import { AdminSpotForm } from "@/components/AdminSpotForm";
 import { useCursorList } from "@/hooks/useAdmin";
 import { getToken } from "@/hooks/useAuth";
 import { useT } from "@/hooks/useLanguage";
-import { adminErrorKey } from "@/lib/admin";
+import { adminErrorKey, hiddenFrom, type HiddenChoice } from "@/lib/admin";
 import { aiErrorKey } from "@/lib/adminAi";
 import { api } from "@/lib/api";
 import type { MessageKey } from "@/lib/i18n";
@@ -14,7 +14,15 @@ import type { AdminSpot } from "@/lib/types";
 
 export function AdminSpots() {
   const { t, tn } = useT();
-  const list = useCursorList<AdminSpot>(api.admin.spots);
+  const [shown, setShown] = useState<HiddenChoice>("all");
+  const [area, setArea] = useState<"all" | "jeju" | "seogwipo">("all");
+  // 거르기가 바뀌면 불러오는 함수가 바뀌어 목록이 처음부터 다시 받습니다(검색어는 유지).
+  const fetchPage = useCallback(
+    (token: string, q: string, cursor: string | null) =>
+      api.admin.spots(token, q, cursor, { hidden: hiddenFrom(shown), area: area === "all" ? undefined : area }),
+    [shown, area],
+  );
+  const list = useCursorList<AdminSpot>(fetchPage);
   // 폼: 닫힘 · 추가(null) · 수정(그 여행지)
   const [editing, setEditing] = useState<AdminSpot | null | undefined>(undefined);
   const [busy, setBusy] = useState<string | null>(null);
@@ -73,7 +81,12 @@ export function AdminSpots() {
           />
         </div>
       )}
-      <AdminList list={list} placeholder="admin.search.spots">
+      <AdminList list={list} placeholder="admin.search.spots" filters={<>
+        <FilterSelect label="admin.filter.status" value={shown} onChange={(v) => { setShown(v); list.reload(); }} options={HIDDEN_OPTIONS} />
+        <FilterSelect label="admin.filter.area" value={area} onChange={(v) => { setArea(v); list.reload(); }} options={[
+          { value: "all", label: "admin.filter.all" }, { value: "jeju", label: "area.jeju" }, { value: "seogwipo", label: "area.seogwipo" },
+        ]} />
+      </>}>
         {(s) => (
           <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${s.hidden ? "opacity-70" : ""}`}>
             <div className="min-w-[14em] flex-1">

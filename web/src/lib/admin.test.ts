@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  hiddenFrom,
   adminErrorKey, appendPage, changedFields, checkDrama, checkSpot, dramaInput, EMPTY_DRAMA, EMPTY_FORM, fieldErrorKey, formFromSpot,
   toggleId, toInput,
 } from "./admin";
-import { ApiError } from "./api";
+import { ApiError, filterParams } from "./api";
 import { translator } from "./i18n";
 import type { AdminSpot } from "./types";
 
@@ -63,6 +64,17 @@ describe("드라마 폼 (서버 check_drama 와 같은 규칙)", () => {
   it("추가는 빈 id 를 빼고, 수정은 바뀐 제목만", () => {
     expect(dramaInput({ id: "", title_en: " Our Blues ", title_ko: "우리들의 블루스" })).toEqual({ title_en: "Our Blues", title_ko: "우리들의 블루스" });
     expect(dramaInput({ id: "our-blues", title_en: "Our Blues!", title_ko: "우리들의 블루스" }, D)).toEqual({ title_en: "Our Blues!" });
+  });
+});
+
+describe("목록 거르기", () => {
+  it("전체는 보내지 않고, 보이는 것 · 숨긴 것 · 지역만 주소 값으로", () => {
+    expect(hiddenFrom("all")).toBeUndefined();
+    expect(hiddenFrom("visible")).toBe(false);
+    expect(hiddenFrom("hidden")).toBe(true);
+    expect(filterParams({})).toEqual({});
+    expect(filterParams({ hidden: false, area: "jeju" })).toEqual({ hidden: "false", area: "jeju" });
+    expect(filterParams({ hidden: true })).toEqual({ hidden: "true" });
   });
 });
 
