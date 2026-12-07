@@ -136,10 +136,13 @@ def test_translate_only_admin_and_found(client, sb, gemini):
 
 
 def test_translate_saves_and_overlays(client, sb, gemini, i18n_store):
-    gemini["reply"] = tr_json(ja={"name": "正房瀑布"}, ko={"name": "정방폭포", "say": ""})
+    gemini["reply"] = tr_json(ja={"name": "正房瀑布"}, ko={"name": "Jeongbang (잘못 번역)", "say": "jeong-bang"})
     r = translate(client)
     assert r.status_code == 200 and r.json() == {"langs": ["ja", "ko"]}
     assert "jeongbang-falls" in i18n_store.table("ja")
+    assert i18n_store.table("ja")["jeongbang-falls"]["say"] == "ja-say"
+    ko = i18n_store.table("ko")["jeongbang-falls"]
+    assert ko["name"] == "정방폭포" and ko["say"] == ""  # 한국어 이름은 name_ko, 읽는 법은 일본어만
     # 영어 원문이 AI 에게 갔는지
     assert "Jeongbang" in gemini["sent"]["contents"][0]["parts"][0]["text"]
     # 일반 화면 응답이 번역을 쓰고, 번역 안 된 언어는 그대로

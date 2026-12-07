@@ -169,8 +169,8 @@ TRANSLATE_MAX = {"name": 120, "district": 80, "say": 120, "story": 1200}  # 영�
 
 TRANSLATE_PROMPT = """Translate one place of "Jeju Without a Car" (a bus guide for international travellers) from English into these languages: {langs}.
 Fields per language: name (place name), district (area name), story (keep the friendly tone and meaning, do not add facts), say.
-"say" = how a speaker of that language reads the Korean name "{name_ko}": Japanese uses katakana; every other language uses a Latin-letter romanization with syllables joined by "-" (like "yong-doo-am").
-For "ko", name is the Korean name "{name_ko}" and say is "". Return every requested language exactly once.
+"say": only for "ja", the Korean name "{name_ko}" in katakana as a Japanese reader would say it, words separated by spaces (like "チョンバン ポッポ"). For every other language say is "".
+Return every requested language exactly once.
 
 English source:
 name: {name_en}
@@ -215,6 +215,8 @@ def parse_translations(data: dict) -> dict[str, dict]:
         if not all(isinstance(v, str) and len(v.strip()) <= TRANSLATE_MAX[k] for k, v in vals.items()):
             continue
         vals = {k: v.strip() for k, v in vals.items()}
+        if it["lang"] != "ja":
+            vals["say"] = ""  # 읽는 법은 일본어만 가타카나, 나머지는 영어 로마자를 그대로 씀(data/i18n 과 같은 규칙)
         if vals["name"] and vals["story"]:  # 이름 · 소개가 빈 번역은 쓸모없어 버림(영어가 대신 나감)
             out[it["lang"]] = vals
     if not out:
@@ -231,4 +233,7 @@ def translate(spot: dict, call: GeminiCall) -> dict[str, dict]:
         data = call(api_key, model, build_translate_payload(spot))
     except ChatError as e:
         raise ChatError(e.status, "ai_busy" if e.status == 429 else "ai_failed") from None
-    return parse_translations(data)
+    found = parse_translations(data)
+    if "ko" in found:
+        found["ko"]["name"] = spot["name_ko"]  # 한국어 이름은 번역하지 않고 name_ko 그대로(data/i18n/ko.json 과 같은 규칙)
+    return found
