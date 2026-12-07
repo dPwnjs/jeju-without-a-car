@@ -10,24 +10,23 @@ import { LiveBuses } from "@/components/LiveBuses";
 import { PlaceCard } from "@/components/PlaceCard";
 import { SetupGuide } from "@/components/SetupGuide";
 import { ErrorBox, Loading } from "@/components/States";
+import { useDramas } from "@/hooks/useDramas";
 import { usePlaces } from "@/hooks/usePlaces";
 import { useLanguage, useT } from "@/hooks/useLanguage";
 import { useMyLocation } from "@/hooks/useMyLocation";
 import { BRAND } from "@/lib/brand";
+import { dramaBadge, type Filter, matchesFilter, pickedDrama } from "@/lib/dramaFilter";
 import { bilingual, fmtKm, fmtM } from "@/lib/format";
 import { km, sortByDistance } from "@/lib/geo";
 import { isRtl, type MessageKey } from "@/lib/i18n";
 import { naverMapUrl } from "@/lib/links";
-import type { Place } from "@/lib/types";
 
-type Filter = "all" | "jeju" | "seogwipo" | "drama";
 const FILTERS: [Filter, MessageKey][] = [
   ["all", "filter.all"],
   ["jeju", "area.jeju"],
   ["seogwipo", "area.seogwipo"],
   ["drama", "filter.drama"],
 ];
-const matches = (p: Place, f: Filter) => f === "all" || (f === "drama" ? p.drama : p.area === f);
 const h2 = "text-[30px] font-extrabold leading-tight";
 const narrow = { fontStretch: "75%" } as const;
 
@@ -38,6 +37,11 @@ export default function Home() {
   const { state, retry } = usePlaces(lang);
   const { state: loc, locate } = useMyLocation(lang);
   const [filter, setFilter] = useState<Filter>("all");
+  // 사용자가 고른 드라마 하나. 고른 드라마의 촬영지만 보여 주고 표시합니다(lib/dramaFilter).
+  const [dramaId, setDramaId] = useState<string | null>(null);
+  const { dramas, retry: retryDramas } = useDramas(lang, filter === "drama");
+  const drama = useMemo(() => (dramas.status === "ok" ? pickedDrama(dramas.items, dramaId) : null), [dramas, dramaId]);
+  const pickedId = useMemo(() => drama?.id ?? null, [drama]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [focus, setFocus] = useState<MapFocus>({ kind: "all", n: 0 });
   const [flashId, setFlashId] = useState<string | null>(null);
@@ -55,10 +59,11 @@ export default function Home() {
   const places = useMemo(() => (state.status === "ok" ? state.places : []), [state]);
   const me = loc.status === "found" ? loc.me : null;
   const shown = useMemo(() => {
-    const list = places.filter((p) => matches(p, filter));
+    const list = places.filter((p) => matchesFilter(p, filter, pickedId));
     return me ? sortByDistance(list, me) : list;
-  }, [places, filter, me]);
+  }, [places, filter, me, pickedId]);
   const shownIds = useMemo(() => new Set(shown.map((p) => p.id)), [shown]);
+  const dramaIds = useMemo(() => (filter === "drama" ? shownIds : new Set<string>()), [filter, shownIds]);
   const selected = places.find((p) => p.id === selectedId) ?? null;
   const bump = useCallback((f: FocusRequest) => setFocus((old) => ({ ...f, n: old.n + 1 })), []);
 
@@ -77,7 +82,13 @@ export default function Home() {
   };
   const chooseFilter = (f: Filter) => {
     setFilter(f);
-    bump(f === "all" ? { kind: "all" } : { kind: "places", ids: places.filter((p) => matches(p, f)).map((p) => p.id) });
+    // 드라마는 고른 뒤에 그 촬영지로 옮김(고르기 전에는 섬 전체)
+    if (f === "all" || (f === "drama" && !pickedId)) bump({ kind: "all" });
+    else bump({ kind: "places", ids: places.filter((p) => matchesFilter(p, f, pickedId)).map((p) => p.id) });
+  };
+  const chooseDrama = (id: string) => {
+    setDramaId(id);
+    bump({ kind: "places", ids: places.filter((p) => matchesFilter(p, "drama", id)).map((p) => p.id) });
   };
   const showOnMap = (id: string) => {
     setSelectedId(id);
@@ -86,7 +97,7 @@ export default function Home() {
   };
   const readAbout = () => {
     if (!selected) return;
-    if (!matches(selected, filter)) setFilter("all");
+    if (!matchesFilter(selected, filter, pickedId)) setFilter("all");
     setTimeout(() => {
       document.getElementById(`place-${selected.id}`)?.scrollIntoView({ behavior: "smooth" });
       setFlashId(selected.id);
@@ -170,10 +181,42 @@ export default function Home() {
                 </button>
               ))}
             </div>
+            {filter === "drama" && (
+              <div className="mb-3.5 rounded-2xl border border-line bg-paper p-3">
+                {dramas.status === "loading" && <p className="m-0 text-[15px] text-stone" role="status">{t("state.loading")}</p>}
+                {dramas.status === "error" && (
+                  <p className="m-0 flex flex-wrap items-center gap-3 text-[15px]" role="alert">
+                    {t("drama.loadFailed")}
+                    <button type="button" onClick={retryDramas} className="min-h-10 rounded-[10px] bg-tangerine px-3.5 font-semibold text-white">{t("state.tryAgain")}</button>
+                  </p>
+                )}
+                {dramas.status === "ok" && dramas.items.length === 0 && <p className="m-0 text-[15px] text-stone">{t("drama.none")}</p>}
+                {dramas.status === "ok" && dramas.items.length > 0 && (
+                  <>
+                    <p id="drama-pick" className="m-0 mb-2 text-[15px] text-stone">{t(drama ? "drama.picked" : "drama.choose")}</p>
+                    <div className="flex flex-wrap gap-2" role="group" aria-labelledby="drama-pick">
+                      {dramas.items.map((d) => (
+                        <button
+                          key={d.id}
+                          type="button"
+                          dir="auto"
+                          aria-pressed={d.id === pickedId}
+                          onClick={() => chooseDrama(d.id)}
+                          className={`min-h-10 rounded-full border-2 border-sea px-3.5 text-[15px] font-semibold ${d.id === pickedId ? "bg-sea text-paper" : "text-sea"}`}
+                        >
+                          📺 {d.title} <span className="font-normal opacity-80">{d.places}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
 
             <JejuMap
               places={places}
               shownIds={shownIds}
+              dramaIds={dramaIds}
               selectedId={selectedId}
               onSelect={setSelectedId}
               me={loc.status === "found" && loc.onIsland ? loc.me : null}
@@ -183,7 +226,9 @@ export default function Home() {
 
             <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-stone">
               <span><i className="me-1.5 inline-block h-3 w-3 rounded-full bg-tangerine align-[-1px]" />{t("legend.place")}</span>
-              <span><i className="me-1.5 inline-block h-3 w-3 rounded-full bg-sea align-[-1px]" />{t("legend.drama", { drama: t("drama.title") })}</span>
+              {drama && filter === "drama" && (
+                <span dir="auto"><i className="me-1.5 inline-block h-3 w-3 rounded-full bg-sea align-[-1px]" />{t("legend.drama", { drama: drama.title })}</span>
+              )}
               <span><i className="me-1.5 inline-block h-3 w-3 rounded-full bg-me align-[-1px]" />{t("legend.you")}</span>
               <span><i className="me-1.5 inline-block h-3 w-3 rounded-[3px] border-2 border-sea bg-paper align-[-1px]" />{t("legend.stop")}</span>
             </div>
@@ -241,6 +286,7 @@ export default function Home() {
                 onShowOnMap={showOnMap}
                 onCopy={copy}
                 onShowDriver={(ko, en) => setDriver({ ko, en })}
+                dramaTitle={dramaBadge(p, filter, drama)}
               />
             ))}
           </section>

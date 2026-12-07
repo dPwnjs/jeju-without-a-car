@@ -2,7 +2,7 @@
 // 값 검사는 서버(api/services/admin.py check_spot)와 같은 규칙입니다. 화면에서 먼저 알려 주고, 서버가 다시 막습니다.
 import { ApiError } from "./api";
 import type { MessageKey } from "./i18n";
-import type { AdminSpot, SpotInput } from "./types";
+import type { AdminDrama, AdminSpot, DramaInput, SpotInput } from "./types";
 
 /** 폼 칸은 글자로 둡니다(좌표를 고치는 중에 "33." 처럼 숫자가 아닌 순간이 있어서). */
 export type SpotForm = {
@@ -14,7 +14,7 @@ export type SpotForm = {
   district: string;
   lat: string;
   lng: string;
-  drama: boolean;
+  dramas: string[]; // 촬영지인 드라마 id 들(여러 개)
   story: string;
 };
 export type SpotField = keyof SpotForm;
@@ -26,13 +26,13 @@ const LAT = [33.1, 33.6] as const;
 const LNG = [126.1, 127.0] as const;
 
 export const EMPTY_FORM: SpotForm = {
-  id: "", name_en: "", name_ko: "", say: "", area: "", district: "", lat: "", lng: "", drama: false, story: "",
+  id: "", name_en: "", name_ko: "", say: "", area: "", district: "", lat: "", lng: "", dramas: [], story: "",
 };
 
 export function formFromSpot(s: AdminSpot): SpotForm {
   return {
     id: s.id, name_en: s.name_en, name_ko: s.name_ko, say: s.say, area: s.area, district: s.district,
-    lat: String(s.lat), lng: String(s.lng), drama: s.drama, story: s.story,
+    lat: String(s.lat), lng: String(s.lng), dramas: s.dramas ?? [], story: s.story,
   };
 }
 
@@ -65,7 +65,7 @@ export function checkSpot(f: SpotForm): FieldErrors {
 export function toInput(f: SpotForm): SpotInput {
   const input: SpotInput = {
     name_en: f.name_en.trim(), name_ko: f.name_ko.trim(), say: f.say.trim(), district: f.district.trim(),
-    story: f.story.trim(), drama: f.drama, lat: Number(f.lat), lng: Number(f.lng),
+    story: f.story.trim(), dramas: f.dramas, lat: Number(f.lat), lng: Number(f.lng),
   };
   if (f.area) input.area = f.area;
   if (f.id.trim()) input.id = f.id.trim();
@@ -78,8 +78,50 @@ export function changedFields(original: AdminSpot, f: SpotForm): SpotInput {
   delete all.id;
   const out: SpotInput = {};
   for (const [k, v] of Object.entries(all) as [keyof SpotInput, unknown][]) {
-    if (original[k] !== v) (out as Record<string, unknown>)[k] = v;
+    const before = k === "dramas" ? (original.dramas ?? []) : original[k];
+    // 드라마 목록은 고른 순서와 상관없이 같은 것들이면 바뀌지 않은 것
+    const same = Array.isArray(v) ? sameSet(before as string[], v as string[]) : before === v;
+    if (!same) (out as Record<string, unknown>)[k] = v;
   }
+  return out;
+}
+
+function sameSet(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((x) => b.includes(x));
+}
+
+/** 드라마 하나를 넣거나 뺀 새 목록. */
+export function toggleId(ids: string[], id: string): string[] {
+  return ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
+}
+
+// ── 드라마 폼(서버 check_drama 와 같은 규칙) ──
+export type DramaForm = { id: string; title_en: string; title_ko: string };
+export const EMPTY_DRAMA: DramaForm = { id: "", title_en: "", title_ko: "" };
+const DRAMA_MAX: Record<"title_en" | "title_ko", number> = { title_en: 80, title_ko: 40 };
+
+export function dramaFormFrom(d: AdminDrama): DramaForm {
+  return { id: d.id, title_en: d.title_en, title_ko: d.title_ko };
+}
+
+export function checkDrama(f: DramaForm): Partial<Record<keyof DramaForm, string>> {
+  const errors: Partial<Record<keyof DramaForm, string>> = {};
+  for (const [k, n] of Object.entries(DRAMA_MAX) as ["title_en" | "title_ko", number][]) {
+    const v = f[k].trim();
+    if (!v) errors[k] = "required";
+    else if (v.length > n) errors[k] = "too_long";
+  }
+  if (f.id.trim() && !/^[a-z0-9-]{2,60}$/.test(f.id.trim())) errors.id = "invalid";
+  return errors;
+}
+
+/** 추가는 모든 칸(빈 id 는 빼서 서버가 영어 제목으로 만듦), 수정(original 있음)은 바뀐 제목만. */
+export function dramaInput(f: DramaForm, original?: AdminDrama): DramaInput {
+  const input: DramaInput = { title_en: f.title_en.trim(), title_ko: f.title_ko.trim() };
+  if (!original) return f.id.trim() ? { ...input, id: f.id.trim() } : input;
+  const out: DramaInput = {};
+  if (input.title_en !== original.title_en) out.title_en = input.title_en;
+  if (input.title_ko !== original.title_ko) out.title_ko = input.title_ko;
   return out;
 }
 

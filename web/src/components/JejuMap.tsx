@@ -53,6 +53,7 @@ function color(name: string) {
 type Props = {
   places: Place[];
   shownIds: Set<string>; // 필터에 맞는 곳 (나머지는 흐리게)
+  dramaIds: Set<string>; // 고른 드라마의 촬영지(바다색 핀). 드라마를 고르지 않으면 비어 있음
   selectedId: string | null;
   onSelect: (id: string) => void;
   me: LatLng | null;
@@ -67,7 +68,7 @@ const point = (p: LatLng, props: Record<string, unknown> = {}) => ({
 });
 const collection = (features: unknown[]) => ({ type: "FeatureCollection", features }) as GeoJSON.FeatureCollection;
 
-export default function JejuMap({ places, shownIds, selectedId, onSelect, me, myStop, focus }: Props) {
+export default function JejuMap({ places, shownIds, dramaIds, selectedId, onSelect, me, myStop, focus }: Props) {
   const tr = useT();
   const { t } = tr;
   const { lang } = useLanguage();
@@ -169,7 +170,7 @@ export default function JejuMap({ places, shownIds, selectedId, onSelect, me, my
             name: p.name_en,
             dim: !shownIds.has(p.id),
             sel: p.id === selectedId,
-            drama: p.drama,
+            drama: dramaIds.has(p.id),
           }),
         ),
       ),
@@ -184,7 +185,7 @@ export default function JejuMap({ places, shownIds, selectedId, onSelect, me, my
     );
     set("stops", collection([...(selected ? [point(selected.stop)] : []), ...(myStop ? [point(myStop)] : [])]));
     set("me", collection(me ? [point(me)] : []));
-  }, [ready, places, shownIds, selectedId, byId, me, myStop]);
+  }, [ready, places, shownIds, dramaIds, selectedId, byId, me, myStop]);
 
   // ---- 바탕 지도 글자를 고른 언어로(스타일을 다시 불러오면 ready 가 바뀌어 다시 적용) ----
   useEffect(() => {

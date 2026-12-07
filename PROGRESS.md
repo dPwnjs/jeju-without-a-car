@@ -100,7 +100,8 @@
 
 ## 드라마 여러 개 (2026-12-07, 사용자 결정: 한 여행지에 여러 드라마 · 손님은 관심 드라마를 골라서 그 촬영지만 봄 · 이름은 영어+한국어)
 - ✅ ① 서버: 표 `dramas`(+`data/dramas.json`, 폭싹 속았수다 10개 언어 이름) · `services/dramas.py` · `GET /dramas` · `/places?drama_id=` · `/admin/dramas`. 여행지는 `dramas: [id]`, 옛 `drama` 칸은 남김(옛 앱). DB 의 옛 줄(`drama: true`)은 `places.normalize` 가 읽을 때 바꿈.
-- 다음: ② 웹(손님: 드라마 고르기 → 그 촬영지만 · 고르지 않으면 드라마 표시 없음 / 관리자: 드라마 탭 + 여행지 폼에 드라마 체크칸) ③ 앱(손님 화면 같게) ④ 관리자 사용법.
+- ✅ ② 웹: `lib/dramaFilter.ts`(+test) · `hooks/useDramas.ts` · 첫 화면 드라마 칩 · `PlaceCard` 의 `dramaTitle` · `JejuMap` 의 `dramaIds` · 관리자 `AdminDramas` · 폼 드라마 체크칸(`useAllDramas`). 새 화면 문구 4개 × 10개 언어, 관리자 문구 en+ko.
+- 다음: ③ 앱(손님 화면 같게: `lib/drama_filter.dart` + 칩 · 카드 · 지도) ④ 관리자 사용법.
 
 ## 주의할 점
 - 아랍어는 오른쪽→왼쪽(RTL): 웹 `dir="rtl"` + 왼쪽/오른쪽 대신 시작/끝(logical) 속성, 앱 Directionality + `EdgeInsetsDirectional`. 지도 · 숫자 · 화살표 · 아래 탭 순서를 화면으로 확인.

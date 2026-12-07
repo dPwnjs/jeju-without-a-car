@@ -161,5 +161,10 @@
   "app.chat.code.checking": "Memeriksa…",
   "app.chat.code.invalid": "Kode itu salah atau sudah kedaluwarsa. Periksa lagi, atau kirim kode baru.",
   "app.chat.code.tooMany": "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.",
-  "app.chat.code.resend": "Kirim kode baru"
+  "app.chat.code.resend": "Kirim kode baru",
+
+  "drama.choose": "Pilih drama untuk melihat lokasi syutingnya.",
+  "drama.picked": "Menampilkan lokasi syuting drama yang kamu pilih. Ketuk drama lain untuk mengganti.",
+  "drama.none": "Belum ada lokasi syuting drama.",
+  "drama.loadFailed": "Tidak dapat memuat daftar drama."
 }

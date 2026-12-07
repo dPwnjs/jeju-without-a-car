@@ -158,5 +158,10 @@
   "app.locate.blocked": "位置權限已封鎖。請在手機設定中允許此應用程式存取位置，然後再按一次按鈕。",
   "app.locate.offIsland": "您距離濟州島約 {km} 公里。抵達島上後，您的位置點就會顯示。列表現已按距離排序。",
   "app.setup.3.body": "小型本地地點通常只能用韓文名稱搜尋到。此應用程式每個地點都有「複製韓文名稱」按鈕，就是為此準備的。",
-  "hero.setup_other": "只需設定一次，就能在 Naver Map 中直接開啟這 {n} 個地點。"
+  "hero.setup_other": "只需設定一次，就能在 Naver Map 中直接開啟這 {n} 個地點。",
+
+  "drama.choose": "選擇一部劇，查看它的拍攝地。",
+  "drama.picked": "正在顯示所選劇集的拍攝地。點選其他劇集即可切換。",
+  "drama.none": "還沒有劇集拍攝地。",
+  "drama.loadFailed": "無法載入劇集列表。"
 }

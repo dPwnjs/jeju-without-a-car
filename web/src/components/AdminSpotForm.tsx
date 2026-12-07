@@ -2,10 +2,11 @@
 // 여행지 추가 · 수정 폼. 화면에서 먼저 검사하고(lib/admin checkSpot), 서버가 돌려준 칸 오류(422)도 같은 자리에 보여 줍니다.
 // 수정은 바뀐 칸만 보냅니다. 정류장은 서버가 좌표로 채웁니다.
 import { useState } from "react";
+import { useAllDramas } from "@/hooks/useAdmin";
 import { getToken } from "@/hooks/useAuth";
 import { useT } from "@/hooks/useLanguage";
 import {
-  adminErrorKey, changedFields, checkSpot, EMPTY_FORM, fieldErrorKey, formFromSpot, MAX_LEN, toInput,
+  adminErrorKey, changedFields, checkSpot, EMPTY_FORM, fieldErrorKey, formFromSpot, MAX_LEN, toggleId, toInput,
   type FieldErrors, type SpotField, type SpotForm,
 } from "@/lib/admin";
 import { ApiError, api } from "@/lib/api";
@@ -24,6 +25,7 @@ export function AdminSpotForm({ spot, onSaved, onCancel }: {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<MessageKey | null>(null);
   const [saving, setSaving] = useState(false);
+  const allDramas = useAllDramas();
 
   const set = <K extends SpotField>(k: K, v: SpotForm[K]) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -121,10 +123,32 @@ export function AdminSpotForm({ spot, onSaved, onCancel }: {
         {field("lng", "admin.form.lng", { inputMode: "decimal" })}
       </div>
       <div className="mt-4">{field("story", "admin.form.story", { multiline: true })}</div>
-      <label className="mt-4 flex min-h-11 items-center gap-3 text-sm text-basalt">
-        <input type="checkbox" checked={form.drama} onChange={(e) => set("drama", e.target.checked)} className="size-5 accent-tangerine" />
-        {t("admin.form.drama", { drama: t("drama.title") })}
-      </label>
+      {/* 촬영지인 드라마: 여러 개 고를 수 있음. 드라마는 드라마 탭에서 먼저 추가합니다. */}
+      <fieldset className="mt-4 rounded-[10px] border-[1.5px] border-line p-3" aria-describedby={errors.dramas ? "spot-dramas-err" : undefined}>
+        <legend className="px-1 text-sm font-semibold text-basalt">{t("admin.form.dramas")}</legend>
+        {allDramas.status === "loading" && <p className="m-0 text-sm text-stone" role="status">{t("admin.loadingMore")}</p>}
+        {allDramas.status === "error" && <p className="m-0 text-sm text-tangerine" role="alert">{t("admin.form.dramasFailed")}</p>}
+        {allDramas.status === "ready" && allDramas.items.length === 0 && <p className="m-0 text-sm text-stone">{t("admin.form.noDramas")}</p>}
+        {allDramas.status === "ready" && (
+          <div className="flex flex-wrap gap-x-5">
+            {allDramas.items.map((d) => (
+              <label key={d.id} className="flex min-h-11 items-center gap-2 text-sm text-basalt">
+                <input
+                  type="checkbox"
+                  checked={form.dramas.includes(d.id)}
+                  onChange={() => set("dramas", toggleId(form.dramas, d.id))}
+                  className="size-5 accent-tangerine"
+                />
+                <span>
+                  {d.title_en} <span className="font-ko text-stone" lang="ko">{d.title_ko}</span>
+                  {d.hidden && <span className="ms-1.5 rounded-md bg-basalt px-1.5 py-0.5 text-xs text-mist">{t("admin.spots.hidden")}</span>}
+                </span>
+              </label>
+            ))}
+          </div>
+        )}
+        {errors.dramas && <p id="spot-dramas-err" className="m-0 mt-1 text-sm text-tangerine">{t(fieldErrorKey(errors.dramas))}</p>}
+      </fieldset>
       <p className="m-0 mt-2 text-xs text-stone">{t("admin.form.translationNote")}</p>
       <div className="mt-4 flex flex-wrap gap-3">
         <button type="submit" disabled={saving} className="min-h-11 rounded-[10px] bg-tangerine px-6 font-semibold text-white disabled:opacity-60">

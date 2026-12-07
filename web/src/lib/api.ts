@@ -2,7 +2,7 @@
 // 화면은 fetch 를 직접 부르지 않고 여기 함수만 씁니다. 주소·응답 모양은 docs/api.md 를 따릅니다.
 import { resolveApiUrl } from "./apiUrl";
 import type { Lang } from "./i18n";
-import type { AdminSpot, AdminUser, Arrivals, CursorPage, NearStop, Place, SpotInput } from "./types";
+import type { AdminDrama, AdminSpot, AdminUser, Arrivals, CursorPage, Drama, DramaInput, NearStop, Place, SpotInput } from "./types";
 
 export const API_URL = resolveApiUrl(process.env.NEXT_PUBLIC_API_URL);
 
@@ -46,6 +46,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   places: (lang: Lang) => request<{ items: Place[] }>(`/places?lang=${encodeURIComponent(lang)}`).then((r) => r.items),
+  dramas: (lang: Lang) => request<{ items: Drama[] }>(`/dramas?lang=${encodeURIComponent(lang)}`).then((r) => r.items),
   nearestStop: (lat: number, lng: number, lang: Lang) =>
     request<NearStop>(`/stops/nearest?lat=${lat.toFixed(5)}&lng=${lng.toFixed(5)}&lang=${encodeURIComponent(lang)}`),
   arrivals: (stationIds: string[]) =>
@@ -85,6 +86,13 @@ export const api = {
       send<AdminSpot>("PATCH", `/admin/spots/${encodeURIComponent(id)}`, token, changes),
     setHidden: (token: string, id: string, hidden: boolean) =>
       send<AdminSpot>("POST", `/admin/spots/${encodeURIComponent(id)}/${hidden ? "hide" : "show"}`, token),
+    dramas: (token: string, q: string, cursor: string | null) =>
+      request<CursorPage<AdminDrama>>(`/admin/dramas?${listQuery(q, cursor)}`, { headers: authHeaders(token) }),
+    createDrama: (token: string, d: DramaInput) => send<AdminDrama>("POST", "/admin/dramas", token, d),
+    updateDrama: (token: string, id: string, changes: DramaInput) =>
+      send<AdminDrama>("PATCH", `/admin/dramas/${encodeURIComponent(id)}`, token, changes),
+    setDramaHidden: (token: string, id: string, hidden: boolean) =>
+      send<AdminDrama>("POST", `/admin/dramas/${encodeURIComponent(id)}/${hidden ? "hide" : "show"}`, token),
     users: (token: string, q: string, cursor: string | null) =>
       request<CursorPage<AdminUser>>(`/admin/users?${listQuery(q, cursor)}`, { headers: authHeaders(token) }),
     setSuspended: (token: string, id: string, suspended: boolean) =>

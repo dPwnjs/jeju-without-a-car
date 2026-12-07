@@ -15,11 +15,13 @@ type Props = {
   onShowOnMap: (id: string) => void;
   onCopy: (text: string) => void;
   onShowDriver: (ko: string, en: string) => void;
+  /** 사용자가 고른 드라마의 촬영지일 때만 그 드라마 이름(lib/dramaFilter dramaBadge). */
+  dramaTitle: string | null;
 };
 
 const btn = "inline-flex min-h-11 items-center justify-center rounded-[10px] border-[1.5px] border-line px-3.5 py-2 text-[15px] font-semibold";
 
-export function PlaceCard({ place: p, distanceKm, flash, onShowOnMap, onCopy, onShowDriver }: Props) {
+export function PlaceCard({ place: p, distanceKm, flash, onShowOnMap, onCopy, onShowDriver, dramaTitle }: Props) {
   const [live, setLive] = useState(false);
   const tr = useT();
   const { t } = tr;
@@ -50,8 +52,8 @@ export function PlaceCard({ place: p, distanceKm, flash, onShowOnMap, onCopy, on
       </div>
 
       <div className="px-[18px] pt-4 pb-[18px]">
-        {p.drama && (
-          <span className="mb-2.5 inline-block rounded-md border-[1.5px] border-sea px-2 py-px text-[13px] font-semibold text-sea">📺 {t("drama.title")}</span>
+        {dramaTitle && (
+          <span dir="auto" className="mb-2.5 inline-block rounded-md border-[1.5px] border-sea px-2 py-px text-[13px] font-semibold text-sea">📺 {dramaTitle}</span>
         )}
         <p dir="auto" className="mb-3.5">{p.story}</p>
 

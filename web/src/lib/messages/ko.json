@@ -215,7 +215,6 @@
   "admin.form.lat": "위도",
   "admin.form.lng": "경도",
   "admin.form.coordsHint": "지도에서 복사해 넣으세요(예: 33.2448, 126.5719). 가장 가까운 버스 정류장은 자동으로 채워집니다.",
-  "admin.form.drama": "{drama} 촬영지",
   "admin.form.story": "소개",
   "admin.form.save": "저장",
   "admin.form.saving": "저장하는 중…",
@@ -225,5 +224,22 @@
   "admin.field.required": "꼭 넣어 주세요.",
   "admin.field.tooLong": "너무 깁니다.",
   "admin.field.outsideJeju": "제주 밖입니다.",
-  "admin.field.invalid": "올바른 값이 아닙니다."
+  "admin.field.invalid": "올바른 값이 아닙니다.",
+
+  "drama.choose": "관심 있는 드라마를 고르면 촬영지를 보여 드려요.",
+  "drama.picked": "고른 드라마의 촬영지만 보여 주고 있어요. 다른 드라마를 누르면 바뀝니다.",
+  "drama.none": "아직 드라마 촬영지가 없습니다.",
+  "drama.loadFailed": "드라마 목록을 불러오지 못했습니다.",
+  "admin.tabs.dramas": "드라마",
+  "admin.dramas.add": "드라마 추가",
+  "admin.dramas.places": "촬영지 {n}곳",
+  "admin.search.dramas": "제목이나 ID 로 찾기",
+  "admin.dramaForm.add": "새 드라마",
+  "admin.dramaForm.edit": "수정: {name}",
+  "admin.dramaForm.title_en": "제목(영어)",
+  "admin.dramaForm.title_ko": "제목(한국어)",
+  "admin.dramaForm.note": "다른 언어 화면에는 영어 제목이 나옵니다. 촬영지는 여행지 탭에서 각 여행지를 수정해 체크합니다.",
+  "admin.form.dramas": "촬영지인 드라마",
+  "admin.form.noDramas": "드라마가 아직 없습니다. 드라마 탭에서 먼저 추가하세요.",
+  "admin.form.dramasFailed": "드라마 목록을 불러오지 못했습니다. 폼을 닫고 다시 시도해 주세요."
 }

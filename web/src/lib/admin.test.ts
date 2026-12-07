@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { adminErrorKey, appendPage, changedFields, checkSpot, EMPTY_FORM, fieldErrorKey, formFromSpot, toInput } from "./admin";
+import {
+  adminErrorKey, appendPage, changedFields, checkDrama, checkSpot, dramaInput, EMPTY_DRAMA, EMPTY_FORM, fieldErrorKey, formFromSpot,
+  toggleId, toInput,
+} from "./admin";
 import { ApiError } from "./api";
 import { translator } from "./i18n";
 import type { AdminSpot } from "./types";
 
 const SPOT: AdminSpot = {
   id: "jeongbang-falls", name_en: "Jeongbang Falls", name_ko: "정방폭포", say: "jung-bang pok-po", area: "seogwipo",
-  district: "Seogwipo City", lat: 33.2448, lng: 126.5719, drama: false, story: "Falls into the sea.", hidden: false,
+  district: "Seogwipo City", lat: 33.2448, lng: 126.5719, drama: true, dramas: ["a", "b"], story: "Falls into the sea.", hidden: false,
   stop: { ids: ["1"], name_ko: "서복전시관", name_en: "Seobok Exhibition", say: "", lat: 33.245, lng: 126.57, walk_m: 138, note: null },
 };
 const GOOD = { ...EMPTY_FORM, name_en: "Test Beach", name_ko: "시험 해변", area: "jeju" as const, district: "Jeju City", lat: "33.5", lng: "126.5", story: "Quiet." };
@@ -35,7 +38,7 @@ describe("checkSpot (서버 check_spot 과 같은 규칙)", () => {
 describe("보낼 값", () => {
   it("추가: 숫자로 바꾸고 빈 id 는 빼서 서버가 만들게", () => {
     const input = toInput({ ...GOOD, name_en: "  Test Beach " });
-    expect(input).toMatchObject({ name_en: "Test Beach", lat: 33.5, lng: 126.5, area: "jeju", drama: false });
+    expect(input).toMatchObject({ name_en: "Test Beach", lat: 33.5, lng: 126.5, area: "jeju", dramas: [] });
     expect("id" in input).toBe(false);
   });
   it("수정: 바뀐 칸만, id 는 보내지 않음", () => {
@@ -43,6 +46,23 @@ describe("보낼 값", () => {
     expect(changedFields(SPOT, form)).toEqual({ story: "New story." });
     expect(changedFields(SPOT, formFromSpot(SPOT))).toEqual({});
     expect(changedFields(SPOT, { ...formFromSpot(SPOT), lat: "33.25" })).toEqual({ lat: 33.25 });
+  });
+  it("드라마: 순서만 바뀌면 안 보내고, 넣거나 빼면 목록 전체를 보냄", () => {
+    expect(changedFields(SPOT, { ...formFromSpot(SPOT), dramas: ["b", "a"] })).toEqual({});
+    expect(changedFields(SPOT, { ...formFromSpot(SPOT), dramas: toggleId(["a", "b"], "a") })).toEqual({ dramas: ["b"] });
+    expect(toggleId(["b"], "c")).toEqual(["b", "c"]);
+  });
+});
+
+describe("드라마 폼 (서버 check_drama 와 같은 규칙)", () => {
+  const D = { id: "our-blues", title_en: "Our Blues", title_ko: "우리들의 블루스", hidden: false, places: 0 };
+  it("빈 제목 · 너무 긴 제목 · 잘못된 id", () => {
+    expect(checkDrama(EMPTY_DRAMA)).toEqual({ title_en: "required", title_ko: "required" });
+    expect(checkDrama({ id: "Bad", title_en: "x", title_ko: "가".repeat(41) })).toEqual({ id: "invalid", title_ko: "too_long" });
+  });
+  it("추가는 빈 id 를 빼고, 수정은 바뀐 제목만", () => {
+    expect(dramaInput({ id: "", title_en: " Our Blues ", title_ko: "우리들의 블루스" })).toEqual({ title_en: "Our Blues", title_ko: "우리들의 블루스" });
+    expect(dramaInput({ id: "our-blues", title_en: "Our Blues!", title_ko: "우리들의 블루스" }, D)).toEqual({ title_en: "Our Blues!" });
   });
 });
 

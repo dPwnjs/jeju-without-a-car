@@ -161,5 +161,10 @@
   "app.chat.code.checking": "確認中…",
   "app.chat.code.invalid": "コードが正しくないか、有効期限が切れています。確認するか、新しいコードを送信してください。",
   "app.chat.code.tooMany": "試行回数が多すぎます。しばらく待ってからもう一度お試しください。",
-  "app.chat.code.resend": "新しいコードを送信"
+  "app.chat.code.resend": "新しいコードを送信",
+
+  "drama.choose": "ドラマを選ぶと、そのロケ地を表示します。",
+  "drama.picked": "選んだドラマのロケ地だけを表示しています。別のドラマを押すと切り替わります。",
+  "drama.none": "ドラマのロケ地はまだありません。",
+  "drama.loadFailed": "ドラマ一覧を読み込めませんでした。"
 }

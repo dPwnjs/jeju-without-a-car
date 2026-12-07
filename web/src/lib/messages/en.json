@@ -232,7 +232,6 @@
   "admin.form.lat": "Latitude",
   "admin.form.lng": "Longitude",
   "admin.form.coordsHint": "Copy them from a map, e.g. 33.2448 and 126.5719. The nearest bus stop is filled in automatically.",
-  "admin.form.drama": "Filming spot for {drama}",
   "admin.form.story": "Story",
   "admin.form.save": "Save",
   "admin.form.saving": "Saving…",
@@ -242,5 +241,22 @@
   "admin.field.required": "Please fill this in.",
   "admin.field.tooLong": "This is too long.",
   "admin.field.outsideJeju": "This is outside Jeju.",
-  "admin.field.invalid": "This value isn’t valid."
+  "admin.field.invalid": "This value isn’t valid.",
+
+  "drama.choose": "Pick a drama to see where it was filmed.",
+  "drama.picked": "Showing the filming spots of the drama you picked. Tap another to switch.",
+  "drama.none": "No drama filming spots yet.",
+  "drama.loadFailed": "Couldn’t load the dramas.",
+  "admin.tabs.dramas": "Dramas",
+  "admin.dramas.add": "Add a drama",
+  "admin.dramas.places": "Filming spots: {n}",
+  "admin.search.dramas": "Search by title or ID",
+  "admin.dramaForm.add": "New drama",
+  "admin.dramaForm.edit": "Edit: {name}",
+  "admin.dramaForm.title_en": "Title (English)",
+  "admin.dramaForm.title_ko": "Title (Korean)",
+  "admin.dramaForm.note": "Other languages show the English title. To mark its filming spots, edit each place in the Places tab.",
+  "admin.form.dramas": "Filming spot for",
+  "admin.form.noDramas": "No dramas yet. Add one in the Dramas tab first.",
+  "admin.form.dramasFailed": "Couldn’t load the dramas. Close the form and try again."
 }

@@ -22,10 +22,14 @@ export type Place = {
   district: string;
   lat: number;
   lng: number;
-  drama: boolean;
+  drama: boolean; // 옛 칸(이미 설치된 앱용). 새 화면은 dramas 를 씀
+  dramas?: string[]; // 이 여행지가 촬영지인 드라마 id 들. 드라마 여러 개 이전 서버에는 없음
   story: string;
   stop: StopInfo;
 };
+
+/** 촬영지가 있는 드라마(GET /dramas). title 은 고른 언어. */
+export type Drama = { id: string; title: string; title_ko: string; places: number };
 
 export type NearStop = {
   ids: string[];
@@ -64,4 +68,7 @@ export type AdminUser = {
 export type CursorPage<T> = { items: T[]; next_cursor: string | null };
 
 /** 추가 · 수정에 보내는 칸. 수정은 바뀐 칸만 보냅니다. */
-export type SpotInput = Partial<Pick<Place, "id" | "name_en" | "name_ko" | "say" | "area" | "district" | "lat" | "lng" | "drama" | "story">>;
+export type SpotInput = Partial<Pick<Place, "id" | "name_en" | "name_ko" | "say" | "area" | "district" | "lat" | "lng" | "dramas" | "story">>;
+
+export type AdminDrama = { id: string; title_en: string; title_ko: string; hidden: boolean; places: number };
+export type DramaInput = Partial<Pick<AdminDrama, "id" | "title_en" | "title_ko">>;

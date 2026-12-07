@@ -161,5 +161,10 @@
   "app.chat.code.checking": "验证中…",
   "app.chat.code.invalid": "验证码错误或已过期。请检查，或重新发送验证码。",
   "app.chat.code.tooMany": "尝试次数过多，请稍等片刻后重试。",
-  "app.chat.code.resend": "重新发送验证码"
+  "app.chat.code.resend": "重新发送验证码",
+
+  "drama.choose": "选择一部剧，查看它的取景地。",
+  "drama.picked": "正在显示所选剧集的取景地。点击其他剧集可切换。",
+  "drama.none": "还没有剧集取景地。",
+  "drama.loadFailed": "无法加载剧集列表。"
 }

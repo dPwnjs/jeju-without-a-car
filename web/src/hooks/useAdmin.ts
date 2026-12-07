@@ -5,7 +5,7 @@ import { getToken } from "@/hooks/useAuth";
 import { adminErrorKey, appendPage, replaceItem } from "@/lib/admin";
 import { ApiError, api } from "@/lib/api";
 import type { MessageKey } from "@/lib/i18n";
-import type { CursorPage } from "@/lib/types";
+import type { AdminDrama, CursorPage } from "@/lib/types";
 
 export type Access =
   | { kind: "signedOut" }
@@ -140,4 +140,30 @@ export function useCursorList<T extends { id: string }>(fetchPage: Fetch<T>): Cu
     replace: useCallback((item: T) => setItems((prev) => replaceItem(prev, item)), []),
     prepend: useCallback((item: T) => setItems((prev) => [item, ...prev.filter((i) => i.id !== item.id)]), []),
   };
+}
+
+/** 여행지 폼의 드라마 체크칸용: 숨긴 것까지 드라마 전부(커서로 끝까지, 최대 10번 = 500개). */
+export function useAllDramas(): { status: "loading" | "ready" | "error"; items: AdminDrama[] } {
+  const [state, setState] = useState<{ status: "loading" | "ready" | "error"; items: AdminDrama[] }>({ status: "loading", items: [] });
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const all: AdminDrama[] = [];
+      let cursor: string | null = null;
+      for (let i = 0; i < 10; i++) {
+        const page: CursorPage<AdminDrama> = await withToken(api.admin.dramas, "", cursor);
+        all.push(...page.items);
+        cursor = page.next_cursor;
+        if (!cursor) break;
+      }
+      return all;
+    })().then(
+      (items) => alive && setState({ status: "ready", items }),
+      () => alive && setState({ status: "error", items: [] }),
+    );
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return state;
 }

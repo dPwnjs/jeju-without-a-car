@@ -3,6 +3,7 @@
 // 메뉴에는 없고 주소(/admin)로 들어옵니다. 들어와도 서버가 관리자인지 다시 확인하므로 화면을 숨기는 것은 보안이 아닙니다.
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AdminDramas } from "@/components/AdminDramas";
 import { AdminSpots } from "@/components/AdminSpots";
 import { AdminUsers } from "@/components/AdminUsers";
 import { ChatLogin } from "@/components/ChatLogin";
@@ -13,7 +14,12 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLanguage, useT } from "@/hooks/useLanguage";
 import { isRtl } from "@/lib/i18n";
 
-type Tab = "users" | "spots";
+type Tab = "users" | "spots" | "dramas";
+const TABS: [Tab, "admin.tabs.spots" | "admin.tabs.dramas" | "admin.tabs.users"][] = [
+  ["spots", "admin.tabs.spots"],
+  ["dramas", "admin.tabs.dramas"],
+  ["users", "admin.tabs.users"],
+];
 
 export default function AdminPage() {
   const { lang, choose } = useLanguage();
@@ -56,7 +62,7 @@ export default function AdminPage() {
             <button type="button" onClick={signOut} className="min-h-11 rounded-[10px] border-[1.5px] border-line px-4 font-semibold text-basalt">{t("admin.signOut")}</button>
           </div>
           <div role="tablist" className="mb-5 flex gap-2 border-b border-line">
-            {(["spots", "users"] as const).map((k) => (
+            {TABS.map(([k, label]) => (
               <button
                 key={k}
                 type="button"
@@ -65,12 +71,14 @@ export default function AdminPage() {
                 onClick={() => setTab(k)}
                 className={`-mb-px min-h-11 border-b-[3px] px-4 font-semibold ${tab === k ? "border-tangerine text-basalt" : "border-transparent text-stone"}`}
               >
-                {t(k === "spots" ? "admin.tabs.spots" : "admin.tabs.users")}
+                {t(label)}
               </button>
             ))}
           </div>
           {/* 탭을 바꿔도 목록 · 검색이 남도록 둘 다 그려 두고 숨깁니다. */}
           <div role="tabpanel" hidden={tab !== "spots"}><AdminSpots /></div>
+          {/* 드라마 탭에서 더한 드라마가 여행지 폼에 바로 나오도록, 여행지 폼은 열 때마다 드라마를 새로 받습니다. */}
+          <div role="tabpanel" hidden={tab !== "dramas"}><AdminDramas /></div>
           <div role="tabpanel" hidden={tab !== "users"}><AdminUsers myEmail={access.email} /></div>
         </>
       )}
