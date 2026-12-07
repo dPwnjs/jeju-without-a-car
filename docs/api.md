@@ -17,6 +17,7 @@
 | `POST /chat/key-check` | 본인 Gemini 키가 되는지 확인(로그인 필요) |
 | `POST /auth/email` · `POST /auth/verify` · `POST /auth/refresh` | 이메일 로그인 링크 보내기(개인정보 동의 필수) · 메일 속 코드로 로그인(앱) · 로그인 연장(Supabase 를 서버가 대신 부름) |
 | `DELETE /auth/me` | 계정 삭제(로그인 필요). 되돌릴 수 없음 |
+| `/admin/*` | 관리자만(사용자 · 여행지 관리). 아래 [관리자 주소](#관리자-주소-admin) |
 
 ## 언어 (`lang`)
 
@@ -128,6 +129,49 @@
 - `POST /auth/refresh` `{ "refresh_token": "…" }` → `{ "access_token", "refresh_token", "expires_in" }`. 틀리면 401 `login_required`.
 - `DELETE /auth/me` (`Authorization: Bearer <access_token>` 필수) → 204. 계정 삭제: Supabase 회원(이메일 · 동의 기록)을 지우고, 무료 질문 횟수 기록(`chat_usage`)도 함께 지워집니다(`on delete cascade`). 되돌릴 수 없습니다. 개인정보 처리방침의 "계정 삭제"이자 앱 스토어(계정을 만드는 앱은 앱 안에서 삭제 가능해야 함) 조건입니다. 토큰이 틀리면 401 `login_required`, 로그인 설정이 없으면 503 `chat_unavailable`.
   - 같은 이메일로 다시 가입하면 무료 3번이 다시 생깁니다(알고 둠: 메일 한도 · 하루 한도가 남용을 막음).
+
+## 관리자 주소 (`/admin`)
+
+웹 · 앱을 넘겨받은 고객이 개발자 없이 사용자와 여행지를 관리하는 주소입니다. 사용법은 [관리자 사용법](admin-guide.md)에 있습니다.
+
+- **누가**: `Authorization: Bearer <access_token>` 의 계정 이메일이 서버 환경변수 `ADMIN_EMAILS`(쉼표로 여러 개, 대소문자 무시)에 있어야 합니다. 화면에서 메뉴를 숨기는 것만으로는 막을 수 없어서 **서버가 막습니다**.
+  - 토큰이 없거나 틀림 → 401 `login_required`, 관리자가 아님 → 403 `admin_only`, Supabase 설정이 없음 → 503 `admin_unavailable`
+- **지우지 않습니다**. 여행지는 "숨김", 사용자는 "이용 정지"로 합니다. 되돌릴 수 있고, 다른 자료가 가리키는 대상을 깨뜨리지 않습니다.
+- 여행지는 Supabase 표 `places`(영어, 기준)에 있습니다. `api/data/places.json` 은 처음 채우는 자료(`api/tools/seed_places.py`)이자, Supabase 설정이 없는 로컬 · 테스트에서 쓰는 자료입니다. 다른 언어 글은 지금처럼 `data/i18n/<lang>.json` 이라, 관리자가 고친 영어 글은 번역이 없는 언어(영어 포함)에만 보입니다.
+- 일반 `/places` · `/places/{id}` · 챗봇 · `/status` 에서 **숨긴 여행지는 빠집니다**(상세는 404).
+
+### 목록 나눠 받기 (커서)
+`?q=검색어&cursor=…&limit=20` → `{ "items": [...], "next_cursor": "…" | null }`
+- 한 번에 `limit` 개(1~50, 기본 20). `next_cursor` 를 다음 요청의 `cursor` 로 보내면 "방금 받은 마지막 것 다음부터" 줍니다. `null` 이면 끝입니다.
+- 쪽 번호가 아니라 커서라서, 보는 사이에 추가 · 숨김이 있어도 겹치거나 빠지지 않습니다. 커서는 속을 보지 말고 그대로 돌려보냅니다(틀린 값은 400 `bad_cursor`).
+- 여행지는 `id` 순, 사용자는 가입이 최근인 순입니다.
+
+### 여행지 `/admin/spots`
+| 주소 | 하는 일 |
+|---|---|
+| `GET /admin/spots?q=&cursor=&limit=` | 숨긴 것까지 모두. `q` 는 id · 영어 이름 · 한국어 이름에서 찾음 |
+| `POST /admin/spots` | 추가 → 201 `AdminSpot` |
+| `PATCH /admin/spots/{id}` | **보낸 칸만** 고침 → `AdminSpot` |
+| `POST /admin/spots/{id}/hide` · `/show` | 숨김 · 다시 보이기 → `AdminSpot` |
+
+`AdminSpot` = `Place` + `"hidden": false`.
+
+추가 · 수정에 보내는 칸: `id`(추가 때만, 없으면 영어 이름으로 만듦, 소문자 · 숫자 · `-` 2~60자) · `name_en` · `name_ko` · `say` · `area`(`jeju` · `seogwipo`) · `district` · `lat` · `lng` · `drama` · `story`.
+- 정류장(`stop`)은 서버가 좌표에서 가장 가까운 정류장으로 채웁니다(수정 때는 좌표가 바뀔 때만 다시).
+- 잘못된 값은 422 `{ "detail": { "errors": { "칸 이름": "코드" } } }`. 코드: `required`(비었음) · `too_long` · `outside_jeju`(좌표가 제주 밖) · `invalid`. 같은 id 가 있으면 409 `id_taken`, 없는 id 는 404 `not_found`.
+
+### 사용자 `/admin/users`
+| 주소 | 하는 일 |
+|---|---|
+| `GET /admin/users?q=&cursor=&limit=` | `{ "items": [AdminUser], "next_cursor" }`. `q` 는 이메일에서 찾음 |
+| `POST /admin/users/{id}/suspend` · `/unsuspend` | 이용 정지 · 해제 → `AdminUser` |
+
+`AdminUser` = `{ "id", "email", "created_at", "last_sign_in_at" | null, "suspended": false }`
+- 정지는 Supabase 의 `ban_duration` 입니다. 정지된 계정은 로그인 · 로그인 연장이 안 됩니다.
+- **자기 자신은 정지할 수 없습니다** → 400 `cannot_suspend_self`(관리자가 스스로 잠기지 않게).
+
+### `GET /admin/me`
+관리자면 200 `{ "email": "…" }`, 아니면 위와 같은 401 · 403. 웹 `/admin` 이 들어갈 수 있는지 먼저 물어볼 때 씁니다.
 
 ## 제주 버스정보시스템 원본 응답 ✅
 

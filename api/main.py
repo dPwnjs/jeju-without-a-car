@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import settings
-from routers import auth, chat, places, stops, system
+from routers import admin, auth, chat, places, stops, system
 
 app = FastAPI(title="Jeju Without a Car API", version="1.0.0")
 
@@ -21,7 +21,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
     allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",  # 개발 중에는 localhost 의 어떤 포트든
-    allow_methods=["GET", "POST", "DELETE"],  # DELETE: 계정 삭제(/auth/me)
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],  # PATCH: 관리자 수정, DELETE: 계정 삭제(/auth/me)
     allow_headers=["*"],
 )
 
@@ -30,3 +30,4 @@ app.include_router(places.router)  # /places
 app.include_router(stops.router)   # /stops/nearest, /arrivals
 app.include_router(chat.router)    # /chat, /chat/quota, /chat/key-check
 app.include_router(auth.router)    # /auth/email, /auth/verify, /auth/refresh
+app.include_router(admin.router)   # /admin/* (관리자만)

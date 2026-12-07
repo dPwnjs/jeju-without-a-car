@@ -10,8 +10,9 @@
 ## 서버 (api)
 
 - 층을 지킵니다: `routers/`(주소 — 받아 넘기고 돌려주기만) → `services/`(일) → `data/`(미리 고친 자료).
+- 관리자 주소는 `routers/admin.py` 의 `require_admin` 으로 서버가 막습니다(메뉴 숨기기만으로는 안 됨). 지우지 않고 숨김 · 이용 정지로 합니다.
 - 외부 서버를 부르는 함수는 `deps.py` 로 주입해서 테스트에서 가짜로 바꿀 수 있게 합니다.
-- 여행지를 더하거나 고칠 때는 `data/places.json`(영어, 기준)을 고치고, 다른 언어 글은 `data/i18n/<lang>.json` 에만 적습니다(없는 칸은 영어로 나감). 정류장 자료는 `tools/build_stops.py` 로만 만듭니다.
+- 여행지(영어, 기준)는 배포 서버에서는 Supabase 표 `places` 에 있고 관리자 화면(`/admin`)으로 고칩니다. `data/places.json` 은 처음 채우는 자료(`tools/seed_places.py`)이자 로컬 · 테스트용입니다. 다른 언어 글은 `data/i18n/<lang>.json` 에만 적습니다(없는 칸은 영어로 나감). 정류장 자료는 `tools/build_stops.py` 로만 만듭니다.
 - 고친 뒤 `pytest` 가 모두 통과해야 합니다. 기능을 더하면 테스트도 더합니다.
 
 ## 화면 (web)

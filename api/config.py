@@ -39,6 +39,9 @@ class Settings:
     chat_gap_seconds = int(_env("CHAT_GAP_SECONDS", "3"))
     chat_daily_limit = int(_env("CHAT_DAILY_LIMIT", "200"))
 
+    # 관리자 이메일(쉼표로 여러 개). 이 이메일로 로그인한 사람만 /admin 주소를 쓸 수 있습니다.
+    admin_emails = {e.strip().lower() for e in _env("ADMIN_EMAILS").split(",") if e.strip()}
+
     @property
     def supabase_ready(self) -> bool:
         return bool(self.supabase_url and self.supabase_publishable_key and self.supabase_secret_key)

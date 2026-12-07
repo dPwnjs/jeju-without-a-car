@@ -8,7 +8,8 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import main  # noqa: E402
-from deps import get_station_fetcher  # noqa: E402
+from deps import get_place_store, get_station_fetcher  # noqa: E402
+from services.place_store import MemoryStore  # noqa: E402
 
 
 def fake_bis(rows_by_station: dict):
@@ -34,3 +35,12 @@ def use_bis():
         main.app.dependency_overrides[get_station_fetcher] = lambda: fetch or fake_bis(rows_by_station or {})
 
     return _use
+
+
+@pytest.fixture(autouse=True)
+def place_store():
+    """테스트마다 places.json 으로 새로 채운 메모리 저장소(Supabase 를 부르지 않고, 앞 테스트의 수정이 남지 않게)."""
+    store = MemoryStore()
+    main.app.dependency_overrides[get_place_store] = lambda: store
+    yield store
+    main.app.dependency_overrides.pop(get_place_store, None)

@@ -3,9 +3,12 @@
   실시간 버스 → get_station_fetcher
   챗봇(Gemini) → get_gemini_call, get_key_check
   로그인 · 무료 횟수(Supabase) → get_supabase
+  여행지 저장소(Supabase 표 또는 메모리) → get_place_store
 """
 
 from services import arrivals, chat
+from config import settings
+from services.place_store import MemoryStore, SupabaseStore
 from services.supabase import SupabaseClient
 
 
@@ -27,3 +30,16 @@ def get_key_check():
 def get_supabase():
     """Supabase(로그인 확인 · 무료 횟수). (테스트에서는 같은 메서드를 가진 가짜로)"""
     return SupabaseClient()
+
+
+_memory: MemoryStore | None = None
+
+
+def get_place_store():
+    """Supabase 설정이 있으면 표 `places`, 없으면(로컬 · 테스트) places.json 을 채운 메모리 저장소."""
+    global _memory
+    if settings.supabase_ready:
+        return SupabaseStore()
+    if _memory is None:
+        _memory = MemoryStore()
+    return _memory

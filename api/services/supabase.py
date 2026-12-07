@@ -57,6 +57,21 @@ class SupabaseClient:
             raise SupabaseError(401, "login_required")
         return uid
 
+    def user_info(self, access_token: str) -> dict:
+        """{"id", "email"}. 관리자 확인용(이메일이 ADMIN_EMAILS 에 있는지)."""
+        try:
+            r = httpx.get(
+                f"{settings.supabase_url}/auth/v1/user",
+                headers={**_public_headers(), "Authorization": f"Bearer {access_token}"},
+                timeout=TIMEOUT,
+            )
+        except httpx.HTTPError:
+            raise SupabaseError(502, "admin_failed") from None
+        d = r.json() if r.status_code == 200 else {}
+        if not d.get("id"):
+            raise SupabaseError(401, "login_required")
+        return {"id": d["id"], "email": d.get("email") or ""}
+
     def send_login_email(self, email: str, redirect_to: str | None, consent: str) -> None:
         params = {"redirect_to": redirect_to} if redirect_to else None
         # data 는 Supabase 가 새로 가입할 때 user_metadata 로 저장합니다: 어느 처리방침에 언제 동의했는지 기록.
@@ -123,3 +138,58 @@ class SupabaseClient:
 
     def free_used(self, user_id: str) -> int:
         return int(self._rpc("free_used", {"p_user": user_id}) or 0)
+
+    # ── 관리자: 사용자 ──
+    def list_users(self, q: str | None, after: list | None, limit: int) -> tuple[list[dict], list | None]:
+        """가입이 최근인 순 커서. after = [created_at, id]. limit+1 개를 받아 다음이 있는지 봅니다."""
+        rows = self._admin_rpc(
+            "admin_list_users",
+            {
+                "p_q": (q or "").strip() or None,
+                "p_after_created": after[0] if after else None,
+                "p_after_id": after[1] if after else None,
+                "p_limit": limit + 1,
+            },
+        )
+        now = datetime.now(timezone.utc)
+        items = [
+            {
+                "id": r["id"],
+                "email": r["email"] or "",
+                "created_at": r["created_at"],
+                "last_sign_in_at": r["last_sign_in_at"],
+                "suspended": bool(r["banned_until"]) and datetime.fromisoformat(r["banned_until"]) > now,
+            }
+            for r in rows[:limit]
+        ]
+        return items, ([items[-1]["created_at"], items[-1]["id"]] if len(rows) > limit else None)
+
+    def set_suspended(self, user_id: str, suspended: bool) -> dict:
+        """이용 정지 = Supabase ban(약 100년), 해제 = none. 정지된 계정은 로그인 · 연장이 안 됩니다."""
+        try:
+            r = httpx.put(
+                f"{settings.supabase_url}/auth/v1/admin/users/{user_id}",
+                headers=_secret_headers(),
+                json={"ban_duration": "876000h" if suspended else "none"},
+                timeout=TIMEOUT,
+            )
+        except httpx.HTTPError:
+            raise SupabaseError(502, "admin_failed") from None
+        if r.status_code == 404:
+            raise SupabaseError(404, "not_found")
+        if r.status_code != 200:
+            raise SupabaseError(502, "admin_failed")
+        d = r.json()
+        return {
+            "id": d["id"],
+            "email": d.get("email") or "",
+            "created_at": d["created_at"],
+            "last_sign_in_at": d.get("last_sign_in_at"),
+            "suspended": suspended,
+        }
+
+    def _admin_rpc(self, name: str, body: dict):
+        r = _post(f"/rest/v1/rpc/{name}", _secret_headers(), body)
+        if r.status_code != 200:
+            raise SupabaseError(502, "admin_failed")
+        return r.json()

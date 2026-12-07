@@ -1,0 +1,215 @@
+"""관리자 주소(docs/api.md "관리자 주소"). Supabase 대신 가짜 사용자 목록 · 메모리 여행지 저장소로 확인합니다."""
+
+import pytest
+
+import main
+from config import settings
+from deps import get_supabase
+from services import admin
+from services.supabase import SupabaseError
+
+ADMIN = {"Authorization": "Bearer admin-token"}
+USER = {"Authorization": "Bearer user-token"}
+
+
+class FakeAdminSupabase:
+    def __init__(self):
+        # 가입이 최근인 순(created_at 내림차순)으로 25명
+        self.users = [
+            {"id": f"u{i:02d}", "email": f"user{i:02d}@b.co", "created_at": f"2026-12-{(i % 28) + 1:02d}T00:00:00+00:00",
+             "last_sign_in_at": None, "suspended": False}
+            for i in range(25)
+        ]
+        self.users.sort(key=lambda u: (u["created_at"], u["id"]), reverse=True)
+
+    def user_info(self, token):
+        if token == "admin-token":
+            return {"id": "admin-id", "email": "Boss@B.co"}
+        if token == "user-token":
+            return {"id": "u01", "email": "user01@b.co"}
+        raise SupabaseError(401, "login_required")
+
+    def list_users(self, q, after, limit):
+        found = [u for u in self.users if admin.matches(q, u["email"])]
+        if after:
+            found = [u for u in found if (u["created_at"], u["id"]) < tuple(after)]
+        items = found[:limit]
+        return items, ([items[-1]["created_at"], items[-1]["id"]] if len(found) > limit else None)
+
+    def set_suspended(self, user_id, suspended):
+        u = next((u for u in self.users if u["id"] == user_id), None)
+        if u is None:
+            raise SupabaseError(404, "not_found")
+        u["suspended"] = suspended
+        return dict(u)
+
+
+@pytest.fixture
+def sb(monkeypatch):
+    monkeypatch.setattr(settings, "supabase_url", "https://x.supabase.co")
+    monkeypatch.setattr(settings, "supabase_publishable_key", "sb_publishable_x")
+    monkeypatch.setattr(settings, "supabase_secret_key", "sb_secret_x")
+    monkeypatch.setattr(settings, "admin_emails", {"boss@b.co"})
+    f = FakeAdminSupabase()
+    main.app.dependency_overrides[get_supabase] = lambda: f
+    yield f
+    main.app.dependency_overrides.pop(get_supabase, None)
+
+
+NEW = {"name_en": "Test Beach", "name_ko": "시험 해변", "area": "jeju", "district": "Jeju City",
+       "lat": 33.5, "lng": 126.5, "story": "A quiet beach."}
+
+
+# ── 막기 ──
+@pytest.mark.parametrize("method,path", [
+    ("get", "/admin/me"), ("get", "/admin/spots"), ("get", "/admin/users"),
+    ("post", "/admin/spots"), ("patch", "/admin/spots/jeongbang-falls"),
+    ("post", "/admin/spots/jeongbang-falls/hide"), ("post", "/admin/users/u02/suspend"),
+])
+def test_non_admin_gets_403_and_no_login_gets_401(client, sb, method, path):
+    body = {"json": NEW} if method in ("post", "patch") else {}
+    assert getattr(client, method)(path, headers=USER, **body).status_code == 403
+    r = getattr(client, method)(path, **body)
+    assert r.status_code == 401 and r.json()["detail"] == "login_required"
+
+
+def test_admin_email_matches_ignoring_case(client, sb):
+    assert client.get("/admin/me", headers=ADMIN).json() == {"email": "Boss@B.co"}
+
+
+def test_closed_without_supabase(client, monkeypatch):
+    monkeypatch.setattr(settings, "supabase_url", "")  # 로컬 .env 에 설정이 있어도 없는 것처럼
+    assert client.get("/admin/me", headers=ADMIN).json()["detail"] == "admin_unavailable"
+
+
+# ── 여행지: 목록 · 커서 · 검색 ──
+def test_spots_cursor_pages_have_no_overlap_and_end(client, sb):
+    seen, cursor = [], None
+    while True:
+        r = client.get("/admin/spots", headers=ADMIN, params={"limit": 10, **({"cursor": cursor} if cursor else {})}).json()
+        seen += [s["id"] for s in r["items"]]
+        cursor = r["next_cursor"]
+        if not cursor:
+            break
+    assert len(seen) == 26 and len(set(seen)) == 26 and seen == sorted(seen)
+
+
+def test_cursor_does_not_skip_when_a_spot_is_added_meanwhile(client, sb):
+    first = client.get("/admin/spots", headers=ADMIN, params={"limit": 5}).json()
+    # 보는 사이에 앞쪽(id 순)에 하나가 더해져도 다음 쪽은 "마지막 것 다음부터"라 겹치지 않음
+    client.post("/admin/spots", headers=ADMIN, json={**NEW, "id": "aa-first"})
+    second = client.get("/admin/spots", headers=ADMIN, params={"limit": 5, "cursor": first["next_cursor"]}).json()
+    assert not {s["id"] for s in first["items"]} & {s["id"] for s in second["items"]}
+    assert second["items"][0]["id"] > first["items"][-1]["id"]
+
+
+def test_spots_search(client, sb):
+    items = client.get("/admin/spots", headers=ADMIN, params={"q": "정방"}).json()["items"]
+    assert [s["id"] for s in items] == ["jeongbang-falls"]
+    assert client.get("/admin/spots", headers=ADMIN, params={"q": "zzz"}).json() == {"items": [], "next_cursor": None}
+
+
+def test_bad_cursor_is_400(client, sb):
+    assert client.get("/admin/spots", headers=ADMIN, params={"cursor": "!!!"}).json()["detail"] == "bad_cursor"
+    assert client.get("/admin/users", headers=ADMIN, params={"cursor": admin.encode_cursor("x")}).json()["detail"] == "bad_cursor"
+
+
+# ── 여행지: 숨김 ──
+def test_hidden_spot_leaves_public_lists_but_stays_in_admin(client, sb):
+    r = client.post("/admin/spots/jeongbang-falls/hide", headers=ADMIN)
+    assert r.status_code == 200 and r.json()["hidden"] is True
+    assert "jeongbang-falls" not in [p["id"] for p in client.get("/places").json()["items"]]
+    assert client.get("/places/jeongbang-falls").status_code == 404
+    assert client.get("/status").json()["places"] == 25
+    admin_items = client.get("/admin/spots", headers=ADMIN, params={"q": "jeongbang"}).json()["items"]
+    assert admin_items[0]["hidden"] is True
+
+    assert client.post("/admin/spots/jeongbang-falls/show", headers=ADMIN).json()["hidden"] is False
+    assert client.get("/places/jeongbang-falls").status_code == 200
+
+
+def test_hide_unknown_spot_is_404(client, sb):
+    assert client.post("/admin/spots/nowhere/hide", headers=ADMIN).json()["detail"] == "not_found"
+
+
+# ── 여행지: 추가 ──
+def test_create_spot_fills_id_and_stop(client, sb):
+    r = client.post("/admin/spots", headers=ADMIN, json={**NEW, "name_en": "  Test Beach!  "})
+    assert r.status_code == 201
+    s = r.json()
+    assert s["id"] == "test-beach" and s["name_en"] == "Test Beach!" and s["hidden"] is False and s["drama"] is False
+    assert s["stop"]["ids"] and s["stop"]["walk_m"] is not None
+    assert client.get("/places/test-beach").status_code == 200
+    assert client.post("/admin/spots", headers=ADMIN, json=NEW).json()["detail"] == "id_taken"
+
+
+def test_create_rejects_empty_title_and_outside_jeju(client, sb):
+    r = client.post("/admin/spots", headers=ADMIN, json={**NEW, "name_en": "  ", "lat": 37.5, "lng": 127.0})
+    assert r.status_code == 422
+    errors = r.json()["detail"]["errors"]
+    assert errors["name_en"] == "required"
+    assert errors["lat"] == "outside_jeju" and errors["lng"] == "outside_jeju"
+
+
+def test_create_reports_every_missing_field(client, sb):
+    errors = client.post("/admin/spots", headers=ADMIN, json={}).json()["detail"]["errors"]
+    assert set(errors) >= {"name_en", "name_ko", "area", "district", "lat", "lng", "story", "id"}
+
+
+# ── 여행지: 수정 ──
+def test_patch_changes_only_sent_fields(client, sb):
+    before = client.get("/places/jeongbang-falls").json()
+    r = client.patch("/admin/spots/jeongbang-falls", headers=ADMIN, json={"story": "New story."})
+    assert r.status_code == 200
+    after = client.get("/places/jeongbang-falls").json()
+    assert after["story"] == "New story."
+    assert {k: v for k, v in after.items() if k != "story"} == {k: v for k, v in before.items() if k != "story"}
+
+
+def test_patch_moves_stop_only_when_coordinates_change(client, sb):
+    stop = client.get("/places/jeongbang-falls").json()["stop"]
+    client.patch("/admin/spots/jeongbang-falls", headers=ADMIN, json={"drama": True})
+    assert client.get("/places/jeongbang-falls").json()["stop"] == stop
+    moved = client.patch("/admin/spots/jeongbang-falls", headers=ADMIN, json={"lat": 33.5115, "lng": 126.5262}).json()
+    assert moved["stop"]["ids"] != stop["ids"]
+
+
+def test_patch_rejects_bad_values_and_keeps_old(client, sb):
+    r = client.patch("/admin/spots/jeongbang-falls", headers=ADMIN, json={"name_en": "", "lng": 130.0})
+    assert r.status_code == 422 and r.json()["detail"]["errors"] == {"name_en": "required", "lng": "outside_jeju"}
+    assert client.get("/places/jeongbang-falls").json()["name_en"] == "Jeongbang Falls"
+    assert client.patch("/admin/spots/nowhere", headers=ADMIN, json={"story": "x"}).status_code == 404
+
+
+def test_patch_cannot_change_id(client, sb):
+    client.patch("/admin/spots/jeongbang-falls", headers=ADMIN, json={"id": "other"})
+    assert client.get("/places/jeongbang-falls").status_code == 200
+
+
+# ── 사용자 ──
+def test_users_cursor_and_search(client, sb):
+    first = client.get("/admin/users", headers=ADMIN, params={"limit": 20}).json()
+    assert len(first["items"]) == 20 and first["next_cursor"]
+    rest = client.get("/admin/users", headers=ADMIN, params={"limit": 20, "cursor": first["next_cursor"]}).json()
+    assert len(rest["items"]) == 5 and rest["next_cursor"] is None
+    assert not {u["id"] for u in first["items"]} & {u["id"] for u in rest["items"]}
+    found = client.get("/admin/users", headers=ADMIN, params={"q": "USER07"}).json()["items"]
+    assert [u["email"] for u in found] == ["user07@b.co"]
+
+
+def test_suspend_and_unsuspend(client, sb):
+    assert client.post("/admin/users/u02/suspend", headers=ADMIN).json()["suspended"] is True
+    assert client.post("/admin/users/u02/unsuspend", headers=ADMIN).json()["suspended"] is False
+    assert client.post("/admin/users/nobody/suspend", headers=ADMIN).json()["detail"] == "not_found"
+
+
+def test_admin_cannot_suspend_self(client, sb):
+    r = client.post("/admin/users/admin-id/suspend", headers=ADMIN)
+    assert r.status_code == 400 and r.json()["detail"] == "cannot_suspend_self"
+
+
+# ── 순수 함수 ──
+def test_slug_and_cursor_round_trip():
+    assert admin.slug("Jeongbang Falls!") == "jeongbang-falls"
+    assert admin.slug("시험") == ""
+    assert admin.decode_cursor(admin.encode_cursor(["2026-12-01", "u1"])) == ["2026-12-01", "u1"]

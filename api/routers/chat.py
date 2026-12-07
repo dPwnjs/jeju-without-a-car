@@ -7,9 +7,11 @@ Gemini 가 실패한 무료 질문은 횟수를 돌려줍니다.
 from fastapi import APIRouter, Depends, Header, HTTPException
 
 from config import settings
-from deps import get_gemini_call, get_key_check, get_supabase
+from deps import get_gemini_call, get_key_check, get_place_store, get_supabase
 from schemas_chat import ChatRequest, ChatResponse, Quota
 from services import chat
+from services.place_store import rows_or_seed
+from services.places import visible
 from services.supabase import SupabaseError
 
 router = APIRouter(tags=["챗봇"])
@@ -54,6 +56,7 @@ def chat_endpoint(
     x_gemini_key: str | None = Header(None),
     call=Depends(get_gemini_call),
     sb=Depends(get_supabase),
+    store=Depends(get_place_store),
 ):
     own = _own_key(x_gemini_key)
     user = _user(authorization, sb)
@@ -69,7 +72,7 @@ def chat_endpoint(
 
     history = [m.model_dump() for m in req.history]
     try:
-        text = chat.answer(req.message.strip(), history, req.lang, call, own_key=own)
+        text = chat.answer(req.message.strip(), history, req.lang, call, visible(rows_or_seed(store)), own_key=own)
     except chat.ChatError as e:
         if not own:
             try:

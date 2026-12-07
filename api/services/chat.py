@@ -12,7 +12,6 @@ from typing import Callable
 import httpx
 
 from . import i18n
-from .places import all_places
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 # 2.5 flash 는 새 사용자에게 닫혔고(404), 3.5 flash 는 무료 등급 한도가 없어(429) 무료로 되는 flash-lite 를 기본으로 (2026-12-04 확인)
@@ -101,10 +100,10 @@ def server_key() -> str:
     return os.getenv("GEMINI_API_KEY", "").strip()
 
 
-def places_text() -> str:
-    """여행지마다 한 줄. 정류장과 걸음 거리를 넣어야 "어디서 내려요?"에 답할 수 있습니다."""
+def places_text(places: list[dict]) -> str:
+    """여행지마다 한 줄. 정류장과 걸음 거리를 넣어야 "어디서 내려요?"에 답할 수 있습니다. 숨긴 곳은 빼고 받습니다."""
     lines = []
-    for p in all_places():
+    for p in places:
         stop = p.get("stop") or {}
         lines.append(
             f"- {p['name_en']} ({p['name_ko']}), {p['district']}. Bus stop: {stop.get('name_en')} "
@@ -113,7 +112,7 @@ def places_text() -> str:
     return "\n".join(lines)
 
 
-def build_payload(message: str, history: list[dict], lang: str, model: str) -> dict:
+def build_payload(message: str, history: list[dict], lang: str, model: str, places: list[dict]) -> dict:
     lang = i18n.normalize(lang)
     contents = [
         {"role": "model" if h["role"] == "model" else "user", "parts": [{"text": h["content"]}]}
@@ -124,7 +123,7 @@ def build_payload(message: str, history: list[dict], lang: str, model: str) -> d
     # 2.5 flash 는 "생각" 토큰도 출력 한도에서 빠져 답이 잘릴 수 있어 끕니다(짧은 안내에는 필요 없음).
     if model.startswith("gemini-2.5-flash"):
         config["thinkingConfig"] = {"thinkingBudget": 0}
-    system = SYSTEM_PROMPT.format(language=LANG_NAMES[lang], places=places_text())
+    system = SYSTEM_PROMPT.format(language=LANG_NAMES[lang], places=places_text(places))
     return {"systemInstruction": {"parts": [{"text": system}]}, "contents": contents, "generationConfig": config}
 
 
@@ -140,14 +139,16 @@ def reply_text(data: dict) -> str:
     return text
 
 
-def answer(message: str, history: list[dict], lang: str, call: GeminiCall, own_key: str | None = None) -> str:
+def answer(
+    message: str, history: list[dict], lang: str, call: GeminiCall, places: list[dict], own_key: str | None = None
+) -> str:
     """own_key 가 있으면 사용자 본인 키로, 없으면 서버 키로 부릅니다."""
     api_key = own_key or server_key()
     if not api_key:
         raise ChatError(503, "chat_unavailable")
     model = os.getenv("GEMINI_MODEL", "").strip() or DEFAULT_MODEL
     try:
-        data = call(api_key, model, build_payload(message, history, lang, model))
+        data = call(api_key, model, build_payload(message, history, lang, model, places))
     except ChatError as e:
         if own_key and e.upstream in BAD_KEY_STATUSES:
             raise ChatError(400, "own_key_invalid") from None
