@@ -20,6 +20,16 @@ void main() {
     expect(places[0].drama, isTrue);
   });
 
+  test('사진: 있으면 Photo, 없거나 모양이 틀리면 null (목록은 깨지지 않음)', () {
+    final photo = Photo.fromJson({'url': 'https://example.org/a.jpg', 'credit': 'Me', 'license': 'CC BY 4.0'});
+    expect(photo?.url, 'https://example.org/a.jpg');
+    expect(photo?.credit, 'Me');
+    expect(photo?.license, 'CC BY 4.0');
+    expect(Photo.fromJson(null), isNull);
+    expect(Photo.fromJson('https://example.org/a.jpg'), isNull);
+    expect(Photo.fromJson({'credit': 'Me'}), isNull);
+  });
+
   test('가까운 정류장: 좌표는 소수점 5자리로 보낸다', () async {
     final server = FakeServer();
     final stop = await server.client().nearestStop(33.2480812345, 126.5635698765);

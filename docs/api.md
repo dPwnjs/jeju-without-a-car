@@ -39,6 +39,7 @@
 {
   "id": "jeongbang-falls", "name_en": "Jeongbang Falls", "name_ko": "정방폭포", "say": "jung-bang pok-po",
   "area": "seogwipo", "district": "Seogwipo City", "lat": 33.2448, "lng": 126.5719, "drama": false, "dramas": [],
+  "photo": { "url": "https://…/jeongbang.jpg", "credit": "Jeju Tourism Organization", "license": "KOGL Type 1" },
   "story": "One of the few waterfalls in Asia that drops straight into the sea. …",
   "stop": {
     "ids": ["406001505", "406001506", "406001747"], "name_ko": "서복전시관", "name_en": "Seobok Exhibition",
@@ -52,6 +53,8 @@
 
 - `dramas`: 이 여행지가 촬영지인 드라마 id 들(숨긴 드라마는 빠짐). 여러 개일 수 있습니다. 이름은 `GET /dramas` 에서 얻습니다.
 - `drama`: `dramas` 가 하나라도 있으면 `true`. **이미 설치된 옛 앱**이 읽는 칸이라 남겨 둡니다(새 화면은 `dramas` 를 씀).
+
+- `photo`: 여행지 사진 1장 또는 `null`(없음). 저장하지 않고 **주소만** 둡니다(사진은 원래 사이트에 있음). `credit` 은 출처(찍은 사람 · 기관), `license` 는 쓸 수 있는 근거(직접 찍음 · 공공누리 · CC 같은 것만, 저작권 있는 사진 금지). 원래 사이트가 사진을 지우면 깨지므로 화면은 불러오지 못하면 사진 자리를 숨깁니다. 번역(`?lang=`)은 이 칸을 건드리지 않습니다.
 
 ## Drama
 
@@ -170,7 +173,8 @@
 
 `AdminSpot` = `Place` + `"hidden": false`.
 
-추가 · 수정에 보내는 칸: `id`(추가 때만, 없으면 영어 이름으로 만듦, 소문자 · 숫자 · `-` 2~60자) · `name_en` · `name_ko` · `say` · `area`(`jeju` · `seogwipo`) · `district` · `lat` · `lng` · `dramas`(드라마 id 목록, 숨긴 드라마도 됨, 없는 id 는 `invalid`) · `story`. (`drama` 는 `dramas` 에서 서버가 정함)
+추가 · 수정에 보내는 칸: `id`(추가 때만, 없으면 영어 이름으로 만듦, 소문자 · 숫자 · `-` 2~60자) · `name_en` · `name_ko` · `say` · `area`(`jeju` · `seogwipo`) · `district` · `lat` · `lng` · `dramas`(드라마 id 목록, 숨긴 드라마도 됨, 없는 id 는 `invalid`) · `story` · `photo`(`{url, credit, license}` 또는 `null`). (`drama` 는 `dramas` 에서 서버가 정함)
+- `photo`: 수정 때 `null` 을 보내면 사진을 뺍니다(안 보내면 그대로). 세 칸 모두 필요하고, `url` 은 `https://` 로 시작하는 500자 이하(http 는 https 웹 화면 · iOS 에서 막힘), `credit` 120자 · `license` 60자 이하. 틀리면 오류 칸 이름이 `photo.url` · `photo.credit` · `photo.license` 입니다(코드는 아래와 같음, 사진이 객체가 아니면 `photo`: `invalid`). AI 제안(`/admin/ai/plan`)은 사진을 다루지 않습니다(주소를 지어낼 수 있어서).
 - 정류장(`stop`)은 서버가 좌표에서 가장 가까운 정류장으로 채웁니다(수정 때는 좌표가 바뀔 때만 다시).
 - 잘못된 값은 422 `{ "detail": { "errors": { "칸 이름": "코드" } } }`. 코드: `required`(비었음) · `too_long` · `outside_jeju`(좌표가 제주 밖) · `invalid`. 같은 id 가 있으면 409 `id_taken`, 없는 id 는 404 `not_found`.
 

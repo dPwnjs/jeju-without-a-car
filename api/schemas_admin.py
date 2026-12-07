@@ -1,5 +1,7 @@
 """관리자 주소의 자료 모양(docs/api.md "관리자 주소"). 웹은 web/src/lib/types.ts 에 같은 모양을 적습니다."""
 
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 from schemas import Place
@@ -28,6 +30,8 @@ class SpotInput(BaseModel):
     lng: float | None = None
     dramas: list[str] | None = None  # 드라마 id 들(drama true/false 는 서버가 여기서 정함)
     story: str | None = None
+    # 사진은 dict 로 받아 서버가 칸별로 검사(모양이 틀려도 pydantic 의 다른 422 모양이 나가지 않게 Any). 수정 때 null 은 "사진 빼기"
+    photo: Any = None
 
 
 class AdminDrama(BaseModel):

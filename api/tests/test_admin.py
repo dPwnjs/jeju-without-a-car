@@ -325,3 +325,42 @@ def test_legacy_rows_with_drama_flag_still_work(client, sb, place_store):
     place_store.update({**old, "drama": True})
     assert client.get("/places/jeongbang-falls").json()["dramas"] == [TANGERINES]
     assert client.get("/admin/spots", headers=ADMIN, params={"q": "jeongbang"}).json()["items"][0]["drama"] is True
+
+
+# ── 여행지: 사진(주소만) ──
+PHOTO = {"url": "https://example.org/a.jpg", "credit": "Jeju Tourism Organization", "license": "KOGL Type 1"}
+
+
+def test_places_have_no_photo_by_default(client):
+    assert client.get("/places/jeongbang-falls").json()["photo"] is None
+
+
+def test_create_and_patch_photo(client, sb):
+    r = client.post("/admin/spots", headers=ADMIN, json={**NEW, "photo": {**PHOTO, "credit": "  Me  ", "extra": "x"}})
+    assert r.status_code == 201
+    assert r.json()["photo"] == {**PHOTO, "credit": "Me"}  # 공백 지움 · 모르는 칸 버림
+    # 사진을 안 보내면 그대로, 번역 화면에서도 그대로
+    client.patch("/admin/spots/test-beach", headers=ADMIN, json={"story": "New."})
+    assert client.get("/places/test-beach?lang=ja").json()["photo"]["url"] == PHOTO["url"]
+    # null 은 사진 빼기
+    r = client.patch("/admin/spots/test-beach", headers=ADMIN, json={"photo": None})
+    assert r.status_code == 200 and r.json()["photo"] is None
+    assert client.get("/places/test-beach").json()["photo"] is None
+
+
+def test_photo_on_translated_existing_place(client, sb):
+    client.patch("/admin/spots/jeongbang-falls", headers=ADMIN, json={"photo": PHOTO})
+    assert client.get("/places/jeongbang-falls?lang=ko").json()["photo"] == PHOTO
+
+
+@pytest.mark.parametrize("photo,errors", [
+    ({"url": "", "credit": "", "license": ""}, {"photo.url": "required", "photo.credit": "required", "photo.license": "required"}),
+    ({**PHOTO, "url": "http://example.org/a.jpg"}, {"photo.url": "invalid"}),
+    ({**PHOTO, "url": "https://"}, {"photo.url": "invalid"}),
+    ({**PHOTO, "url": "https://" + "a" * 500}, {"photo.url": "too_long"}),
+    ({**PHOTO, "credit": "c" * 121, "license": "l" * 61}, {"photo.credit": "too_long", "photo.license": "too_long"}),
+    ("https://example.org/a.jpg", {"photo": "invalid"}),
+])
+def test_photo_is_checked(client, sb, photo, errors):
+    r = client.patch("/admin/spots/jeongbang-falls", headers=ADMIN, json={"photo": photo})
+    assert r.status_code == 422 and r.json()["detail"]["errors"] == errors

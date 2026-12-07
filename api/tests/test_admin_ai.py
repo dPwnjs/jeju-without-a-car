@@ -180,3 +180,15 @@ def test_translate_needs_key(client, sb, gemini, monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     r = translate(client)
     assert r.status_code == 503 and r.json()["detail"] == "ai_unavailable"
+
+
+def test_plan_never_carries_photo(client, sb, place_store, drama_store, gemini):
+    # AI 가 지어낸 사진 주소는 버림(저작권 · 깨진 주소). 사진은 관리자가 직접
+    photo = {"url": "https://example.org/a.jpg", "credit": "x", "license": "y"}
+    gemini["reply"] = gemini_json({"summary": "s", "changes": [
+        {"action": "add", "id": "test-beach", "fields": {**NEW, "photo": photo}, "reason": "r"},
+        {"action": "update", "id": "jeongbang-falls", "fields": {"photo": photo, "story": "Short."}, "reason": "r"},
+    ]})
+    changes = post(client, {"message": "사진 넣어 줘"}).json()["changes"]
+    assert all("photo" not in c["fields"] for c in changes)
+    assert "photo" not in gemini["sent"]["generationConfig"]["responseSchema"]["properties"]["changes"]["items"]["properties"]["fields"]["properties"]

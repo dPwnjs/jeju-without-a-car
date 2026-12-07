@@ -12,7 +12,10 @@ AREAS = ("jeju", "seogwipo")
 # 칸 이름 → 최대 글자 수. 화면 칸이 넘치지 않을 만큼(26곳 중 가장 긴 소개는 약 300자).
 MAX_LEN = {"name_en": 80, "name_ko": 40, "say": 80, "district": 40, "story": 600}
 REQUIRED = ("name_en", "name_ko", "area", "district", "lat", "lng", "story")
+# AI 제안(admin_ai)이 쓰는 칸. 사진은 AI 가 주소를 지어낼 수 있어 넣지 않고, 관리자가 직접 넣는 칸은 SPOT_FIELDS
 FIELDS = ("name_en", "name_ko", "say", "area", "district", "lat", "lng", "dramas", "story")
+SPOT_FIELDS = (*FIELDS, "photo")
+PHOTO_MAX_LEN = {"url": 500, "credit": 120, "license": 60}
 DRAMA_MAX_LEN = {"title_en": 80, "title_ko": 40}
 MAX_DRAMAS = 20  # 한 여행지에 붙일 수 있는 드라마 수
 
@@ -38,6 +41,27 @@ def check_spot(spot: dict) -> dict[str, str]:
                 errors["lat"] = "outside_jeju"
             if not 126.1 < lng < 127.0:
                 errors["lng"] = "outside_jeju"
+    errors.update(check_photo(spot.get("photo")))
+    return errors
+
+
+def check_photo(photo) -> dict[str, str]:
+    """사진 칸 검사. None 은 "사진 없음"이라 통과. 출처 · 근거가 빠진 사진은 받지 않음(저작권)."""
+    if photo is None:
+        return {}
+    if not isinstance(photo, dict):
+        return {"photo": "invalid"}
+    errors: dict[str, str] = {}
+    for f, n in PHOTO_MAX_LEN.items():
+        v = photo.get(f)
+        if not isinstance(v, str) or not v.strip():
+            errors[f"photo.{f}"] = "required"
+        elif len(v.strip()) > n:
+            errors[f"photo.{f}"] = "too_long"
+    url = photo.get("url")
+    # http 는 https 웹 화면(섞인 내용) · iOS(ATS) 에서 막혀서 https 만
+    if "photo.url" not in errors and not (url.startswith("https://") and len(url) > len("https://") and " " not in url):
+        errors["photo.url"] = "invalid"
     return errors
 
 
@@ -63,6 +87,9 @@ def check_drama_ids(ids, known: set[str]) -> str | None:
 def clean(spot: dict) -> dict:
     """앞뒤 공백을 지우고 소수점을 정리합니다(좌표 6자리 ≈ 10cm)."""
     out = {k: (v.strip() if isinstance(v, str) else v) for k, v in spot.items()}
+    if isinstance(out.get("photo"), dict):
+        # 사진은 세 칸만 남기고 공백을 지움(다른 칸이 저장되지 않게)
+        out["photo"] = {f: (v.strip() if isinstance(v, str) else v) for f, v in out["photo"].items() if f in PHOTO_MAX_LEN}
     for f in ("lat", "lng"):
         if isinstance(out.get(f), float):
             out[f] = round(out[f], 6)

@@ -13,6 +13,9 @@ export type StopInfo = {
   note: string | null;
 };
 
+/** 여행지 사진 1장(주소만, 파일은 원래 사이트). credit 출처 · license 쓸 수 있는 근거. */
+export type Photo = { url: string; credit: string; license: string };
+
 export type Place = {
   id: string;
   name_en: string;
@@ -25,6 +28,7 @@ export type Place = {
   drama: boolean; // 옛 칸(이미 설치된 앱용). 새 화면은 dramas 를 씀
   dramas?: string[]; // 이 여행지가 촬영지인 드라마 id 들. 드라마 여러 개 이전 서버에는 없음
   story: string;
+  photo?: Photo | null; // 없으면 사진 자리 없음. 사진 기능 이전 서버에는 칸이 없음
   stop: StopInfo;
 };
 
@@ -68,7 +72,7 @@ export type AdminUser = {
 export type CursorPage<T> = { items: T[]; next_cursor: string | null };
 
 /** 추가 · 수정에 보내는 칸. 수정은 바뀐 칸만 보냅니다. */
-export type SpotInput = Partial<Pick<Place, "id" | "name_en" | "name_ko" | "say" | "area" | "district" | "lat" | "lng" | "dramas" | "story">>;
+export type SpotInput = Partial<Pick<Place, "id" | "name_en" | "name_ko" | "say" | "area" | "district" | "lat" | "lng" | "dramas" | "story" | "photo">>;
 
 export type AdminDrama = { id: string; title_en: string; title_ko: string; hidden: boolean; places: number };
 export type DramaInput = Partial<Pick<AdminDrama, "id" | "title_en" | "title_ko">>;

@@ -37,11 +37,25 @@ class StopInfo extends LatLng {
       );
 }
 
+/// 여행지 사진 1장(docs/api.md Place.photo). 파일은 원래 사이트에 있고 주소만 받음.
+/// [credit] 출처 · [license] 쓸 수 있는 근거(화면에 함께 보여 줌).
+class Photo {
+  final String url, credit, license;
+  const Photo({required this.url, required this.credit, required this.license});
+
+  /// 모양이 틀리면 null(사진 자리를 안 그림) — 사진 때문에 목록 전체가 깨지지 않게.
+  static Photo? fromJson(Object? j) {
+    if (j is! Map || j['url'] is! String) return null;
+    return Photo(url: j['url'] as String, credit: '${j['credit'] ?? ''}', license: '${j['license'] ?? ''}');
+  }
+}
+
 class Place extends LatLng {
   final String id, nameEn, nameKo, say, area, district, story;
   final bool drama; // 옛 칸. 새 화면은 dramas 를 씀
   /// 이 여행지가 촬영지인 드라마 id 들. 드라마 여러 개 이전 서버에는 없어서 빈 목록.
   final List<String> dramas;
+  final Photo? photo; // 사진 기능 이전 서버 · 사진 없는 곳은 null
   final StopInfo stop;
 
   const Place({
@@ -56,6 +70,7 @@ class Place extends LatLng {
     required this.drama,
     this.dramas = const [],
     required this.story,
+    this.photo,
     required this.stop,
   }) : super(lat, lng);
 
@@ -71,6 +86,7 @@ class Place extends LatLng {
         drama: j['drama'] == true,
         dramas: [for (final d in (j['dramas'] as List?) ?? const []) d as String],
         story: (j['story'] ?? '') as String,
+        photo: Photo.fromJson(j['photo']),
         stop: StopInfo.fromJson(j['stop'] as Map<String, dynamic>),
       );
 }

@@ -18,6 +18,14 @@ class StopInfo(BaseModel):
     note: str | None = None
 
 
+class Photo(BaseModel):
+    """여행지 사진 1장. 파일은 원래 사이트에 두고 주소만 저장합니다(credit 출처 · license 쓸 수 있는 근거, 둘 다 필수)."""
+
+    url: str
+    credit: str
+    license: str
+
+
 class Place(BaseModel):
     id: str
     name_en: str
@@ -30,6 +38,7 @@ class Place(BaseModel):
     drama: bool  # dramas 가 하나라도 있으면 true. 이미 설치된 옛 앱이 읽는 칸이라 남겨 둠
     dramas: list[str] = []  # 이 여행지가 촬영지인 드라마 id 들(숨긴 드라마는 빠짐)
     story: str
+    photo: Photo | None = None  # 처음 26곳 · 옛 줄에는 없음
     stop: StopInfo
 
 

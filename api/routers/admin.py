@@ -114,7 +114,7 @@ def update_spot(spot_id: str, body: SpotInput, _=Depends(require_admin), store=D
     row = normalize(_found(store, spot_id))
     sent = admin.clean(body.model_dump(exclude_unset=True))
     sent.pop("id", None)  # id 는 바꾸지 않음(찜 · 일정이 id 로 가리킴)
-    sent = {k: v for k, v in sent.items() if k in admin.FIELDS}
+    sent = {k: v for k, v in sent.items() if k in admin.SPOT_FIELDS}
     if "say" in sent and sent["say"] is None:
         sent["say"] = ""
     if "dramas" in sent and sent["dramas"] is None:
