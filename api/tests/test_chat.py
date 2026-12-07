@@ -128,8 +128,8 @@ def test_payload_has_places_language_and_history(calls):
     p = calls[0]["payload"]
     system = p["systemInstruction"]["parts"][0]["text"]
     assert "Always answer in Korean" in system
-    assert "Jeongbang Falls (정방폭포)" in system  # 30곳 자료가 들어감
-    assert system.count(" Bus stop: ") == 30
+    assert "Jeongbang Falls (정방폭포)" in system  # 36곳 자료가 들어감
+    assert system.count(" Bus stop: ") == 36
     assert [c["role"] for c in p["contents"]] == ["user", "model", "user"]
     assert p["contents"][-1]["parts"][0]["text"] == "버스 어떻게 타요?"
 

@@ -56,7 +56,7 @@ def test_translated_fields_and_korean_kept(client, fake_i18n):
 def test_missing_fields_fall_back_to_english(client, fake_i18n):
     english = by_id(client.get("/places").json()["items"])
     ja = by_id(client.get("/places", params={"lang": "ja"}).json()["items"])
-    assert len(ja) == 30
+    assert len(ja) == 36
     # 이름만 번역한 우도: 나머지 칸은 영어, 안내(note)는 번역
     assert ja["udo-island"]["name_en"] == "牛島"
     assert ja["udo-island"]["story"] == english["udo-island"]["story"]

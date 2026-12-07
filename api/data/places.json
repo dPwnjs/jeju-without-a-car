@@ -264,7 +264,8 @@
   "lat": 33.5563,
   "lng": 126.7958,
   "dramas": [
-   "when-life-gives-you-tangerines"
+   "when-life-gives-you-tangerines",
+   "our-blues"
   ],
   "story": "A strip of colourful cafés facing emerald water. It appears in both Our Blues and When Life Gives You Tangerines.",
   "stop": {
@@ -370,7 +371,8 @@
   "lat": 33.4581,
   "lng": 126.9425,
   "dramas": [
-   "when-life-gives-you-tangerines"
+   "when-life-gives-you-tangerines",
+   "our-blues"
   ],
   "story": "A crater that rose from the sea in an underwater eruption, now a UNESCO World Natural Heritage site. The climb to the rim takes about 30 minutes, and sunrise from the top is famous.",
   "stop": {
@@ -498,8 +500,10 @@
   "district": "Seogwipo City",
   "lat": 33.25,
   "lng": 126.563,
-  "dramas": [],
-  "story": "Seogwipo’s main covered market. Translation apps mangle the food names here, so ask about omegi-tteok, a chewy rice cake made with Jeju millet.",
+  "dramas": [
+   "our-blues"
+  ],
+  "story": "Seogwipo’s main covered market. Translation apps mangle the food names here, so ask about omegi-tteok, a chewy rice cake made with Jeju millet. Eun-hui’s fish shop in Our Blues was filmed in this market.",
   "stop": {
    "ids": [
     "406001804"
@@ -764,6 +768,168 @@
    "lat": 33.4282,
    "lng": 126.7515,
    "walk_m": 969,
+   "note": null
+  }
+ },
+ {
+  "id": "goseong-market",
+  "name_en": "Goseong Five-day Market",
+  "name_ko": "고성오일시장",
+  "say": "go-sung o-il-si-jang",
+  "area": "seogwipo",
+  "district": "Seongsan",
+  "lat": 33.4523,
+  "lng": 126.9141,
+  "dramas": [
+   "our-blues"
+  ],
+  "story": "A local five-day market near Seongsan, open in the morning only on dates ending in 4 or 9. The market scenes of Our Blues, with Ok-dong and Ho-sik, were filmed here.",
+  "stop": {
+   "ids": [
+    "406001081",
+    "406001082"
+   ],
+   "name_ko": "고성오일시장",
+   "name_en": "Goseong 5-day Market",
+   "say": "go-sung o-il-si-jang",
+   "lat": 33.4523,
+   "lng": 126.91413,
+   "walk_m": 3,
+   "note": null
+  }
+ },
+ {
+  "id": "seongsan-port",
+  "name_en": "Seongsan Port",
+  "name_ko": "성산포항",
+  "say": "sung-san-po-hang",
+  "area": "seogwipo",
+  "district": "Seongsan",
+  "lat": 33.4704,
+  "lng": 126.9299,
+  "dramas": [
+   "our-blues"
+  ],
+  "story": "The working harbour below Seongsan Ilchulbong, where ferries leave for Udo. The fish-auction scenes of Our Blues were filmed on its quay.",
+  "stop": {
+   "ids": [
+    "406000823",
+    "406000684"
+   ],
+   "name_ko": "성산항",
+   "name_en": "Seongsan Harbor",
+   "say": "sung-san-hang",
+   "lat": 33.47043,
+   "lng": 126.92994,
+   "walk_m": 5,
+   "note": null
+  }
+ },
+ {
+  "id": "gapado-island",
+  "name_en": "Gapado Island",
+  "name_ko": "가파도",
+  "say": "ga-pa-do",
+  "area": "seogwipo",
+  "district": "Ferry from Moseulpo",
+  "lat": 33.1701,
+  "lng": 126.2716,
+  "dramas": [
+   "our-blues"
+  ],
+  "story": "A flat little island off Moseulpo, famous for its green barley fields in April and May. Young-ok and Jeong-jun’s picnic in Our Blues was filmed here.",
+  "stop": {
+   "ids": [
+    "406001553",
+    "406001554"
+   ],
+   "name_ko": "모슬포 남항 여객선 터미널(운진항)",
+   "name_en": "Moseulpo South Harbor Ferry Terminal (Unjin Harbor)",
+   "say": "mo-seul-po nam-hang yuh-gaek-sun tuh-mi-nul (oon-jin-hang)",
+   "lat": 33.21097,
+   "lng": 126.25734,
+   "walk_m": null,
+   "note": "Then take the ferry from Unjin Harbor (Moseulpo South Harbor) to Gapado, about 15 minutes."
+  }
+ },
+ {
+  "id": "biyangdo-island",
+  "name_en": "Biyangdo Island",
+  "name_ko": "비양도",
+  "say": "bi-yang-do",
+  "area": "jeju",
+  "district": "Ferry from Hallim",
+  "lat": 33.4083,
+  "lng": 126.2273,
+  "dramas": [
+   "our-blues"
+  ],
+  "story": "A tiny volcanic island you can see from Hyeopjae and Geumneung beaches. The drone shots of Dong-seok’s truck driving around an island village in Our Blues were filmed on its coast road.",
+  "stop": {
+   "ids": [
+    "405001247",
+    "405001812"
+   ],
+   "name_ko": "한림천주교회",
+   "name_en": "Hallim Catholic Church",
+   "say": "hal-lim chun-joo-gyo-hwe",
+   "lat": 33.41779,
+   "lng": 126.26529,
+   "walk_m": null,
+   "note": "Walk about 300 m to Hallim Port, then take the ferry to Biyangdo, about 15 minutes. Tickets are sold only at the port."
+  }
+ },
+ {
+  "id": "sinchang-windmill-road",
+  "name_en": "Sinchang Windmill Coastal Road",
+  "name_ko": "신창풍차해안도로",
+  "say": "sin-chang poong-cha hae-an-do-ro",
+  "area": "jeju",
+  "district": "Hangyeong",
+  "lat": 33.3414,
+  "lng": 126.1742,
+  "dramas": [
+   "our-blues"
+  ],
+  "story": "A seaside road on the west coast lined with tall wind turbines, best at sunset. It is one of the backdrops of Our Blues.",
+  "stop": {
+   "ids": [
+    "405002569",
+    "405002570"
+   ],
+   "name_ko": "주전동입구",
+   "name_en": "Jujeondong Entrance",
+   "say": "joo-jun-dong ip-goo",
+   "lat": 33.33739,
+   "lng": 126.17824,
+   "walk_m": 583,
+   "note": null
+  }
+ },
+ {
+  "id": "geumneung-beach",
+  "name_en": "Geumneung Beach",
+  "name_ko": "금능해수욕장",
+  "say": "geum-neung hae-soo-yok-jang",
+  "area": "jeju",
+  "district": "Hallim",
+  "lat": 33.39,
+  "lng": 126.236,
+  "dramas": [
+   "our-blues"
+  ],
+  "story": "A quiet white-sand beach next to Hyeopjae, facing Biyangdo, with stone walls along the village lanes. Geumneung is one of the fishing-village settings of Our Blues.",
+  "stop": {
+   "ids": [
+    "405001746",
+    "405001745"
+   ],
+   "name_ko": "금능해수욕장",
+   "name_en": "Geumneung Beach",
+   "say": "geum-neung hae-soo-yok-jang",
+   "lat": 33.38954,
+   "lng": 126.23559,
+   "walk_m": 64,
    "note": null
   }
  }

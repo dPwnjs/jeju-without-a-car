@@ -91,7 +91,7 @@ def test_spots_cursor_pages_have_no_overlap_and_end(client, sb):
         cursor = r["next_cursor"]
         if not cursor:
             break
-    assert len(seen) == 30 and len(set(seen)) == 30 and seen == sorted(seen)
+    assert len(seen) == 36 and len(set(seen)) == 36 and seen == sorted(seen)
 
 
 def test_cursor_does_not_skip_when_a_spot_is_added_meanwhile(client, sb):
@@ -121,21 +121,21 @@ def _all_pages(client, path, limit, **params):
 
 
 def test_search_with_cursor_pages_through_only_matches(client, sb):
-    # 검색 결과(beach 5개)를 2개씩: 다음 쪽도 검색어 안에서만 이어지고, 겹치거나 빠지지 않음
+    # 검색 결과(beach 6개)를 2개씩: 다음 쪽도 검색어 안에서만 이어지고, 겹치거나 빠지지 않음
     whole = [s["id"] for s in client.get("/admin/spots", headers=ADMIN, params={"q": "beach", "limit": 50}).json()["items"]]
     pages = _all_pages(client, "/admin/spots", 2, q="beach")
-    assert len(whole) == 5 and [len(p) for p in pages] == [2, 2, 1]
+    assert len(whole) == 6 and [len(p) for p in pages] == [2, 2, 2]
     assert sum(pages, []) == whole
 
 
 def test_filter_with_cursor_pages_through_only_matches(client, sb):
     whole = [s["id"] for s in client.get("/admin/spots", headers=ADMIN, params={"area": "seogwipo", "limit": 50}).json()["items"]]
-    assert sum(_all_pages(client, "/admin/spots", 4, area="seogwipo"), []) == whole and len(whole) == 14
+    assert sum(_all_pages(client, "/admin/spots", 4, area="seogwipo"), []) == whole and len(whole) == 17
 
 
 def test_dramas_cursor_pages(client, sb, drama_store):
     pages = _all_pages(client, "/admin/dramas", 1)
-    assert [len(p) for p in pages] == [1, 1] and sum(pages, []) == sorted(r["id"] for r in drama_store.rows())
+    assert [len(p) for p in pages] == [1, 1, 1] and sum(pages, []) == sorted(r["id"] for r in drama_store.rows())
 
 
 def test_limit_is_bounded(client, sb):
@@ -224,7 +224,7 @@ def test_hidden_spot_leaves_public_lists_but_stays_in_admin(client, sb):
     assert r.status_code == 200 and r.json()["hidden"] is True
     assert "jeongbang-falls" not in [p["id"] for p in client.get("/places").json()["items"]]
     assert client.get("/places/jeongbang-falls").status_code == 404
-    assert client.get("/status").json()["places"] == 29
+    assert client.get("/status").json()["places"] == 35
     admin_items = client.get("/admin/spots", headers=ADMIN, params={"q": "jeongbang"}).json()["items"]
     assert admin_items[0]["hidden"] is True
 
@@ -322,33 +322,33 @@ def test_slug_and_cursor_round_trip():
 
 # ── 드라마 ──
 TANGERINES = "when-life-gives-you-tangerines"
-BLUES = {"title_en": "Our Blues", "title_ko": "우리들의 블루스"}
+FAKE = {"title_en": "Test Drama", "title_ko": "시험 드라마"}  # 실제로 없는 드라마(추가 · 태그 확인용)
 
 
 def test_non_admin_cannot_touch_dramas(client, sb):
     assert client.get("/admin/dramas", headers=USER).status_code == 403
-    assert client.post("/admin/dramas", headers=USER, json=BLUES).status_code == 403
+    assert client.post("/admin/dramas", headers=USER, json=FAKE).status_code == 403
     assert client.post(f"/admin/dramas/{TANGERINES}/hide").status_code == 401
 
 
 def test_add_drama_and_tag_places_with_several_dramas(client, sb):
-    r = client.post("/admin/dramas", headers=ADMIN, json=BLUES)
-    assert r.status_code == 201 and r.json() == {"id": "our-blues", **BLUES, "hidden": False, "places": 0}
-    # 이미 폭싹 속았수다 촬영지인 곳에 우리들의 블루스를 더함(여러 개)
+    r = client.post("/admin/dramas", headers=ADMIN, json=FAKE)
+    assert r.status_code == 201 and r.json() == {"id": "test-drama", **FAKE, "hidden": False, "places": 0}
+    # 이미 폭싹 속았수다 촬영지인 곳에 시험 드라마를 더함(여러 개)
     tangerine_spot = next(p for p in client.get("/places").json()["items"] if p["dramas"])
-    sp = client.patch(f"/admin/spots/{tangerine_spot['id']}", headers=ADMIN, json={"dramas": [TANGERINES, "our-blues"]})
-    assert sp.json()["dramas"] == [TANGERINES, "our-blues"] and sp.json()["drama"] is True
+    sp = client.patch(f"/admin/spots/{tangerine_spot['id']}", headers=ADMIN, json={"dramas": [TANGERINES, "test-drama"]})
+    assert sp.json()["dramas"] == [TANGERINES, "test-drama"] and sp.json()["drama"] is True
     # 새 드라마는 촬영지가 생겨야 공개 목록에 나옴
     listed = {d["id"]: d for d in client.get("/dramas", params={"lang": "ko"}).json()["items"]}
-    assert listed["our-blues"] == {"id": "our-blues", "title": "우리들의 블루스", "title_ko": "우리들의 블루스", "places": 1}
-    only = client.get("/places", params={"drama_id": "our-blues"}).json()["items"]
+    assert listed["test-drama"] == {"id": "test-drama", "title": "시험 드라마", "title_ko": "시험 드라마", "places": 1}
+    only = client.get("/places", params={"drama_id": "test-drama"}).json()["items"]
     assert [p["id"] for p in only] == [tangerine_spot["id"]]
-    assert client.get("/admin/dramas", headers=ADMIN, params={"q": "블루스"}).json()["items"][0]["places"] == 1
+    assert client.get("/admin/dramas", headers=ADMIN, params={"q": "시험"}).json()["items"][0]["places"] == 1
 
 
 def test_drama_without_places_is_not_public(client, sb):
-    client.post("/admin/dramas", headers=ADMIN, json=BLUES)
-    assert "our-blues" not in [d["id"] for d in client.get("/dramas").json()["items"]]
+    client.post("/admin/dramas", headers=ADMIN, json=FAKE)
+    assert "test-drama" not in [d["id"] for d in client.get("/dramas").json()["items"]]
 
 
 def test_unknown_drama_id_on_place_is_rejected(client, sb):
@@ -360,10 +360,11 @@ def test_unknown_drama_id_on_place_is_rejected(client, sb):
 
 def test_hidden_drama_disappears_from_public_but_links_stay(client, sb):
     assert client.post(f"/admin/dramas/{TANGERINES}/hide", headers=ADMIN).json()["hidden"] is True
-    assert [d["id"] for d in client.get("/dramas").json()["items"]] == ["the-remarried-empress"]
+    assert [d["id"] for d in client.get("/dramas").json()["items"]] == ["our-blues", "the-remarried-empress"]  # 여행지 많은 순
     assert all(TANGERINES not in p["dramas"] for p in client.get("/places").json()["items"])
-    # 숨긴 드라마만 걸린 여행지는 drama=true 에서 빠지고, 다른 드라마(재혼황후) 촬영지만 남음
-    assert all("the-remarried-empress" in p["dramas"] for p in client.get("/places", params={"drama": "true"}).json()["items"])
+    # 숨긴 드라마만 걸린 여행지는 drama=true 에서 빠지고, 다른 드라마(재혼황후 · 우리들의 블루스)가 걸린 곳만 남음
+    left = client.get("/places", params={"drama": "true"}).json()["items"]
+    assert left and all(p["dramas"] and TANGERINES not in p["dramas"] for p in left)
     client.post(f"/admin/dramas/{TANGERINES}/show", headers=ADMIN)
     assert len(client.get("/places", params={"drama_id": TANGERINES}).json()["items"]) == 8
 
@@ -371,7 +372,7 @@ def test_hidden_drama_disappears_from_public_but_links_stay(client, sb):
 def test_drama_form_errors_and_patch(client, sb):
     r = client.post("/admin/dramas", headers=ADMIN, json={"title_en": " ", "title_ko": "가" * 41})
     assert r.status_code == 422 and r.json()["detail"]["errors"] == {"title_en": "required", "title_ko": "too_long", "id": "invalid"}
-    assert client.post("/admin/dramas", headers=ADMIN, json={**BLUES, "id": TANGERINES}).json()["detail"] == "id_taken"
+    assert client.post("/admin/dramas", headers=ADMIN, json={**FAKE, "id": TANGERINES}).json()["detail"] == "id_taken"
     r = client.patch(f"/admin/dramas/{TANGERINES}", headers=ADMIN, json={"title_en": "Tangerines"})
     assert r.json()["title_en"] == "Tangerines" and r.json()["title_ko"] == "폭싹 속았수다" and r.json()["places"] == 8
     assert client.patch("/admin/dramas/nope", headers=ADMIN, json={"title_en": "x"}).status_code == 404

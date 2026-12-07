@@ -99,7 +99,7 @@
     "olle-market": {
       "name": "Pasar Olle Seogwipo",
       "district": "Kota Seogwipo",
-      "story": "Pasar beratap utama di Seogwipo. Aplikasi penerjemah sering salah menerjemahkan nama makanan di sini, jadi tanyakan omegi-tteok, kue beras kenyal dari jewawut Jeju."
+      "story": "Pasar beratap utama di Seogwipo. Aplikasi penerjemah sering salah menerjemahkan nama makanan di sini, jadi tanyakan omegi-tteok, kue beras kenyal dari jewawut Jeju. Toko ikan Eun-hui di Our Blues difilmkan di pasar ini."
     },
     "lee-jungseop-street": {
       "name": "Jalan Lee Jung-seop",
@@ -150,6 +150,38 @@
       "name": "Sky Water Show Jeju",
       "district": "Gujwa",
       "story": "Pertunjukan dalam ruangan di Jeju Artland berisi loncat indah dari ketinggian, akrobat, dan atraksi air. Pertunjukan hanya beberapa kali sehari, jadi cek jadwalnya sebelum berangkat. Ini salah satu lokasi syuting The Remarried Empress di Jeju."
+    },
+    "goseong-market": {
+      "name": "Pasar Lima Harian Goseong",
+      "district": "Seongsan",
+      "story": "Pasar lima harian warga dekat Seongsan, buka hanya pagi hari pada tanggal yang berakhiran 4 atau 9. Adegan pasar Our Blues bersama Ok-dong dan Ho-sik difilmkan di sini."
+    },
+    "seongsan-port": {
+      "name": "Pelabuhan Seongsanpo",
+      "district": "Seongsan",
+      "story": "Pelabuhan nelayan di bawah Seongsan Ilchulbong, tempat feri ke Udo berangkat. Adegan lelang ikan di Our Blues difilmkan di dermaganya."
+    },
+    "gapado-island": {
+      "name": "Pulau Gapado",
+      "district": "Feri dari Moseulpo",
+      "story": "Pulau kecil yang datar di lepas Moseulpo, terkenal dengan ladang jelai hijau pada April dan Mei. Piknik Young-ok dan Jeong-jun di Our Blues difilmkan di sini.",
+      "note": "Lalu naik feri dari Pelabuhan Unjin (Pelabuhan Selatan Moseulpo) ke Gapado, sekitar 15 menit."
+    },
+    "biyangdo-island": {
+      "name": "Pulau Biyangdo",
+      "district": "Feri dari Hallim",
+      "story": "Pulau vulkanik mungil yang terlihat dari Pantai Hyeopjae dan Geumneung. Rekaman drone truk Dong-seok berkeliling desa pulau di Our Blues diambil di jalan pesisirnya.",
+      "note": "Jalan kaki sekitar 300 m ke Pelabuhan Hallim, lalu naik feri ke Biyangdo, sekitar 15 menit. Tiket hanya dijual di pelabuhan."
+    },
+    "sinchang-windmill-road": {
+      "name": "Jalan Pesisir Kincir Angin Sinchang",
+      "district": "Hangyeong",
+      "story": "Jalan tepi laut di pantai barat yang dipenuhi turbin angin tinggi, paling indah saat matahari terbenam. Salah satu latar Our Blues."
+    },
+    "geumneung-beach": {
+      "name": "Pantai Geumneung",
+      "district": "Hallim",
+      "story": "Pantai pasir putih yang tenang di sebelah Hyeopjae, menghadap Biyangdo, dengan dinding batu di sepanjang gang desa. Geumneung adalah salah satu lokasi syuting desa nelayan di Our Blues."
     }
   },
   "stops": {
@@ -242,6 +274,21 @@
     },
     "제주민속식품입구": {
       "name": "Pintu Masuk Jeju Traditional Food"
+    },
+    "고성오일시장": {
+      "name": "Pasar Lima Harian Goseong"
+    },
+    "모슬포 남항 여객선 터미널(운진항)": {
+      "name": "Terminal Feri Pelabuhan Selatan Moseulpo (Pelabuhan Unjin)"
+    },
+    "한림천주교회": {
+      "name": "Gereja Katolik Hallim"
+    },
+    "주전동입구": {
+      "name": "Pintu Masuk Jujeon-dong"
+    },
+    "금능해수욕장": {
+      "name": "Pantai Geumneung"
     }
   }
 }

@@ -1,7 +1,7 @@
-def test_all_30_places(client):
+def test_all_36_places(client):
     items = client.get("/places").json()["items"]
-    assert len(items) == 30
-    assert len({p["id"] for p in items}) == 30  # id 가 겹치지 않음
+    assert len(items) == 36
+    assert len({p["id"] for p in items}) == 36  # id 가 겹치지 않음
 
 
 def test_every_place_has_a_stop_with_ids(client):
@@ -21,9 +21,10 @@ def test_filter_by_area_and_drama(client):
 
 def test_dramas_list_and_filter_by_drama(client):
     items = client.get("/dramas", params={"lang": "ja"}).json()["items"]
-    assert items == [{"id": "when-life-gives-you-tangerines", "title": "おつかれさま", "title_ko": "폭싹 속았수다", "places": 8},
+    assert items == [{"id": "our-blues", "title": "私たちのブルース", "title_ko": "우리들의 블루스", "places": 9},
+                     {"id": "when-life-gives-you-tangerines", "title": "おつかれさま", "title_ko": "폭싹 속았수다", "places": 8},
                      {"id": "the-remarried-empress", "title": "再婚承認を要求します", "title_ko": "재혼황후", "places": 4}]
-    assert client.get("/dramas", params={"lang": "id"}).json()["items"][0]["title"] == "When Life Gives You Tangerines"
+    assert client.get("/dramas", params={"lang": "id"}).json()["items"][1]["title"] == "When Life Gives You Tangerines"
     only = client.get("/places", params={"drama_id": "when-life-gives-you-tangerines"}).json()["items"]
     assert len(only) == 8 and all("when-life-gives-you-tangerines" in p["dramas"] for p in only)
     assert client.get("/places", params={"drama_id": "nope"}).json()["items"] == []
@@ -34,6 +35,19 @@ def test_remarried_empress_spots(client):
     only = client.get("/places", params={"drama_id": "the-remarried-empress"}).json()["items"]
     assert {p["id"] for p in only} == {"jeju-stone-park", "mulyeongari-oreum", "sanghyowon", "sky-water-show"}
     assert all(p["stop"]["ids"] and 0 < p["stop"]["walk_m"] < 1000 for p in only)
+
+
+def test_our_blues_spots(client):
+    """우리들의 블루스 촬영지(중앙일보 2022-05-19 GO로케 외): 새 6곳 + 원래 있던 3곳. 섬 두 곳은 정류장 대신 배 안내."""
+    only = {p["id"]: p for p in client.get("/places", params={"drama_id": "our-blues"}).json()["items"]}
+    assert set(only) == {"goseong-market", "seongsan-port", "gapado-island", "biyangdo-island", "sinchang-windmill-road",
+                         "geumneung-beach", "olle-market", "woljeong-beach", "seongsan-ilchulbong"}
+    for pid, p in only.items():
+        assert p["stop"]["ids"]
+        if pid in ("gapado-island", "biyangdo-island"):
+            assert p["stop"]["walk_m"] is None and "ferry" in p["stop"]["note"]
+        else:
+            assert p["stop"]["walk_m"] is not None and p["stop"]["walk_m"] < 1100
 
 
 def test_bad_area_is_rejected(client):
