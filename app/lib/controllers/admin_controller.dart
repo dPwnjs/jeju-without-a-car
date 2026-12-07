@@ -3,6 +3,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../admin.dart';
+import '../admin_ai.dart';
 import '../api/api_client.dart';
 import '../models/place.dart';
 import 'auth_controller.dart';
@@ -466,5 +467,115 @@ class DramaFormController extends ChangeNotifier with SafeNotifier {
     saving = false;
     notifyListeners();
     return saved;
+  }
+}
+
+/// AI 제안 한 줄의 반영 상태(web ApplyState). translated: 번역 결과(null = 번역이 필요 없는 제안).
+/// 번역이 실패해도 반영은 된 것입니다.
+enum ApplyKind { idle, saving, translating, done, error }
+
+class ApplyState {
+  const ApplyState(this.kind, {this.translated, this.errorKey});
+  final ApplyKind kind;
+  final bool? translated;
+  final String? errorKey;
+  static const idle = ApplyState(ApplyKind.idle);
+}
+
+enum AiStatus { idle, loading, ready, error }
+
+/// AI 탭(web useAdminAi): 묻기 → 제안 → 고른 것만 차례로 반영(하나가 실패해도 나머지는 계속) → 필요한 것만 번역.
+class AdminAiController extends ChangeNotifier with SafeNotifier {
+  AdminAiController(this._api, this._getToken, {required this.lang, required this.onApplied});
+
+  final ApiClient _api;
+  final Future<String?> Function() _getToken;
+  final String Function() lang;
+  final VoidCallback onApplied; // 하나라도 반영되면 여행지 목록을 다시 받게
+
+  AiStatus status = AiStatus.idle;
+  String? errorKey;
+  AiPlan? plan;
+  List<bool> picks = [];
+  List<ApplyState> applied = [];
+  bool applying = false;
+  int _latest = 0;
+
+  /// 아직 반영 안 한 고른 제안 수.
+  int get picked => [for (final (i, p) in picks.indexed) if (p && applied[i].kind != ApplyKind.done) i].length;
+  bool get allDone => plan != null && applied.any((a) => a.kind == ApplyKind.done) && picked == 0;
+
+  Future<void> ask(String message) async {
+    final id = ++_latest;
+    status = AiStatus.loading;
+    errorKey = null;
+    notifyListeners();
+    try {
+      final p = await _api.aiPlan(await _getToken() ?? '', message, lang());
+      if (id != _latest) return;
+      plan = p;
+      picks = initialPicks(p.changes);
+      applied = [for (final _ in p.changes) ApplyState.idle];
+      status = AiStatus.ready;
+    } catch (e) {
+      if (id != _latest) return;
+      errorKey = aiErrorKey(e);
+      status = AiStatus.error;
+    }
+    notifyListeners();
+  }
+
+  void toggle(int i) {
+    picks = [for (final (j, p) in picks.indexed) j == i ? !p : p];
+    notifyListeners();
+  }
+
+  void _set(int i, ApplyState s) {
+    applied = [for (final (j, a) in applied.indexed) j == i ? s : a];
+    notifyListeners();
+  }
+
+  Future<void> apply() async {
+    final p = plan;
+    if (p == null || applying) return;
+    applying = true;
+    notifyListeners();
+    final token = await _getToken() ?? '';
+    var changed = false;
+    for (final (i, c) in p.changes.indexed) {
+      if (!picks[i] || applied[i].kind == ApplyKind.done) continue;
+      _set(i, const ApplyState(ApplyKind.saving));
+      try {
+        switch (stepFor(c)) {
+          case AiCreate(:final input):
+            await _api.createSpot(token, input);
+          case AiUpdate(:final id, :final input):
+            await _api.updateSpot(token, id, input);
+          case AiHidden(:final id, :final hidden):
+            await _api.setSpotHidden(token, id, hidden);
+        }
+        changed = true;
+        if (needsTranslate(c)) {
+          _set(i, const ApplyState(ApplyKind.translating));
+          final ok = await _api.aiTranslate(token, c.id).then((_) => true, onError: (_) => false);
+          _set(i, ApplyState(ApplyKind.done, translated: ok));
+        } else {
+          _set(i, const ApplyState(ApplyKind.done));
+        }
+      } catch (e) {
+        _set(i, ApplyState(ApplyKind.error, errorKey: adminErrorKey(e)));
+      }
+    }
+    applying = false;
+    notifyListeners();
+    if (changed) onApplied();
+  }
+
+  void reset() {
+    _latest++;
+    status = AiStatus.idle;
+    plan = null;
+    errorKey = null;
+    notifyListeners();
   }
 }

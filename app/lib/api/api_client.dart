@@ -171,6 +171,11 @@ class ApiClient {
       await _post('/admin/users/${Uri.encodeComponent(id)}/${suspended ? 'suspend' : 'unsuspend'}', body: '{}', headers: _auth(token, null))
           as Map<String, dynamic>);
 
+  /// AI 에게 바꿀 것 제안받기. 저장하지 않고 제안만(docs/api.md "AI 에게 시키기").
+  Future<AiPlan> aiPlan(String token, String message, String lang) async => AiPlan.fromJson(
+      await _post('/admin/ai/plan', body: jsonEncode({'message': message.trim(), 'lang': lang}), headers: _auth(token, null))
+          as Map<String, dynamic>);
+
   Future<List<String>> aiTranslate(String token, String id) async {
     final j = await _post('/admin/ai/translate/${Uri.encodeComponent(id)}', body: '{}', headers: _auth(token, null))
         as Map<String, dynamic>;

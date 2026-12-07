@@ -3,12 +3,15 @@
 import 'package:flutter/material.dart';
 
 import '../admin.dart';
+import '../admin_ai.dart';
 import '../app_scope.dart';
 import '../controllers/admin_controller.dart';
 import '../i18n_scope.dart';
+import '../links.dart';
 import '../models/place.dart';
 import '../theme.dart';
 import '../widgets/chat_login.dart';
+import '../widgets/place_actions.dart';
 import '../widgets/state_views.dart';
 import 'admin_drama_form_screen.dart';
 import 'admin_spot_form_screen.dart';
@@ -65,6 +68,14 @@ class _AdminBody extends StatefulWidget {
 
 class _AdminBodyState extends State<_AdminBody> {
   int _tab = 0;
+  // AI 탭에서 반영하면 여행지 탭 목록을 다시 받게 하는 신호(web refreshSpots)
+  final _spotsChanged = ValueNotifier(0);
+
+  @override
+  void dispose() {
+    _spotsChanged.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -80,29 +91,39 @@ class _AdminBodyState extends State<_AdminBody> {
           TextButton(onPressed: AppScope.of(context).auth.signOut, child: Text(t.t('admin.signOut'))),
         ]),
       ),
-      // 탭(web 과 같은 이름). AI 탭은 다음 단위에서 더합니다.
+      // 탭(web 과 같은 이름 · 순서). 폰 폭에 4개가 안 들어가면 옆으로 밀어 봅니다.
       // IndexedStack: 탭을 오가도 검색어 · 거르기 · 불러온 목록이 남게(web 은 숨김으로 둠)
       Container(
         decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
         padding: const EdgeInsetsDirectional.only(start: 8),
-        child: Row(children: [
-          for (final (i, key) in ['admin.tabs.spots', 'admin.tabs.dramas', 'admin.tabs.users'].indexed)
-            InkWell(
-              key: Key('admin-tab-$i'),
-              onTap: () => setState(() => _tab = i),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 44),
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  border: Border(bottom: BorderSide(color: _tab == i ? c.tangerine : Colors.transparent, width: 3)),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            for (final (i, key) in ['admin.tabs.spots', 'admin.tabs.ai', 'admin.tabs.dramas', 'admin.tabs.users'].indexed)
+              InkWell(
+                key: Key('admin-tab-$i'),
+                onTap: () => setState(() => _tab = i),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    border: Border(bottom: BorderSide(color: _tab == i ? c.tangerine : Colors.transparent, width: 3)),
+                  ),
+                  child: Text(t.t(key), style: TextStyle(fontWeight: FontWeight.w600, color: _tab == i ? c.basalt : c.stone)),
                 ),
-                child: Text(t.t(key), style: TextStyle(fontWeight: FontWeight.w600, color: _tab == i ? c.basalt : c.stone)),
               ),
-            ),
+          ]),
+        ),
+      ),
+      Expanded(
+        child: IndexedStack(index: _tab, children: [
+          AdminSpotsView(changed: _spotsChanged),
+          AdminAiView(onApplied: () => _spotsChanged.value++),
+          const AdminDramasView(),
+          AdminUsersView(myEmail: email),
         ]),
       ),
-      Expanded(child: IndexedStack(index: _tab, children: [const AdminSpotsView(), const AdminDramasView(), AdminUsersView(myEmail: email)])),
     ]);
   }
 }
@@ -120,7 +141,8 @@ Future<void> openSpotForm(BuildContext context, AdminSpotsController ctl, [Admin
 
 /// 여행지 탭: 추가 · 수정 · 검색 · 상태/지역 거르기 · 더 보기 · 숨김/다시 보이기 · 번역.
 class AdminSpotsView extends StatefulWidget {
-  const AdminSpotsView({super.key});
+  const AdminSpotsView({super.key, this.changed});
+  final Listenable? changed; // 바뀌면 목록을 처음부터 다시 받음(AI 탭에서 반영했을 때)
 
   @override
   State<AdminSpotsView> createState() => _AdminSpotsViewState();
@@ -138,7 +160,16 @@ class _AdminSpotsViewState extends State<AdminSpotsView> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    widget.changed?.addListener(_reload);
+  }
+
+  void _reload() => _ctl?.list.reload();
+
+  @override
   void dispose() {
+    widget.changed?.removeListener(_reload);
     _ctl?.dispose();
     _q.dispose();
     super.dispose();
@@ -580,6 +611,327 @@ class _UserRow extends StatelessWidget {
           ),
         ],
       ]),
+    );
+  }
+}
+
+/// AI 에게 시키기 탭(web AdminAi): 말로 시키면 AI 가 여행지 바꿀 것을 제안 → 관리자가 고른 것만 반영.
+/// AI 는 좌표 · 설명을 틀리게 지어낼 수 있어서 바로 저장하지 않고, 지도 링크로 확인하게 합니다.
+class AdminAiView extends StatefulWidget {
+  const AdminAiView({super.key, required this.onApplied});
+  final VoidCallback onApplied;
+
+  @override
+  State<AdminAiView> createState() => _AdminAiViewState();
+}
+
+class _AdminAiViewState extends State<AdminAiView> {
+  AdminAiController? _ctl;
+  final _input = TextEditingController();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scope = AppScope.of(context);
+    _ctl ??= AdminAiController(scope.api, scope.auth.getToken, lang: () => scope.language.lang, onApplied: () => widget.onApplied());
+  }
+
+  @override
+  void dispose() {
+    _ctl?.dispose();
+    _input.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ai = _ctl!;
+    final t = context.tr;
+    final c = context.palette;
+    return ListenableBuilder(
+      listenable: Listenable.merge([ai, _input]),
+      builder: (context, _) {
+        final len = _input.text.trim().length;
+        final tooLong = len > aiMaxLen;
+        final canAsk = len > 0 && !tooLong && ai.status != AiStatus.loading;
+        final plan = ai.plan;
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(t.t('admin.ai.intro'), style: TextStyle(color: c.stone)),
+            const SizedBox(height: 12),
+            Text(
+              t.t('admin.ai.label'),
+              style: TextStyle(fontWeight: FontWeight.w600, color: c.basalt),
+            ),
+            const SizedBox(height: 6),
+            TextField(
+              key: const Key('admin-ai-input'),
+              controller: _input,
+              minLines: 3,
+              maxLines: 6,
+              decoration: InputDecoration(
+                hintText: t.t('admin.ai.placeholder'),
+                border: const OutlineInputBorder(),
+                enabledBorder: tooLong ? OutlineInputBorder(borderSide: BorderSide(color: c.tangerine, width: 1.5)) : null,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (final k in ['admin.ai.example1', 'admin.ai.example2', 'admin.ai.example3'])
+                  ActionChip(
+                    label: Text(t.t(k), style: TextStyle(fontSize: 13, color: c.sea)),
+                    onPressed: () => _input.text = t.t(k),
+                  ),
+              ],
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Text(
+                t.t('admin.ai.count', {'n': '$len', 'max': '$aiMaxLen'}),
+                style: TextStyle(fontSize: 13, color: tooLong ? c.tangerine : c.stone),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilledButton(onPressed: canAsk ? () => ai.ask(_input.text) : null, child: Text(t.t('admin.ai.ask'))),
+            ),
+            const SizedBox(height: 16),
+            if (ai.status == AiStatus.loading) LoadingView(message: t.t('admin.ai.thinking')),
+            if (ai.status == AiStatus.error)
+              ErrorView(message: t.t(ai.errorKey ?? 'admin.ai.error.failed'), onRetry: () => canAsk ? ai.ask(_input.text) : null),
+            if (ai.status == AiStatus.ready && plan != null) ...[
+              if (plan.summary.isNotEmpty)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: c.mist, borderRadius: BorderRadius.circular(16)),
+                  child: Text(
+                    plan.summary,
+                    textDirection: autoDirection(plan.summary),
+                    style: TextStyle(color: c.basalt),
+                  ),
+                ),
+              if (plan.changes.isEmpty)
+                Text(t.t('admin.ai.none'), style: TextStyle(color: c.stone))
+              else ...[
+                Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: c.paper,
+                    border: BorderDirectional(start: BorderSide(color: c.tangerine, width: 4)),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(t.t('admin.ai.warning'), style: TextStyle(fontSize: 14, color: c.basalt)),
+                ),
+                for (final (i, ch) in plan.changes.indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _ChangeCard(
+                      change: ch,
+                      picked: ai.picks[i],
+                      state: ai.applied[i],
+                      disabled: ai.applying,
+                      onToggle: () => ai.toggle(i),
+                    ),
+                  ),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    FilledButton(
+                      onPressed: ai.picked == 0 || ai.applying ? null : ai.apply,
+                      child: Text(ai.applying ? t.t('admin.ai.applying') : t.tn('admin.ai.apply', ai.picked)),
+                    ),
+                    if (ai.allDone) Text(t.t('admin.ai.done'), style: TextStyle(fontSize: 14, color: c.sea)),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 16),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton(
+                  onPressed: () {
+                    ai.reset();
+                    _input.clear();
+                  },
+                  child: Text(t.t('admin.ai.again')),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+const _actionLabel = {
+  'add': 'admin.ai.action.add',
+  'update': 'admin.ai.action.update',
+  'hide': 'admin.ai.action.hide',
+  'show': 'admin.ai.action.show',
+};
+
+class _ChangeCard extends StatelessWidget {
+  const _ChangeCard({required this.change, required this.picked, required this.state, required this.disabled, required this.onToggle});
+  final AiChange change;
+  final bool picked, disabled;
+  final ApplyState state;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tr;
+    final c = context.palette;
+    final ch = change;
+    final ok = canApply(ch);
+    final coords = coordsOf(ch);
+    final nameKo = (ch.fields['name_ko'] ?? ch.before['name_ko']) as String?;
+    // 지역은 코드(jeju · seogwipo) 대신 화면 이름으로
+    String show(String field, String v) =>
+        field == 'area' && (v == 'jeju' || v == 'seogwipo') ? t.t(v == 'jeju' ? 'area.jeju' : 'area.seogwipo') : v;
+    final small = TextStyle(fontSize: 13, color: c.stone);
+    final warn = TextStyle(fontSize: 13, color: c.tangerine);
+    return Opacity(
+      opacity: ok ? 1 : 0.8,
+      child: Container(
+        key: Key('ai-change-${ch.id}'),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: c.paper,
+          border: Border.all(color: c.line),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 좁은 폰에서 이름이 길면 고르기 칸이 다음 줄로(web flex-wrap)
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                  decoration: BoxDecoration(color: c.basalt, borderRadius: BorderRadius.circular(99)),
+                  child: Text(
+                    t.t(_actionLabel[ch.action] ?? 'admin.ai.action.update'),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.mist),
+                  ),
+                ),
+                Text('${ch.fields['name_en'] ?? ch.id}', style: TextStyle(fontWeight: FontWeight.w600, color: c.basalt)),
+                switch (state.kind) {
+                  ApplyKind.done => Text(
+                    '✓ ${t.t('admin.ai.applied')}${state.translated == true ? ' · ${t.t('admin.ai.translated')}' : ''}',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.sea),
+                  ),
+                  ApplyKind.translating => Text(
+                    t.t('admin.ai.translating'),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.stone),
+                  ),
+                  _ when ok => InkWell(
+                    onTap: disabled ? null : onToggle,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Checkbox(value: picked, onChanged: disabled ? null : (_) => onToggle()),
+                        Text(
+                          t.t('admin.ai.pick'),
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.basalt),
+                        ),
+                      ],
+                    ),
+                  ),
+                  _ => const SizedBox.shrink(),
+                },
+              ],
+            ),
+            if (ch.reason.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 4),
+                child: Text(ch.reason, textDirection: autoDirection(ch.reason), style: small),
+              ),
+            for (final r in fieldRows(ch))
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(width: 96, child: Text(t.t('admin.form.${r.field}'), style: small)),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            if (r.before != null)
+                              TextSpan(
+                                text: '${show(r.field, r.before!).isEmpty ? '—' : show(r.field, r.before!)}  ',
+                                style: small.copyWith(decoration: TextDecoration.lineThrough),
+                              ),
+                            TextSpan(
+                              text: show(r.field, r.after).isEmpty ? '—' : show(r.field, r.after),
+                              locale: r.field == 'name_ko' ? const Locale('ko') : null,
+                              style: TextStyle(fontSize: 13, color: c.basalt),
+                            ),
+                            if (ch.errors[r.field] != null)
+                              TextSpan(text: '  ${t.t(aiFieldErrorKey(r.field, ch.errors[r.field]!))}', style: warn),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (ch.errors['id'] != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(t.t(aiFieldErrorKey('id', ch.errors['id']!)), style: warn),
+              ),
+            if (!ok)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(t.t('admin.ai.cantApply'), style: warn.copyWith(fontWeight: FontWeight.w600)),
+              ),
+            if (coords != null || (ch.action == 'add' && nameKo != null))
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (coords != null)
+                      OutlinedButton(
+                        onPressed: () => PlaceActions.open(context, coordMapUrl(coords.lat, coords.lng)),
+                        child: Text('📍 ${t.t('admin.ai.checkMap')}'),
+                      ),
+                    if (nameKo != null)
+                      OutlinedButton(
+                        onPressed: () => PlaceActions.open(context, naverMapUrl(nameKo)),
+                        child: Text(t.t('admin.ai.searchNaver')),
+                      ),
+                  ],
+                ),
+              ),
+            if (state.kind == ApplyKind.done && state.translated == false)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(t.t('admin.ai.translateFailed'), style: warn),
+              ),
+            if (state.kind == ApplyKind.error)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(t.t(state.errorKey ?? 'admin.error.failed'), style: warn),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

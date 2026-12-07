@@ -135,6 +135,34 @@ class AdminUser {
       );
 }
 
+/// AI 제안 하나(POST /admin/ai/plan, web types.ts AiChange). [fields] · [before] 는 서버 칸 이름 그대로의 여행지 입력 값.
+class AiChange {
+  const AiChange({required this.action, required this.id, required this.fields, required this.before, required this.reason, required this.errors});
+  final String action; // add · update · hide · show
+  final String id;
+  final Map<String, Object?> fields, before;
+  final String reason;
+  final Map<String, String> errors; // 칸 이름 → 오류 코드(서버가 미리 검사)
+
+  factory AiChange.fromJson(Map<String, dynamic> j) => AiChange(
+        action: j['action'] as String,
+        id: (j['id'] ?? '') as String,
+        fields: Map<String, Object?>.from((j['fields'] ?? const {}) as Map),
+        before: Map<String, Object?>.from((j['before'] ?? const {}) as Map),
+        reason: (j['reason'] ?? '') as String,
+        errors: {for (final e in ((j['errors'] ?? const {}) as Map).entries) '${e.key}': '${e.value}'},
+      );
+}
+
+class AiPlan {
+  const AiPlan(this.summary, this.changes);
+  final String summary;
+  final List<AiChange> changes;
+
+  factory AiPlan.fromJson(Map<String, dynamic> j) =>
+      AiPlan((j['summary'] ?? '') as String, [for (final c in (j['changes'] ?? const []) as List) AiChange.fromJson(c as Map<String, dynamic>)]);
+}
+
 /// 커서 목록 한 번 분. [nextCursor] 를 다음 요청에 그대로 보내고, null 이면 끝.
 class CursorPage<T> {
   const CursorPage(this.items, this.nextCursor);

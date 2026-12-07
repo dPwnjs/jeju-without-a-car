@@ -676,11 +676,53 @@ void main() {
     expect(jsonDecode(patch.body), {'story': 'New story.'});
   });
 
+  // ── 관리자 E: AI 탭(web AdminAi) ──
+  testWidgets('관리자 AI 탭: 예시 → 묻기 → 요약 · 경고 · 카드(반영 불가는 체크칸 없음) → 하나 빼고 반영 → 여행지 목록 다시 받음', (tester) async {
+    final server = FakeServer()..admin = true;
+    await openAdmin(tester, server);
+    await tester.tap(find.byKey(const Key('admin-tab-1')));
+    await tester.pumpAndSettle();
+    final ask = find.widgetWithText(FilledButton, 'Ask AI');
+    expect(tester.widget<FilledButton>(ask).onPressed, isNull); // 빈 칸이면 못 물음
+
+    await tester.tap(find.byType(ActionChip).first);
+    await tester.pump();
+    expect(tester.widget<TextField>(find.byKey(const Key('admin-ai-input'))).controller!.text, isNotEmpty);
+    await tester.tap(ask);
+    await tester.pumpAndSettle();
+    expect(find.text('4 changes suggested.'), findsOneWidget);
+    expect(find.textContaining('AI can get facts'), findsOneWidget);
+    final far = find.byKey(const Key('ai-change-far'));
+    expect(find.descendant(of: far, matching: find.byType(Checkbox)), findsNothing);
+    expect(find.descendant(of: far, matching: find.textContaining('Can’t apply')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('ai-change-test-beach')), matching: find.textContaining('Check the pin')), findsOneWidget);
+    expect(find.text('Apply 3 changes'), findsOneWidget);
+
+    // 없는 곳 숨기기는 빼고 반영
+    final gone = find.byKey(const Key('ai-change-gone'));
+    await tester.ensureVisible(gone);
+    await tester.tap(find.descendant(of: gone, matching: find.byType(Checkbox)));
+    await tester.pump();
+    expect(find.text('Apply 2 changes'), findsOneWidget);
+    int spotLoads() => server.requests.where((r) => r.method == 'GET' && r.url.path == '/admin/spots').length;
+    final before = spotLoads();
+    await tester.ensureVisible(find.text('Apply 2 changes'));
+    await tester.tap(find.text('Apply 2 changes'));
+    await tester.pumpAndSettle();
+    for (final id in ['test-beach', 'jeongbang-falls']) {
+      expect(find.descendant(of: find.byKey(Key('ai-change-$id')), matching: find.textContaining('✓ Applied')), findsOneWidget);
+    }
+    expect(find.descendant(of: find.byKey(const Key('ai-change-gone')), matching: find.textContaining('✓ Applied')), findsNothing);
+    expect(find.textContaining('Done.'), findsOneWidget);
+    expect(spotLoads(), before + 1); // 여행지 탭 목록 다시 받음
+    expect(server.calls.where((u) => u.path == '/admin/spots/gone/hide'), isEmpty);
+  });
+
   // ── 관리자 D: 사용자 탭(web AdminUsers) ──
   testWidgets('관리자 사용자 탭: 자기 계정은 「You」만 · 단추 없음, 정지는 확인 뒤(취소하면 안 보냄) · 해제는 바로 · 검색', (tester) async {
     final server = FakeServer()..admin = true;
     await openAdmin(tester, server);
-    await tester.tap(find.byKey(const Key('admin-tab-2')));
+    await tester.tap(find.byKey(const Key('admin-tab-3')));
     await tester.pumpAndSettle();
     final me = find.byKey(const Key('user-u-me'));
     final guest = find.byKey(const Key('user-u-2'));
@@ -728,7 +770,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('admin-search')), '정방');
     await tester.tap(find.widgetWithText(FilledButton, 'Search'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('admin-tab-1')));
+    await tester.tap(find.byKey(const Key('admin-tab-2')));
     await tester.pumpAndSettle();
     final ours = find.byKey(const Key('drama-our-blues'));
     expect(find.byKey(const Key('drama-$tangerines')), findsOneWidget);

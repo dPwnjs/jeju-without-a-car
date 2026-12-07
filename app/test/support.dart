@@ -110,6 +110,24 @@ class FakeServer {
     {'id': 'u-2', 'email': 'guest@x.co', 'created_at': '2026-12-02T00:00:00Z', 'last_sign_in_at': null, 'suspended': false},
   ];
 
+  // AI 제안(POST /admin/ai/plan 이 그대로 돌려줌): 새 해변 추가 · 정방폭포 소개 줄이기 · 제주 밖 좌표(반영 불가) · 없는 곳 숨기기(반영 때 404).
+  Map<String, dynamic> aiPlan = {
+    'summary': '4 changes suggested.',
+    'changes': [
+      {
+        'action': 'add', 'id': 'test-beach', 'reason': 'Quiet beach.', 'errors': {}, 'before': {},
+        'fields': {'name_en': 'Test Beach', 'name_ko': '시험 해변', 'say': '', 'area': 'jeju', 'district': 'Hallim', 'lat': 33.39, 'lng': 126.23, 'dramas': [], 'story': 'Quiet.'},
+      },
+      {'action': 'update', 'id': 'jeongbang-falls', 'reason': '', 'errors': {}, 'fields': {'story': 'Short.'}, 'before': {'story': 'Long.'}},
+      {
+        'action': 'add', 'id': 'far', 'reason': '', 'errors': {'lat': 'outside_jeju'}, 'before': {},
+        'fields': {'name_en': 'Far Away', 'name_ko': '먼 곳', 'area': 'jeju', 'district': 'X', 'lat': 35.0, 'lng': 126.5, 'story': 'x'},
+      },
+      {'action': 'hide', 'id': 'gone', 'reason': 'Closed.', 'errors': {}, 'fields': {}, 'before': {}},
+    ],
+  };
+  final translateFails = <String>{}; // 이 id 는 번역이 실패
+
   Object? _admin(http.Request req, bool authed) {
     final path = req.url.path;
     if (!path.startsWith('/admin/')) return null;
@@ -208,6 +226,8 @@ class FakeServer {
       adminUsers[i] = {...adminUsers[i], 'suspended': sus[2] == 'suspend'};
       return adminUsers[i];
     }
+    if (path == '/admin/ai/plan') return aiPlan;
+    if (path.startsWith('/admin/ai/translate/') && translateFails.contains(path.split('/').last)) return const _Err(502, 'ai_failed');
     if (path.startsWith('/admin/ai/translate/')) {
       return {'langs': ['ko', 'ja', 'zh-Hans', 'zh-Hant', 'ru', 'ar', 'id', 'hi', 'mn']};
     }
