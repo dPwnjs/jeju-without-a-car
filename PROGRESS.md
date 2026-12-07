@@ -1,6 +1,7 @@
 # PROGRESS
 
 ## 완료한 것
+- 재혼황후 제주 촬영지 4곳 + 드라마(c4841db, 2026-12-07): 배포 Supabase 채움 · 배포 서버 30곳 확인. ⏳ 번역 9개 언어 독립 검토 안 됨, 웹 · 앱 화면 확인 안 함.
 - 웹 화면을 Flutter 앱으로 옮김(브랜치 `my-jeju`). 안드로이드 에뮬레이터 · iOS 시뮬레이터 · 실제 iPhone(`MINI`)에서 배포 서버로 확인.
 - 실시간 버스 인증서 문제를 서버에서 고침(`api/certs/`, main 에 배포됨).
 - 실제 iPhone: debug 빌드는 아이콘으로 안 열림 → `flutter run -d MINI --release --dart-define-from-file=env.deployed.json` 으로 설치(app/README, CHECKLIST, 커밋 02d2e68).
