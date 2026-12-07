@@ -207,12 +207,13 @@
   "summary": "오름 2곳을 추가하고 1곳 소개를 줄였습니다.",
   "changes": [
     { "action": "add", "id": "darangshi-oreum", "fields": { "name_en": "…", "name_ko": "…", "say": "…", "area": "jeju", "district": "…", "lat": 33.47, "lng": 126.82, "dramas": [], "story": "…" }, "reason": "…", "errors": {} },
-    { "action": "update", "id": "jeongbang-falls", "fields": { "story": "…" }, "reason": "…", "errors": {} },
+    { "action": "update", "id": "jeongbang-falls", "fields": { "story": "…" }, "before": { "story": "지금 값" }, "reason": "…", "errors": {} },
     { "action": "hide", "id": "…", "fields": {}, "reason": "중복", "errors": {} }
   ]
 }
 ```
 - `action`: `add` · `update`(바꿀 칸만) · `hide` · `show`. 지우기는 없습니다.
+- `before`: `update` 일 때 바꿀 칸의 지금 값(화면이 "이전 → 이후"로 보여 주려고). 그 밖에는 `{}`.
 - 서버가 각 제안을 여행지 추가 · 수정과 **같은 규칙으로 미리 검사**해 `errors` 에 칸별 코드(`required` · `too_long` · `outside_jeju` · `invalid`, 그리고 `id`: `id_taken` · `not_found`)를 넣습니다. `errors` 가 빈 것만 반영할 수 있습니다.
 - 한 번에 최대 10개. 바꿀 것이 없으면 `changes` 는 빈 목록이고 `summary` 에 이유가 있습니다.
 - 서버 키(`GEMINI_API_KEY`)만 씁니다. 키 없음 503 `ai_unavailable` · 한도 넘음 429 `ai_busy` · 실패 502 `ai_failed`.

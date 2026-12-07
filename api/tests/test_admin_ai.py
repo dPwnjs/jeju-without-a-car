@@ -69,6 +69,8 @@ def test_plan_is_checked_and_not_saved(client, sb, place_store, drama_store, gem
         ("hide", "jeongbang-falls", {}),
     ]
     assert body["changes"][4]["fields"] == {}
+    assert body["changes"][2]["before"]["story"].startswith("One of")  # 이전 → 이후
+    assert body["changes"][0]["before"] == {}
     assert len(place_store.rows()) == before  # 제안만, 저장 안 함
     # 요약 언어와 지금 여행지 목록이 AI 에게 갔는지
     system = gemini["sent"]["systemInstruction"]["parts"][0]["text"]

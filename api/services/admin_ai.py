@@ -119,6 +119,7 @@ def review(changes: list, spots: list[dict], drama_ids: set[str]) -> list[dict]:
         fields = admin.clean({k: v for k, v in fields.items() if k in admin.FIELDS and v is not None})
         spot_id = str(c.get("id") or "").strip()
         errors: dict[str, str] = {}
+        before: dict = {}
         if action == "add":
             spot_id = spot_id or admin.slug(fields.get("name_en") or "")
             fields.setdefault("say", "")
@@ -137,11 +138,12 @@ def review(changes: list, spots: list[dict], drama_ids: set[str]) -> list[dict]:
                 if not fields:
                     continue  # 바꿀 칸이 없는 수정은 의미가 없음
                 errors = admin.check_spot({**row, **fields})
+                before = {k: row.get(k) for k in fields}
             else:
                 fields = {}
         if "dramas" in fields and admin.check_drama_ids(fields["dramas"], drama_ids):
             errors["dramas"] = "invalid"
-        out.append({"action": action, "id": spot_id, "fields": fields, "reason": str(c.get("reason") or "").strip(), "errors": errors})
+        out.append({"action": action, "id": spot_id, "fields": fields, "before": before, "reason": str(c.get("reason") or "").strip(), "errors": errors})
         if len(out) >= MAX_CHANGES:
             break
     return out

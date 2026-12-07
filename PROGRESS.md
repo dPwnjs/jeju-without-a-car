@@ -2,7 +2,7 @@
 
 ## 완료한 것
 - 관리자 AI ①서버(2026-12-07): `POST /admin/ai/plan` → Gemini 가 바꿀 것 목록(add · update · hide · show)만, 서버가 같은 규칙으로 errors 붙임, 저장 안 함. `services/admin_ai.py`.
-  사용자 결정: 미리보기 후 적용 · 추가/수정/숨기기 · **AI 가 번역까지** · **웹 + 앱**. 다음: ②웹 AI 탭(미리보기 · 체크 · 기존 주소로 적용 · 지도 링크) → ③번역(Supabase 표에 번역 저장 + i18n 이 읽기) → ④앱 관리자 AI 화면.
+  사용자 결정: 미리보기 후 적용 · 추가/수정/숨기기 · **AI 가 번역까지** · **웹 + 앱**. ✅ ②웹 AI 탭(`components/AdminAi.tsx` · `hooks/useAdminAi.ts` · `lib/adminAi.ts`). 다음: ③번역(Supabase 표에 번역 저장 + i18n 이 읽기) → ④앱 관리자 AI 화면.
 - 여행지 카드 버튼 6개를 "이곳으로 가기 ▾" 로 접음(웹 · 앱, 2026-12-07). 10개 언어 `card.actionsShow/Hide`. ⏳ 앱 시뮬레이터 화면 확인 안 함.
 - 재혼황후 제주 촬영지 4곳 + 드라마(c4841db, 2026-12-07): 배포 Supabase 채움 · 배포 서버 30곳 확인. ⏳ 번역 9개 언어 독립 검토 안 됨, 웹 · 앱 화면 확인 안 함.
 - 웹 화면을 Flutter 앱으로 옮김(브랜치 `my-jeju`). 안드로이드 에뮬레이터 · iOS 시뮬레이터 · 실제 iPhone(`MINI`)에서 배포 서버로 확인.

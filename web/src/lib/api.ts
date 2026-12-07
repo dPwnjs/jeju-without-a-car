@@ -2,7 +2,7 @@
 // 화면은 fetch 를 직접 부르지 않고 여기 함수만 씁니다. 주소·응답 모양은 docs/api.md 를 따릅니다.
 import { resolveApiUrl } from "./apiUrl";
 import type { Lang } from "./i18n";
-import type { AdminDrama, AdminSpot, AdminUser, Arrivals, CursorPage, Drama, DramaInput, NearStop, Place, SpotInput } from "./types";
+import type { AdminDrama, AdminSpot, AdminUser, AiPlan, Arrivals, CursorPage, Drama, DramaInput, NearStop, Place, SpotInput } from "./types";
 
 export const API_URL = resolveApiUrl(process.env.NEXT_PUBLIC_API_URL);
 
@@ -93,6 +93,9 @@ export const api = {
       send<AdminDrama>("PATCH", `/admin/dramas/${encodeURIComponent(id)}`, token, changes),
     setDramaHidden: (token: string, id: string, hidden: boolean) =>
       send<AdminDrama>("POST", `/admin/dramas/${encodeURIComponent(id)}/${hidden ? "hide" : "show"}`, token),
+    /** AI 가 바꿀 것 목록만 만듭니다(저장 안 함). 고른 것은 위의 createSpot · updateSpot · setHidden 으로 반영. */
+    aiPlan: (token: string, message: string, lang: string) =>
+      send<AiPlan>("POST", "/admin/ai/plan", token, { message: message.trim(), lang }),
     users: (token: string, q: string, cursor: string | null) =>
       request<CursorPage<AdminUser>>(`/admin/users?${listQuery(q, cursor)}`, { headers: authHeaders(token) }),
     setSuspended: (token: string, id: string, suspended: boolean) =>

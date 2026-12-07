@@ -72,3 +72,14 @@ export type SpotInput = Partial<Pick<Place, "id" | "name_en" | "name_ko" | "say"
 
 export type AdminDrama = { id: string; title_en: string; title_ko: string; hidden: boolean; places: number };
 export type DramaInput = Partial<Pick<AdminDrama, "id" | "title_en" | "title_ko">>;
+
+/** 관리자 AI 제안(docs/api.md "AI 에게 시키기"). errors 가 빈 것만 반영할 수 있습니다. */
+export type AiChange = {
+  action: "add" | "update" | "hide" | "show";
+  id: string;
+  fields: SpotInput;
+  before: SpotInput;
+  reason: string;
+  errors: Record<string, string>;
+};
+export type AiPlan = { summary: string; changes: AiChange[] };

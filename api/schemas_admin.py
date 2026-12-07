@@ -75,6 +75,7 @@ class AiChange(BaseModel):
     action: str  # add · update · hide · show
     id: str
     fields: dict
+    before: dict = {}  # update 일 때 바꿀 칸의 지금 값
     reason: str
     errors: dict[str, str]  # 비어 있어야 반영할 수 있음
 
