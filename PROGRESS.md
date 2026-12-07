@@ -4,8 +4,7 @@
 - 관리자 AI ①서버(2026-12-07): `POST /admin/ai/plan` → Gemini 가 바꿀 것 목록(add · update · hide · show)만, 서버가 같은 규칙으로 errors 붙임, 저장 안 함. `services/admin_ai.py`.
   사용자 결정: 미리보기 후 적용 · 추가/수정/숨기기 · **AI 가 번역까지** · **웹 + 앱**. ✅ ②웹 AI 탭(`components/AdminAi.tsx` · `hooks/useAdminAi.ts` · `lib/adminAi.ts`). 다음:
   ③번역 서버 ✅(2026-12-07, 사용자 결정 b안: 영어를 고쳐도 번역은 그대로, 관리자가 "다시 번역"): `POST /admin/ai/translate/{id}` → 9개 언어 번역을 표 `place_i18n` 에 저장, `/places?lang=` 이 파일 번역 위에 칸별로 덮음. pytest 166.
-  ⏳ **마이그레이션 `supabase/migrations/20261207200000_place_i18n.sql` 은 배포 DB 에 아직 적용 안 함(사용자 확인 후)**. 적용 전에는 배포 서버가 표를 못 읽어 파일 번역으로만 나감(화면은 안 죽음).
-  ③-2 웹: 관리자 화면에 "번역" 버튼(여행지별) + AI 반영(add · update) 직후 자동 호출, 실패 표시. docs/api.md 에 주소 적어 둠.
+  ③-2 웹 ✅(2026-12-07): 여행지 탭 「번역」 버튼 · AI 반영(추가 · 글 수정) 뒤 자동 번역 · 실패 안내. 배포 DB 에 `place_i18n` 적용함(사용자 승인). ⏳ 실제 Gemini 로 한 곳 번역해 품질 확인(배포 DB 에 씀).
   ④앱: 앱에는 관리자 화면이 아직 없음 → 로그인한 관리자에게만 보이는 AI 화면(`/admin/me` 로 확인, 같은 서버 주소). 문구는 web en/ko 의 `admin.ai.*` 를 gen_messages 로.
   주의: AI 좌표는 수백 m 틀릴 수 있음(지미봉 실측 비교). 화면 확인은 실제 Supabase 에 쓰지 않으려고 페이지 안 가짜 서버로 함.
 - 여행지 카드 버튼 6개를 "이곳으로 가기 ▾" 로 접음(웹 · 앱, 2026-12-07). 10개 언어 `card.actionsShow/Hide`. ⏳ 앱 시뮬레이터 화면 확인 안 함.

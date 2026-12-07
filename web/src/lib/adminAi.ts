@@ -33,6 +33,13 @@ export function stepFor(c: AiChange): AiStep {
   }
 }
 
+/** 반영한 뒤 번역을 새로 만들지. 새 여행지와, 번역되는 글(이름 · 지역 · 소개)을 바꾼 수정만. */
+const TRANSLATED: (keyof SpotInput)[] = ["name_en", "name_ko", "district", "story"];
+export function needsTranslate(c: AiChange): boolean {
+  if (c.action === "add") return true;
+  return c.action === "update" && TRANSLATED.some((k) => k in c.fields);
+}
+
 /** 보여 줄 칸 순서. 좌표는 지도 링크로 따로 보여 주므로 한 줄로 묶습니다. */
 const ORDER: (keyof SpotInput)[] = ["name_en", "name_ko", "say", "area", "district", "lat", "lng", "dramas", "story"];
 

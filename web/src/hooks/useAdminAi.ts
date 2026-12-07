@@ -4,12 +4,18 @@
 import { useCallback, useRef, useState } from "react";
 import { getToken } from "@/hooks/useAuth";
 import { adminErrorKey } from "@/lib/admin";
-import { aiErrorKey, initialPicks, stepFor } from "@/lib/adminAi";
+import { aiErrorKey, initialPicks, needsTranslate, stepFor } from "@/lib/adminAi";
 import { api } from "@/lib/api";
 import type { Lang, MessageKey } from "@/lib/i18n";
 import type { AiPlan } from "@/lib/types";
 
-export type ApplyState = { kind: "idle" } | { kind: "saving" } | { kind: "done" } | { kind: "error"; key: MessageKey };
+// translated: 반영 뒤 번역 결과(true 성공 · false 실패 · 없음 = 번역이 필요 없는 제안). 번역이 실패해도 반영은 된 것입니다.
+export type ApplyState =
+  | { kind: "idle" }
+  | { kind: "saving" }
+  | { kind: "translating" }
+  | { kind: "done"; translated?: boolean }
+  | { kind: "error"; key: MessageKey };
 
 export type AdminAi = {
   status: "idle" | "loading" | "ready" | "error";
@@ -73,8 +79,12 @@ export function useAdminAi(lang: Lang, onApplied: () => void): AdminAi {
         if (step.kind === "create") await api.admin.createSpot(token, step.input);
         else if (step.kind === "update") await api.admin.updateSpot(token, step.id, step.input);
         else await api.admin.setHidden(token, step.id, step.hidden);
-        set(i, { kind: "done" });
         changed = true;
+        if (needsTranslate(c)) {
+          set(i, { kind: "translating" });
+          const ok = await api.admin.aiTranslate(token, c.id).then(() => true, () => false);
+          set(i, { kind: "done", translated: ok });
+        } else set(i, { kind: "done" });
       } catch (e: unknown) {
         set(i, { kind: "error", key: adminErrorKey(e) });
       }

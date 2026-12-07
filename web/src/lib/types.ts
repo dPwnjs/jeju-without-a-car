@@ -83,3 +83,5 @@ export type AiChange = {
   errors: Record<string, string>;
 };
 export type AiPlan = { summary: string; changes: AiChange[] };
+/** POST /admin/ai/translate/{id}: 번역해 저장한 언어. */
+export type AiTranslated = { langs: string[] };

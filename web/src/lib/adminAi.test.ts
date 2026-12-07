@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiErrorKey, aiFieldErrorKey, canApply, coordsOf, fieldRows, initialPicks, stepFor } from "./adminAi";
+import { aiErrorKey, aiFieldErrorKey, canApply, coordsOf, fieldRows, initialPicks, needsTranslate, stepFor } from "./adminAi";
 import { ApiError } from "./api";
 import { translator } from "./i18n";
 import type { AiChange } from "./types";
@@ -12,6 +12,13 @@ const UPDATE: AiChange = { action: "update", id: "jeongbang-falls", reason: "", 
 const BAD: AiChange = { ...ADD, id: "far", errors: { lat: "outside_jeju" } };
 
 describe("관리자 AI 제안", () => {
+  it("새 여행지와 번역되는 글을 바꾼 수정만 반영 뒤 번역", () => {
+    expect(needsTranslate(ADD)).toBe(true);
+    expect(needsTranslate(UPDATE)).toBe(true);
+    expect(needsTranslate({ ...UPDATE, fields: { lat: 33.3 } })).toBe(false);
+    expect(needsTranslate({ ...UPDATE, action: "hide", fields: {} })).toBe(false);
+  });
+
   it("오류 없는 제안만 반영 가능, 처음에는 그것만 골라 둠", () => {
     expect(canApply(ADD)).toBe(true);
     expect(canApply(BAD)).toBe(false);

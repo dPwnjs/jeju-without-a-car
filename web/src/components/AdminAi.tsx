@@ -112,7 +112,11 @@ function ChangeCard({ change: c, picked, state, disabled, onToggle }: {
         <span className="rounded-full bg-basalt px-2.5 py-0.5 text-sm font-semibold text-mist">{t(ACTION_LABEL[c.action])}</span>
         <span className="min-w-0 flex-1 break-all font-semibold text-basalt">{c.fields.name_en ?? c.id}</span>
         {done ? (
-          <span className="text-sm font-semibold text-sea" role="status">✓ {t("admin.ai.applied")}</span>
+          <span className="text-sm font-semibold text-sea" role="status">
+            ✓ {t("admin.ai.applied")}{state.translated && ` · ${t("admin.ai.translated")}`}
+          </span>
+        ) : state?.kind === "translating" ? (
+          <span className="text-sm font-semibold text-stone" role="status">{t("admin.ai.translating")}</span>
         ) : ok ? (
           <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-basalt">
             <input type="checkbox" checked={picked} onChange={onToggle} disabled={disabled} className="size-5" />
@@ -142,6 +146,9 @@ function ChangeCard({ change: c, picked, state, disabled, onToggle }: {
           {coords && <a href={coordMapUrl(coords.lat, coords.lng)} target="_blank" rel="noreferrer" className={`${BTN} inline-flex items-center text-sm`}>📍 {t("admin.ai.checkMap")}</a>}
           {nameKo && <a href={naverMapUrl(nameKo)} target="_blank" rel="noreferrer" className={`${BTN} inline-flex items-center text-sm`}>{t("admin.ai.searchNaver")}</a>}
         </div>
+      )}
+      {state?.kind === "done" && state.translated === false && (
+        <p className="mt-2 mb-0 text-sm text-tangerine" role="alert">{t("admin.ai.translateFailed")}</p>
       )}
       {state?.kind === "error" && <p className="mt-2 mb-0 text-sm text-tangerine" role="alert">{t(state.key)}</p>}
     </li>

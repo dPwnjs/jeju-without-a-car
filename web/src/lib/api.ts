@@ -2,7 +2,7 @@
 // 화면은 fetch 를 직접 부르지 않고 여기 함수만 씁니다. 주소·응답 모양은 docs/api.md 를 따릅니다.
 import { resolveApiUrl } from "./apiUrl";
 import type { Lang } from "./i18n";
-import type { AdminDrama, AdminSpot, AdminUser, AiPlan, Arrivals, CursorPage, Drama, DramaInput, NearStop, Place, SpotInput } from "./types";
+import type { AdminDrama, AdminSpot, AdminUser, AiPlan, AiTranslated, Arrivals, CursorPage, Drama, DramaInput, NearStop, Place, SpotInput } from "./types";
 
 export const API_URL = resolveApiUrl(process.env.NEXT_PUBLIC_API_URL);
 
@@ -96,6 +96,9 @@ export const api = {
     /** AI 가 바꿀 것 목록만 만듭니다(저장 안 함). 고른 것은 위의 createSpot · updateSpot · setHidden 으로 반영. */
     aiPlan: (token: string, message: string, lang: string) =>
       send<AiPlan>("POST", "/admin/ai/plan", token, { message: message.trim(), lang }),
+    /** 영어 여행지를 9개 언어로 번역해 저장. 영어를 고쳐도 자동으로 안 바뀌어서 관리자가 눌러 갱신합니다. */
+    aiTranslate: (token: string, id: string) =>
+      send<AiTranslated>("POST", `/admin/ai/translate/${encodeURIComponent(id)}`, token),
     users: (token: string, q: string, cursor: string | null) =>
       request<CursorPage<AdminUser>>(`/admin/users?${listQuery(q, cursor)}`, { headers: authHeaders(token) }),
     setSuspended: (token: string, id: string, suspended: boolean) =>
