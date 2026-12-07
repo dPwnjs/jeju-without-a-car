@@ -91,7 +91,7 @@ def test_spots_cursor_pages_have_no_overlap_and_end(client, sb):
         cursor = r["next_cursor"]
         if not cursor:
             break
-    assert len(seen) == 26 and len(set(seen)) == 26 and seen == sorted(seen)
+    assert len(seen) == 30 and len(set(seen)) == 30 and seen == sorted(seen)
 
 
 def test_cursor_does_not_skip_when_a_spot_is_added_meanwhile(client, sb):
@@ -120,7 +120,7 @@ def test_hidden_spot_leaves_public_lists_but_stays_in_admin(client, sb):
     assert r.status_code == 200 and r.json()["hidden"] is True
     assert "jeongbang-falls" not in [p["id"] for p in client.get("/places").json()["items"]]
     assert client.get("/places/jeongbang-falls").status_code == 404
-    assert client.get("/status").json()["places"] == 25
+    assert client.get("/status").json()["places"] == 29
     admin_items = client.get("/admin/spots", headers=ADMIN, params={"q": "jeongbang"}).json()["items"]
     assert admin_items[0]["hidden"] is True
 
@@ -256,9 +256,10 @@ def test_unknown_drama_id_on_place_is_rejected(client, sb):
 
 def test_hidden_drama_disappears_from_public_but_links_stay(client, sb):
     assert client.post(f"/admin/dramas/{TANGERINES}/hide", headers=ADMIN).json()["hidden"] is True
-    assert client.get("/dramas").json()["items"] == []
-    assert all(p["dramas"] == [] and p["drama"] is False for p in client.get("/places").json()["items"])
-    assert client.get("/places", params={"drama": "true"}).json()["items"] == []
+    assert [d["id"] for d in client.get("/dramas").json()["items"]] == ["the-remarried-empress"]
+    assert all(TANGERINES not in p["dramas"] for p in client.get("/places").json()["items"])
+    # 숨긴 드라마만 걸린 여행지는 drama=true 에서 빠지고, 다른 드라마(재혼황후) 촬영지만 남음
+    assert all("the-remarried-empress" in p["dramas"] for p in client.get("/places", params={"drama": "true"}).json()["items"])
     client.post(f"/admin/dramas/{TANGERINES}/show", headers=ADMIN)
     assert len(client.get("/places", params={"drama_id": TANGERINES}).json()["items"]) == 8
 

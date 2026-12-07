@@ -130,6 +130,26 @@
       "name": "Museum Teh O’sulloc",
       "district": "Andeok",
       "story": "Kebun teh hijau yang bergelombang dengan museum teh dan kafe. Berjalanlah di antara barisan tanaman teh, lalu cobalah es krim teh hijaunya."
+    },
+    "jeju-stone-park": {
+      "name": "Taman Batu Jeju",
+      "district": "Jocheon",
+      "story": "Taman terbuka yang luas tentang batu vulkanik Jeju, dengan patung dol hareubang, tembok batu tua, dan museum mitos pulau ini. Ini salah satu lokasi syuting The Remarried Empress di Jeju."
+    },
+    "mulyeongari-oreum": {
+      "name": "Mulyeongari Oreum",
+      "district": "Namwon",
+      "story": "Kerucut vulkanik berhutan dengan lahan basah di kawahnya yang dilindungi sebagai situs Ramsar. Tangga kayu yang curam mendaki menembus hutan sampai ke kawah. Ini salah satu lokasi syuting The Remarried Empress di Jeju."
+    },
+    "sanghyowon": {
+      "name": "Arboretum Sanghyowon",
+      "district": "Kota Seogwipo",
+      "story": "Arboretum besar di lereng Hallasan, dengan taman bertema dan jalur hutan yang menghadap ke laut Seogwipo. Ada tiket masuk. Ini salah satu lokasi syuting The Remarried Empress di Jeju."
+    },
+    "sky-water-show": {
+      "name": "Sky Water Show Jeju",
+      "district": "Gujwa",
+      "story": "Pertunjukan dalam ruangan di Jeju Artland berisi loncat indah dari ketinggian, akrobat, dan atraksi air. Pertunjukan hanya beberapa kali sehari, jadi cek jadwalnya sebelum berangkat. Ini salah satu lokasi syuting The Remarried Empress di Jeju."
     }
   },
   "stops": {
@@ -210,6 +230,18 @@
     },
     "오설록": {
       "name": "OSulloc"
+    },
+    "제주돌문화공원": {
+      "name": "Taman Batu Jeju"
+    },
+    "남원읍 충혼묘지, 물영아리": {
+      "name": "Makam Pahlawan Namwon-eup / Mulyeongari"
+    },
+    "상효원수목원": {
+      "name": "Arboretum Sanghyowon"
+    },
+    "제주민속식품입구": {
+      "name": "Pintu Masuk Jeju Traditional Food"
     }
   }
 }

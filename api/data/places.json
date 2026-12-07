@@ -659,5 +659,112 @@
    "walk_m": 92,
    "note": null
   }
+ },
+ {
+  "id": "jeju-stone-park",
+  "name_en": "Jeju Stone Park",
+  "name_ko": "제주돌문화공원",
+  "say": "je-joo dol-moon-hwa-gong-won",
+  "area": "jeju",
+  "district": "Jocheon",
+  "lat": 33.4509,
+  "lng": 126.6613,
+  "dramas": [
+   "the-remarried-empress"
+  ],
+  "story": "A huge open-air park about Jeju’s volcanic stone, with dol hareubang statues, old stone walls and a museum of island myths. It is one of the Jeju filming locations of The Remarried Empress.",
+  "stop": {
+   "ids": [
+    "405001375",
+    "405001382"
+   ],
+   "name_ko": "제주돌문화공원",
+   "name_en": "Jeju Stone Park",
+   "say": "je-joo dol-moon-hwa-gong-won",
+   "lat": 33.44747,
+   "lng": 126.66402,
+   "walk_m": 457,
+   "note": null
+  }
+ },
+ {
+  "id": "mulyeongari-oreum",
+  "name_en": "Mulyeongari Oreum",
+  "name_ko": "물영아리오름",
+  "say": "mul-yung-a-ri o-reum",
+  "area": "seogwipo",
+  "district": "Namwon",
+  "lat": 33.3684,
+  "lng": 126.6921,
+  "dramas": [
+   "the-remarried-empress"
+  ],
+  "story": "A forested volcanic cone with a wetland in its crater, protected as a Ramsar site. A steep wooden staircase climbs through the forest to the crater. It is one of the Jeju filming locations of The Remarried Empress.",
+  "stop": {
+   "ids": [
+    "406001143",
+    "406001114"
+   ],
+   "name_ko": "남원읍 충혼묘지, 물영아리",
+   "name_en": "Namwon-eup Memorial Cemetery / Mulyeongari",
+   "say": "nam-won-eup choong-hon-myo-ji, mul-yung-a-ri",
+   "lat": 33.36084,
+   "lng": 126.69166,
+   "walk_m": 842,
+   "note": null
+  }
+ },
+ {
+  "id": "sanghyowon",
+  "name_en": "Sanghyowon Arboretum",
+  "name_ko": "상효원",
+  "say": "sang-hyo-won",
+  "area": "seogwipo",
+  "district": "Seogwipo City",
+  "lat": 33.3059,
+  "lng": 126.5849,
+  "dramas": [
+   "the-remarried-empress"
+  ],
+  "story": "A large arboretum on the slopes of Hallasan, with themed gardens and forest paths looking down to the Seogwipo sea. There is an entrance fee. It is one of the Jeju filming locations of The Remarried Empress.",
+  "stop": {
+   "ids": [
+    "406001601"
+   ],
+   "name_ko": "상효원수목원",
+   "name_en": "Sanghyowon Arboretum",
+   "say": "sang-hyo-won soo-mok-won",
+   "lat": 33.30511,
+   "lng": 126.58575,
+   "walk_m": 118,
+   "note": null
+  }
+ },
+ {
+  "id": "sky-water-show",
+  "name_en": "Sky Water Show Jeju",
+  "name_ko": "스카이워터쇼",
+  "say": "seu-ka-i-wo-teo-syo",
+  "area": "jeju",
+  "district": "Gujwa",
+  "lat": 33.4224,
+  "lng": 126.7437,
+  "dramas": [
+   "the-remarried-empress"
+  ],
+  "story": "An indoor show of high diving, acrobatics and water stunts inside Jeju Artland. Shows run only a few times a day, so check the times before you go. It is one of the Jeju filming locations of The Remarried Empress.",
+  "stop": {
+   "ids": [
+    "405001168",
+    "405001169"
+   ],
+   "name_ko": "제주민속식품입구",
+   "name_en": "Jeju Traditional Food Co. Entrance",
+   "say": "je-joo min-sok-sik-poom ip-goo",
+   "lat": 33.4282,
+   "lng": 126.7515,
+   "walk_m": 969,
+   "note": null
+  }
  }
 ]

@@ -4,5 +4,5 @@ def test_health(client):
 
 def test_status_counts(client):
     data = client.get("/status").json()
-    assert data["places"] == 26
+    assert data["places"] == 30
     assert data["stops"] > 4000

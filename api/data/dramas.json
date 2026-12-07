@@ -11,5 +11,16 @@
    "ar": "عندما تمنحك الحياة ثمار اليوسفي",
    "hi": "व्हेन लाइफ गिव्स यू टैंजरीन्स"
   }
+ },
+ {
+  "id": "the-remarried-empress",
+  "title_en": "The Remarried Empress",
+  "title_ko": "재혼황후",
+  "titles": {
+   "ja": "再婚承認を要求します",
+   "zh-Hans": "再婚皇后",
+   "zh-Hant": "再婚皇后",
+   "hi": "द रीमैरिड एम्प्रेस"
+  }
  }
 ]
