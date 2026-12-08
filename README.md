@@ -62,6 +62,7 @@ QR 은 `qrencode -o portfolio/qr_web.png -s 8 -m 2 "https://jeju-without-a-car.v
 |---|---|---|
 | 포트폴리오 PPT (발표용, 16:9, 12장) | [portfolio/jeju_portfolio.pptx](portfolio/jeju_portfolio.pptx) | ✅ |
 | 포트폴리오 PDF (같은 내용) | [portfolio/jeju_portfolio.pdf](portfolio/jeju_portfolio.pdf) | ✅ |
+| 짧은 발표 7장 (한 줄 소개 → 문제 → 시연 → 구조 → 내가 한 일 → 막힌 것과 해결 → 다음 계획, 발표자 노트 포함) | [Keynote](portfolio/jeju_short.key) · [PPTX](portfolio/jeju_short.pptx) · [PDF](portfolio/jeju_short.pdf) | ✅ |
 | 소개 영상 (2분 52초, 한국어 내레이션 · 자막) — 왜 만들었나(제주 외국인 관광객 숫자 · 국적 · 여행 방식, 출처 표시) → 문제 → 사용 방법 7단계(iOS 시뮬레이터 · 배포 서버) → 기대 효과 | [portfolio/jeju_intro.mp4](portfolio/jeju_intro.mp4) | ✅ |
 
 
