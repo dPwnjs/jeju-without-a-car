@@ -6,6 +6,7 @@ AI 는 좌표 · 설명을 그럴듯하게 지어낼 수 있어서 바로 저장
 
 import json
 import os
+import re
 
 from . import admin, i18n
 from .chat import DEFAULT_MODEL, LANG_NAMES, ChatError, GeminiCall, server_key
@@ -200,8 +201,31 @@ def build_translate_payload(spot: dict) -> dict:
     }
 
 
+# 한글 음절과 자모(자모는 풀어 쓴(NFD) 한글까지 잡으려고).
+HANGUL_RE = re.compile("[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7a3\ud7b0-\ud7ff]")
+PAREN_RE = re.compile(r"[(（][^()（）]*[)）]")
+
+
+def _without_parens(text: str) -> str:
+    """반각 · 전각 괄호 안 글을 지운 나머지. 겹친 괄호는 안쪽부터 지웁니다."""
+    while (out := PAREN_RE.sub("", text)) != text:
+        text = out
+    return text
+
+
+def has_stray_hangul(lang: str, vals: dict) -> bool:
+    """한국어가 아닌 번역에 한글이 섞였는지. 2026-12-08 배포 일본어에서 '涯월'(涯月) · '협재(ヒョプチェ)…'(挟才)가 나왔음.
+    소개(story)만 괄호 안 한글을 허용합니다 — 가게에서 보여 주라고 일부러 넣는 이름(예: omegi-tteok（오메기떡）)."""
+    if lang == "ko":
+        return False
+    if any(HANGUL_RE.search(vals[k]) for k in ("name", "district", "say")):
+        return True
+    return HANGUL_RE.search(_without_parens(vals["story"])) is not None
+
+
 def parse_translations(data: dict) -> dict[str, dict]:
-    """Gemini 응답 → {lang: {name, district, say, story}}. 모르는 언어 · 글자가 아닌 칸 · 너무 긴 글은 버리고, 하나도 없으면 실패."""
+    """Gemini 응답 → {lang: {name, district, say, story}}. 모르는 언어 · 글자가 아닌 칸 · 너무 긴 글은 버리고, 하나도 없으면 실패.
+    한국어가 아닌 번역에 한글이 섞였으면 모두 실패(has_stray_hangul)."""
     try:
         text = "".join(p.get("text", "") for p in data["candidates"][0]["content"]["parts"])
         items = json.loads(text)["translations"]
@@ -219,6 +243,10 @@ def parse_translations(data: dict) -> dict[str, dict]:
             vals["say"] = ""  # 읽는 법은 일본어만 가타카나, 나머지는 영어 로마자를 그대로 씀(data/i18n 과 같은 규칙)
         if vals["name"] and vals["story"]:  # 이름 · 소개가 빈 번역은 쓸모없어 버림(영어가 대신 나감)
             out[it["lang"]] = vals
+    if any(has_stray_hangul(lg, v) for lg, v in out.items()):
+        # 표는 파일 번역 위에 덮어 바로 화면에 나가므로 저장 전에 막습니다. 섞인 언어만 빼고 저장하면 200 이라
+        # 웹 · 앱이 성공으로 보이고 표에 있던 잘못된 줄도 그대로 남음 → 아무것도 저장하지 않고 실패로 알려 다시 누르게 함
+        raise ChatError(502, "ai_failed")
     if not out:
         raise ChatError(502, "ai_failed")
     return out
