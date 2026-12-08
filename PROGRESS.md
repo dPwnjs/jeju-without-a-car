@@ -1,6 +1,7 @@
 # PROGRESS
 
 ## 완료한 것
+- 발표 자료에 친구들의 반응 더함(2026-12-08 밤, 사용자 요청): `jeju_story.key` 16장(11번 「10 친구들의 반응」) · PPTX · PDF · 영상 3분 12초(검수 장면에 사용 허락 글씨) · 자막 · 발표 대본 약 3:01. 대만 친구 말은 '간체 · 번체'로 씀(사용자 결정). 여전히 커밋 안 함(사용자 결정). 넣은 스크립트 scratchpad `kn/feedback.py`, 영상은 옛 scratchpad `kn/video.py`(고치기 전 `backup/video_before_feedback.py`).
 - 제출 체크리스트 4단계(2026-12-08, 사용자 요청): ①GitHub README(쓴 기술 · 내가 한 일 · 막힌 것과 해결, 957c4b0) ②노션용 `portfolio/notion.md`(6dc324e) ③짧은 발표 7장 `portfolio/jeju_short.*`(d46ebef, 15장 복사본 — 원본은 그대로) ④발표 준비 `portfolio/presentation_prep.md`(462f551, 대본 · 시연 순서 · 예상 질문 3개). 7장 만든 스크립트는 scratchpad `/private/tmp/claude-501/s/047433658755/scratchpad/kn/short.py`(재부팅하면 사라질 수 있음, Keynote 를 직접 고쳐도 됨).
   남은 것(사용자): GitHub 프로필 Pin · 노션 붙여 넣고 게시 → 링크 주면 로그아웃 상태로 열어 확인 · 시간 재며 2번 연습 · 발표 PC 글꼴.
   곁 세션 PR #1(AI 번역 한글 거르기)이 우도 중국어 「电动滑板车」(전동 킥보드 뜻, 우도 전동 스쿠터와 다름)를 찾아 电动车 · 電動機車 로 고쳐 PR #1 에 올림(2a3010d) — PR 을 합치기 전까지 배포 서버는 옛 글.
