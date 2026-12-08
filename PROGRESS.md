@@ -3,7 +3,7 @@
 ## 완료한 것
 - 최종 발표 서사형 자료(2026-12-08, 음성은 Yuna — 이전 jeju_intro 는 사용자가 고른 Minji): `portfolio/jeju_story.key`(원본 · 발표자 메모에 대본) · `.pptx` · `.pdf` · `.mp4`(2분 32초, 유나 음성 + 자막) · `.srt` · `_script.txt`. 흐름: 친구들 계기 → 왜(네이버·카카오가 편하지만 외국인에겐 문턱) → 타겟 3 → 4단계 → 언어·드라마·챗봇 → API 6개 → 구조 → 숫자 → 배운 점 → 마무리. 글꼴 Pretendard(윈도 PC 에는 없음 → PDF 예비). 다시 만드는 스크립트(deck.py · video.py · shoot.mjs)는 scratchpad 에만 있음(사라질 수 있음). 기존 jeju_final · jeju_intro 는 그대로.
 - 커서 페이지네이션 점검(2026-12-07): 서버(여행지 · 드라마 id 순, 사용자 [가입일, id]) · 웹 · 앱 모두 커서 방식이고 검색어 · 거르기와 함께 동작. 고칠 결함 없음 → 빠진 테스트만 더함(pytest 184 · flutter test 170).
-- 관리자 AI 번역 한글 섞임 막기(2026-12-08, 브랜치 `claude/distracted-bun-ab3a56`, ⏳ main 에 안 합침 · 배포 안 함): 한국어가 아닌 번역의 이름 · 지역 · 일본어 읽는 법에 한글, 소개 괄호 밖 한글이 있으면 아무 언어도 저장하지 않고 502 `ai_failed`(`services/admin_ai.has_stray_hangul`). 다음(제안): 번역 프롬프트에 "한글을 쓰지 말 것" 한 줄.
+- 관리자 AI 번역 한글 섞임 막기(2026-12-08, 브랜치 `claude/distracted-bun-ab3a56` → PR #1, ⏳ main 에 안 합침 · 배포 안 함): 한국어가 아닌 번역의 이름 · 지역 · 일본어 읽는 법에 한글, 소개 괄호 밖 한글이 있으면 아무 언어도 저장하지 않고 502 `ai_failed`(`services/admin_ai.has_stray_hangul`). 같은 PR 에 외돌개 중국어 이름 外乭开 → 独立岩 · 獨立岩(비짓제주 · 관광공사 공식 표기, 乭 은 한국에서만 쓰는 한자). 다음(제안): 번역 프롬프트에 "한글을 쓰지 말 것" 한 줄.
 - 관리자 AI ①서버(2026-12-07): `POST /admin/ai/plan` → Gemini 가 바꿀 것 목록(add · update · hide · show)만, 서버가 같은 규칙으로 errors 붙임, 저장 안 함. `services/admin_ai.py`.
   사용자 결정: 미리보기 후 적용 · 추가/수정/숨기기 · **AI 가 번역까지** · **웹 + 앱**. ✅ ②웹 AI 탭(`components/AdminAi.tsx` · `hooks/useAdminAi.ts` · `lib/adminAi.ts`). 다음:
   ③번역 서버 ✅(2026-12-07, 사용자 결정 b안: 영어를 고쳐도 번역은 그대로, 관리자가 "다시 번역"): `POST /admin/ai/translate/{id}` → 9개 언어 번역을 표 `place_i18n` 에 저장, `/places?lang=` 이 파일 번역 위에 칸별로 덮음. pytest 166.
