@@ -1,8 +1,13 @@
 # PROGRESS
 
 ## 완료한 것
+- 제출 체크리스트 4단계(2026-12-08, 사용자 요청): ①GitHub README(쓴 기술 · 내가 한 일 · 막힌 것과 해결, 957c4b0) ②노션용 `portfolio/notion.md`(6dc324e) ③짧은 발표 7장 `portfolio/jeju_short.*`(d46ebef, 15장 복사본 — 원본은 그대로) ④발표 준비 `portfolio/presentation_prep.md`(462f551, 대본 · 시연 순서 · 예상 질문 3개). 7장 만든 스크립트는 scratchpad `/private/tmp/claude-501/s/047433658755/scratchpad/kn/short.py`(재부팅하면 사라질 수 있음, Keynote 를 직접 고쳐도 됨).
+  남은 것(사용자): GitHub 프로필 Pin · 노션 붙여 넣고 게시 → 링크 주면 로그아웃 상태로 열어 확인 · 시간 재며 2번 연습 · 발표 PC 글꼴.
+  곁 세션 PR #1(AI 번역 한글 거르기)이 우도 중국어 「电动滑板车」(전동 킥보드 뜻, 우도 전동 스쿠터와 다름)를 찾아 电动车 · 電動機車 로 고쳐 PR #1 에 올림(2a3010d) — PR 을 합치기 전까지 배포 서버는 옛 글.
 - 일본어 번역 오류 고침(2026-12-08, 사용자 승인): 배포 DB `place_i18n`(관리자 AI 다시 번역)이 파일 번역보다 앞서서 애월 「涯월」 · 금능 소개 「협재」가 보였음 → 그 세 칸만 「涯月」 · 「挟才」로 고침, 배포 서버 · 일본어 웹 화면 확인. 번역이 이상하면 파일보다 DB 를 먼저 볼 것. ⏳ AI 번역에 한글이 섞이지 않게 서버에서 거르기(작업 카드로 제안만 함).
-- 최종 발표 서사형 자료(2026-12-08, 음성은 Yuna — 이전 jeju_intro 는 사용자가 고른 Minji): `portfolio/jeju_story.key`(원본 · 발표자 메모에 대본) · `.pptx` · `.pdf` · `.mp4`(2분 32초, 유나 음성 + 자막) · `.srt` · `_script.txt`. 흐름: 친구들 계기 → 왜(네이버·카카오가 편하지만 외국인에겐 문턱) → 타겟 3 → 4단계 → 언어·드라마·챗봇 → API 6개 → 구조 → 숫자 → 배운 점 → 마무리. 글꼴 Pretendard(윈도 PC 에는 없음 → PDF 예비). 다시 만드는 스크립트(deck.py · video.py · shoot.mjs)는 scratchpad 에만 있음(사라질 수 있음). 기존 jeju_final · jeju_intro 는 그대로.
+- 최종 발표 서사형 자료(2026-12-08, Keynote 15장 · 영상 2분 55초 · Minji 음성 · -15.9 LUFS · 발표 대본 2분 51초): `portfolio/jeju_story.key`(원본) · `.pptx` · `.pdf` · `.mp4` · `.srt` · `_script.txt`(영상 내레이션) · `_speech.md`(사람이 읽는 3분 발표 대본). 흐름: 나의 이야기 → 친구들의 어려움(「한글에 최적화된 정보」로 순화) → 구글 지도 실제 화면 → 왜 → 타겟 → 4단계 → 현장 기능 → 언어 · 드라마 · 챗봇 → **원어민 친구들의 검수**(중국어 · 러시아어 · 몽골어 · 힌디어 원어민, 몽골어 친구는 러시아어 · 힌디어 친구는 영어 화면을 봄, 모든 사진 사용 허락 — 사용자 확인) → API 6개 → 구조 → 숫자 · 관리자 AI 봇(이미 있는 기능) → **기대효과** → 마무리. 배운 점 · 다음 할 일 · 자동 테스트 숫자는 사용자 결정으로 뺌.
+  사용자 결정(2026-12-08): 이번 발표 자료(15장 · 2분 55초 영상 · 대본)는 **커밋하지 않음** — 작업 파일로만 둠. 나중에 커밋하자고 하면 `portfolio/jeju_story*` · PROGRESS.md · docs/CHECKLIST.md 만 — 사용자 파일 `interview_script.*` · `jeju_final.*` · `midterm2_submission.txt` 는 빼고, 해외 선교 이야기와 친구들 얼굴 사진이 공개 저장소에 올라간다고 다시 알림.
+  주의: **PPT 는 처음부터 다시 만들지 말고 기존 `jeju_story.key` 를 열어 고칠 것(사용자 요청, 사용자도 직접 고침)**. 영상은 그 Keynote 에서 내보낸 그림으로 만듦. 스크립트는 저장소 밖 `/private/tmp/claude-501/s/149691544321/scratchpad/kn/`(video.py · reviews.py · speech.py · patch_13_14.py · tts_batch.swift, Minji 는 `swift` 로만)에만 있어 재부팅하면 사라질 수 있음. 검수 영상 원본은 사용자 `~/Downloads/IMG_7522 · 7523 · 7528 · 2963 · 2964.MOV`.
 - 커서 페이지네이션 점검(2026-12-07): 서버(여행지 · 드라마 id 순, 사용자 [가입일, id]) · 웹 · 앱 모두 커서 방식이고 검색어 · 거르기와 함께 동작. 고칠 결함 없음 → 빠진 테스트만 더함(pytest 184 · flutter test 170).
 - 관리자 AI ①서버(2026-12-07): `POST /admin/ai/plan` → Gemini 가 바꿀 것 목록(add · update · hide · show)만, 서버가 같은 규칙으로 errors 붙임, 저장 안 함. `services/admin_ai.py`.
   사용자 결정: 미리보기 후 적용 · 추가/수정/숨기기 · **AI 가 번역까지** · **웹 + 앱**. ✅ ②웹 AI 탭(`components/AdminAi.tsx` · `hooks/useAdminAi.ts` · `lib/adminAi.ts`). 다음:
