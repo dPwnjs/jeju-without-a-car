@@ -1,6 +1,7 @@
 """관리자 AI(docs/api.md "AI 에게 시키기"). 진짜 Gemini 대신 정해 둔 JSON 을 돌려주는 가짜로 확인합니다."""
 
 import json
+import unicodedata
 
 import pytest
 
@@ -161,6 +162,51 @@ def test_translate_drops_bad_items(client, sb, gemini, i18n_store):
         {"lang": "id", "name": 5, "district": "d", "say": "s", "story": "ok"},           # 글자 아님
     ]})
     assert translate(client).json() == {"langs": ["ja"]}
+
+
+# 2026-12-08 배포 일본어에서 찾은 한글 섞인 번역(맞는 표기는 涯月 · 挟才)
+AEWOL_JA = "涯월・ハンダム海岸散策路"
+HYEOPJAE_JA = "협재(ヒョプチェ)のすぐ南にある静かな浜辺です。"
+
+
+@pytest.mark.parametrize("bad", [{"name": AEWOL_JA}, {"district": "涯월邑"}, {"story": HYEOPJAE_JA}])
+def test_translate_blocks_hangul(client, sb, gemini, i18n_store, bad):
+    # 한 언어라도 섞이면 멀쩡한 언어까지 아무것도 저장하지 않고 실패(관리자가 다시 누름). 전에 있던 번역도 그대로
+    old = {"name": "正房瀑布", "district": "西帰浦市", "say": "チョンバン ポッポ", "story": "前の訳"}
+    i18n_store.put_many("jeongbang-falls", {"ja": old})
+    gemini["reply"] = tr_json(ja=bad, **{"zh-Hans": {"name": "正房瀑布"}})
+    r = translate(client)
+    assert (r.status_code, r.json()["detail"]) == (502, "ai_failed")
+    assert i18n_store.table("ja") == {"jeongbang-falls": old}
+    assert i18n_store.table("zh-Hans") == {}
+
+
+def test_translate_keeps_hangul_in_story_parens_and_korean(client, sb, gemini, i18n_store):
+    # 가게에서 보여 주라고 일부러 넣는 괄호 안 한글(파일 번역 중국어 올레시장과 같은 꼴)과 한국어 번역은 저장
+    story = "可以买到济州特产 omegi-tteok（오메기떡）。"
+    gemini["reply"] = tr_json(ko={"district": "서귀포시", "story": "바다로 바로 떨어지는 폭포."}, **{"zh-Hans": {"story": story}})
+    assert translate(client).json() == {"langs": ["ko", "zh-Hans"]}
+    assert i18n_store.table("zh-Hans")["jeongbang-falls"]["story"] == story
+    assert i18n_store.table("ko")["jeongbang-falls"]["district"] == "서귀포시"
+
+
+@pytest.mark.parametrize("lang,field,value,stray", [
+    ("ja", "name", "涯月・ハンダム海岸散策路", False),
+    ("ja", "name", AEWOL_JA, True),
+    ("ja", "say", "애월 ハンダム", True),
+    ("ja", "story", HYEOPJAE_JA, True),                      # 괄호 안은 가타카나, 한글은 밖
+    ("ja", "story", "협재(ヒョプチェ", True),                  # 닫히지 않은 괄호
+    ("ja", "story", unicodedata.normalize("NFD", "협재") + "の浜", True),  # 풀어 쓴 한글(자모)
+    ("zh-Hans", "name", "城山日出峰（성산일출봉）", True),      # 이름 · 지역은 괄호 안도 안 됨
+    ("zh-Hans", "district", "西归浦市(서귀포시)", True),
+    ("zh-Hans", "story", "可以买到 omegi-tteok（오메기떡）。", False),
+    ("ru", "story", "Купите омеги-ттоки (오메기떡) на рынке.", False),  # 반각 괄호
+    ("ja", "story", "名物（餅（오메기떡））", False),            # 겹친 괄호
+    ("ko", "name", "애월한담해안산책로", False),                # 한국어는 검사 안 함
+])
+def test_stray_hangul(lang, field, value, stray):
+    vals = {"name": "A", "district": "d", "say": "", "story": "s", field: value}
+    assert admin_ai.has_stray_hangul(lang, vals) is stray
 
 
 @pytest.mark.parametrize("reply,status,code", [
