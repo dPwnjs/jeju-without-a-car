@@ -47,7 +47,7 @@
 | 웹 (Vercel, 프로젝트 Domains 주소) | <https://jeju-without-a-car.vercel.app> |
 | 서버 (Vercel, API 문서) | <https://jeju-without-a-car-ppc4.vercel.app/docs> |
 | 소개 영상 (2분 52초) | [portfolio/jeju_intro.mp4](portfolio/jeju_intro.mp4) |
-| 최종 발표 영상 (2분 58초, 원어민 친구들의 검수 · 반응 포함) | [portfolio/jeju_story.mp4](portfolio/jeju_story.mp4) |
+| 최종 발표 영상 (2분 58초, 원어민 친구들의 검수 · 반응 포함) | [▶ 브라우저에서 바로 보기](https://cdn.jsdelivr.net/gh/dPwnjs/jeju-without-a-car@bb88561d6c362396a002d4fb5be44f942809dd04/portfolio/jeju_story.mp4) · [파일](portfolio/jeju_story.mp4) (GitHub 파일 화면은 영상이 커서 재생하지 않아 jsDelivr 주소로 엶) |
 | 포트폴리오 (PDF · PPT) | [portfolio/jeju_portfolio.pdf](portfolio/jeju_portfolio.pdf) · [portfolio/jeju_portfolio.pptx](portfolio/jeju_portfolio.pptx) |
 | 코드 | <https://github.com/dPwnjs/jeju-without-a-car> |
 
